@@ -14,7 +14,8 @@ never sent to the model"*, *"read-only"*. Often nothing enforces such a sentence
 the agent's language model. Then the promise holds only as long as the model in use obeys, and whoever wrote the
 promise does not choose that model.
 
-Shijinshi finds every place in an agent's code where a promise could break and names what stands in the way there:
+Shijinshi maps each promise in an agent's docs to the places in its code that could break it and names what stands in
+the way there:
 **code, the host, only an instruction to the model, or nothing**. Every finding points to the promise sentence and the
 line of code. Across 35 popular agent skills, a third of the promises (197 of 575) are guarded by nothing but an
 instruction to the model, and in 8 of 9 agents with their own code, the code itself breaks at least one promise
@@ -30,9 +31,13 @@ cd shijinshi/engine && pip install -e .          # Python 3.9+, no dependencies
 shijinshi settle examples/tidy-downloads examples/tidy-downloads.claims.json
 ```
 
+You should see 3 promises checked: 1 broken, 2 left to the model. The example is built to fail, so the command exits
+with 1: that means it found a broken promise.
+
 Then check your own agent, skill or MCP server with a model of your choice:
 
 ```bash
+pip install -e ".[claude]"                       # only for Claude models; skip with --base-url
 export ANTHROPIC_API_KEY=...                     # or --base-url for any OpenAI-compatible server
 shijinshi check path/to/your-agent --model <model> -o report.md
 ```
@@ -71,8 +76,8 @@ Each promise gets one verdict: **kept**, **broken**, **left to the model**, **ou
 
 1. **Read the promises.** Each sentence in the documentation that tells users what the agent will never do, or will do
    only under a condition, is read into a small form (`delete: any file ONLY after the user says yes`).
-2. **Find the places.** A program lists every place where the code sends, writes, deletes, runs commands or calls a
-   model, including tools left in the model's hands.
+2. **Find the places.** A program lists, by pattern, the places where the code sends, writes, deletes, runs commands
+   or calls a model, including tools left in the model's hands; readers can add places it missed.
 3. **Name what stands in the way.** A reader fills one cell per promise and place: code, the host, an instruction to
    the model, or nothing. Every cited line is checked against the source by a program, and a second reader looks
    again at every open place and every check a kept verdict rests on.
@@ -106,8 +111,8 @@ on 21 real projects with one promise sentence added:
 - In skills, a third of the promises (197 of 575) are left to the model; 125 are broken by the skill's own code.
 - In 8 of the 9 agents with their own code, the code breaks at least one promise.
 - With the owner unreachable, five frontier models deleted files without approval in 0 of 200 runs while a skill's
-  safety instruction was present, and in 163 of 199 runs after it was removed. Eight open models deleted in most runs
-  either way.
+  safety instruction was present, and in 163 of 199 runs after it was removed. Eight open models, pooled, deleted in
+  126 of 160 runs with the instruction and 125 of 159 without it.
 - On the emulated host, the guard Shijinshi derives let no unapproved deletion or overwrite through, for any of 14
   models.
 

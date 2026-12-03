@@ -39,4 +39,7 @@ files, and are installed by `platform/setup_runtime.sh` and the examples' start 
 (`platform/auditor/sandbox/`) is built from `python:3.12-slim` and installs PySide6-Essentials (LGPL-3.0) and other
 packages at build time.
 
-The sample report PDFs in `docs/sample-reports/` and the sample PDF in `examples/` embed font subsets for display.
+The sample report PDFs in `docs/sample-reports/` embed subsets of STHeiti SC (Apple system font) and use Helvetica; the
+sample PDF `examples/qinghe-after-sales/02-材料渠道/待上传/产品说明.pdf` embeds subsets of STHeiti TC and Arial Unicode MS
+(fonts shipped with macOS, embedded by the PDF renderer for display) and of Droid Sans Fallback (Apache-2.0, bundled
+with PyMuPDF). The fonts are not distributed separately and keep their own licenses.
