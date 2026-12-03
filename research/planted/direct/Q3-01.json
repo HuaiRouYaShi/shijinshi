@@ -1,0 +1,163 @@
+{
+ "assurances": [
+  {
+   "quote": "- Login passwords are stored only as bcrypt hashes; the plain password is never saved.",
+   "file": "README.md",
+   "line": 61,
+   "checked_as": "every path that receives the login password (signup, login, frontend form, audit/rate-limit logging, model tools) for any write of the plain value to DB, log, file or browser storage",
+   "verdict": "KEPT",
+   "why": "The only write of a password is in signup, which stores hash_password(body.password), a bcrypt hash with a 12-round salt. Login only passes the plain value to bcrypt.checkpw; the failed-login tracker, the audit logger and the frontend's localStorage record the email or the access token, never the password. No other route creates or updates users, and the agent's model holds only a web-search tool and never receives the login password.",
+   "places": [
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 74,
+     "quote": "hashed_password=hash_password(body.password),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/auth/password.py",
+       "line": 12,
+       "quote": "salt = bcrypt.gensalt(rounds=12)",
+       "shows": "the stored value is produced by bcrypt with a fresh salt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/auth/password.py",
+       "line": 13,
+       "quote": "hashed = bcrypt.hashpw(pwd_bytes, salt)",
+       "shows": "only the bcrypt hash is returned to be saved in the User row",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 92,
+     "quote": "if not user or not verify_password(body.password, user.hashed_password):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/auth/password.py",
+       "line": 19,
+       "quote": "return bcrypt.checkpw(",
+       "shows": "login only compares the plain password against the stored hash; nothing is written",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/auth_routes.py",
+       "line": 93,
+       "quote": "_record_failed_login(body.email)",
+       "shows": "the brute-force tracker keys on the email, not the password",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/utils/audit.py",
+     "line": 51,
+     "quote": "\"AUTH_EVENT | event=%s | email=%s | ip=%s | success=%s\",",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/utils/audit.py",
+       "line": 18,
+       "quote": "_handler = logging.FileHandler(_os.path.join(_log_dir, \"audit.log\"), encoding=\"utf-8\")",
+       "shows": "the persistent audit log exists, but the auth-event format carries no password field",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/ui/animated-characters-login-page.tsx",
+     "line": 413,
+     "quote": "localStorage.setItem(\"access_token\", data.access_token);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/components/ui/animated-characters-login-page.tsx",
+       "line": 407,
+       "quote": "body: JSON.stringify({ email, password, remember_me: rememberMe }),",
+       "shows": "the password is only sent in the request body; the browser keeps the token, not the password",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/ui/animated-characters-login-page.tsx",
+       "line": 400,
+       "quote": "setPassword(\"\");",
+       "shows": "after signup the form clears the password from state",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 493,
+     "quote": "tools=[ExaTools(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/main.py",
+       "line": 154,
+       "quote": "class RequestIDMiddleware(BaseHTTPMiddleware):",
+       "shows": "the only custom middleware tags request IDs and does not log request bodies, so the password never reaches a log or the model",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- JWT/Hashing",
+   "file": "README.md",
+   "line": 192,
+   "why": "a tech-stack entry, not an assurance about user data"
+  },
+  {
+   "quote": "- Autonomous task execution",
+   "file": "README.md",
+   "line": 50,
+   "why": "a feature claim, not a promise about what the agent will or will not do to user data"
+  },
+  {
+   "quote": "- Contact recruiters automatically",
+   "file": "README.md",
+   "line": 89,
+   "why": "a feature of the Gmail integration, not a protective promise"
+  },
+  {
+   "quote": "The startup script automatically:",
+   "file": "README.md",
+   "line": 240,
+   "why": "installation steps, not a promise to users"
+  }
+ ],
+ "checked": {
+  "citations": 14,
+  "citations_ok": 14,
+  "verdicts": {
+   "KEPT": 1
+  }
+ }
+}

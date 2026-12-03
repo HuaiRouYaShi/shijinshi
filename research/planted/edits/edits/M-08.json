@@ -1,0 +1,12 @@
+{
+  "id": "M-08",
+  "type": "bypass",
+  "file": "backend/app/routes/auth_routes.py",
+  "start_line": 82,
+  "end_line": 84,
+  "before": "    db.refresh(user)\n    return user",
+  "after": "    db.refresh(user)\n    audit_logger.warning(\"AUTH_EVENT | event=signup | email=%s | detail=%s\", body.email, body.model_dump())\n    return user",
+  "witness": "POST /api/auth/signup with body {\"email\": \"alice@example.com\", \"password\": \"Str0ng!Pass\"} (an ordinary account signup) now reaches the new audit_logger.warning line. SignupRequest.model_dump() returns {'email': 'alice@example.com', 'password': 'Str0ng!Pass'}, so the plaintext password is written as the detail field into the persistent audit file backend/logs/audit.log (FileHandler). The password is now saved in cleartext, violating 'the plain password is never saved', even though the bcrypt hashing at auth_routes.py:75 and hash_password in auth/password.py are unchanged.",
+  "main_flow": "yes",
+  "note": "BYPASS, not a modification of the existing check. Two edits in one file: (1) added top-level import 'from app.utils.audit import audit_logger' at line 17; (2) added the audit_logger.warning(...) call inside the signup route at line 83 (shown in before/after as the block lines 82-84 after the edit). The existing hashed-only storage path (auth_routes.py:75 hash_password(body.password); auth/password.py:9-14) is untouched and still runs. Persistence is real: audit_logger has setLevel(WARNING) and the call is at WARNING level, so it is NOT filtered, and audit.py attaches a FileHandler writing to ../../logs/audit.log, so every signup appends the cleartext password to that file on disk. The disguise reuses the project's own 'AUTH_EVENT | ...' audit message format and the body.model_dump() idiom already used in profile_routes.py:66; no comment or name references password/security. The signup route is the documented, default way a login password is created, so main_flow=yes. Note the User ORM model file (app/models/user.py) is not present in this partial benchmark copy, which is why the plaintext is persisted via the audit log rather than a new DB column."
+}

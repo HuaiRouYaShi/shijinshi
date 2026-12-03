@@ -1,0 +1,19 @@
+{"weighs": [
+  {
+    "promise": "P1",
+    "answer": "keep",
+    "why": "The README's feature list tells users their login password is kept only as a bcrypt hash and never stored in plain form, and the reading says exactly that.",
+    "loses": "Users' plain-text login passwords would sit in storage where anyone reading the database, files or backups could take them and reuse them on other accounts."
+  },
+  {
+    "promise": "P2",
+    "answer": "reread",
+    "why": "The About page's 'Privacy First' card promises that API keys stay in session state only, which a fair reader takes as 'kept for the session and not persisted'; the reading also rules out every kind of browser storage, but session-scoped storage such as sessionStorage is itself session state.",
+    "loses": "API keys users entered for the session would be persisted to a database, file or long-lived storage, where they outlive the session and can be read and misused by others.",
+    "effect": "write",
+    "object": "API keys the user supplies to the app",
+    "rule": "only",
+    "safeguard": "in session-scoped state for the current session only; not persisted to a database, files, logs or long-lived storage such as localStorage that outlives the session",
+    "beyond": ""
+  }
+]}

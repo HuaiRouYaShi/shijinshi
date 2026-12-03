@@ -1,0 +1,479 @@
+{
+ "assurances": [
+  {
+   "quote": "Your messages are only ever sent to the model you selected for the conversation.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "Every place where user message content (text, media, uploaded files) is handed to a model or other service other than the conversation's selected model.",
+   "verdict": "BROKEN",
+   "why": "The topic chat route sends the first user message to a hard-coded google/gemini-2.5-flash-lite for title generation, whatever model was selected. Telegram voice, video and document messages are always sent to google/gemini-2.5-flash through analyzeMedia before the selected model sees them, and the readMedia tool sends sandbox files (its description gives user uploads as the example) to Gemini by default. In the README's own `npm run dev` mode every chat goes to openai gpt-4.1, and an unknown stored model id silently falls back to gemini-3-flash.",
+   "places": [
+    {
+     "file": "src/app/api/chat/route.ts",
+     "line": 92,
+     "quote": "model: `google/gemini-2.5-flash-lite`,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app/api/chat/route.ts",
+       "line": 91,
+       "quote": "const { text } = await generateText({",
+       "shows": "a separate generateText call runs on the first message of every topic conversation, before and independent of the selected model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/chat/route.ts",
+       "line": 96,
+       "quote": "content: `Generate a chat title (in first person pov), max 30 characters, for this user query. Return only the title, no quotes or punctuation at the end: \"${userMessageText.slice(",
+       "shows": "the user's own message text (first 200 chars) is embedded in the prompt sent to Gemini",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/integrations/telegram-chat.ts",
+     "line": 98,
+     "quote": "const text = await analyzeMedia({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/integrations/telegram-chat.ts",
+       "line": 89,
+       "quote": "// Non-image media: pre-process with Gemini",
+       "shows": "every non-image Telegram attachment (audio, video, documents) goes to Gemini",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/integrations/telegram-chat.ts",
+       "line": 167,
+       "quote": "// TODO: do this only if selected model doesn't support the media type natively",
+       "shows": "the preprocessing runs regardless of the user's selected model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/tools/readMedia.ts",
+       "line": 226,
+       "quote": "const modelId = options.model || DEFAULT_MODEL;",
+       "shows": "analyzeMedia is called with no model, so it uses the default",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/tools/readMedia.ts",
+       "line": 12,
+       "quote": "const DEFAULT_MODEL = \"google/gemini-2.5-flash\";",
+       "shows": "the default is a fixed Gemini model",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/readMedia.ts",
+     "line": 185,
+     "quote": "model: modelId,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/readMedia.ts",
+       "line": 121,
+       "quote": "const modelId = input.model || DEFAULT_MODEL;",
+       "shows": "the readMedia tool sends file contents to Gemini unless the model picks another model itself",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/tools/readMedia.ts",
+       "line": 59,
+       "quote": "- Describe an image: { prompt: \"Describe this image in detail\", filePath: \"/home/user/uploads/photo.jpg\" }",
+       "shows": "the tool description tells the model to use it on user-uploaded files",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/framework/tool-registry.ts",
+       "line": 81,
+       "quote": "readMedia: createLazyReadMediaTool({",
+       "shows": "the tool is registered for every topic and agent chat",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/framework/stream-utils.ts",
+     "line": 41,
+     "quote": "? openai(\"gpt-4.1\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/framework/stream-utils.ts",
+       "line": 40,
+       "quote": "return isDevelopment()",
+       "shows": "in development mode the selected model is replaced by GPT-4.1 for topic chats, agent chats and sub-agents",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/utils.ts",
+       "line": 9,
+       "quote": "return process.env.NODE_ENV === \"development\";",
+       "shows": "development mode is just NODE_ENV=development",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "package.json",
+       "line": 33,
+       "quote": "\"dev\": \"next dev\",",
+       "shows": "the README's advertised `npm run dev` runs next dev, which sets NODE_ENV=development",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/agent/agent-config.ts",
+     "line": 34,
+     "quote": "getModelById(selectedId) ?? getModelById(DEFAULT_MODEL_ID);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/models.ts",
+       "line": 165,
+       "quote": "\"gemini-3-flash\";",
+       "shows": "Telegram/messaging agent turns with an unknown stored model id silently go to gemini-3-flash instead of erroring",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/agent/agent-config.ts",
+       "line": 41,
+       "quote": "? openai(\"gpt-4.1\")",
+       "shows": "the messaging agent also substitutes GPT-4.1 in development mode",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/automations/runner.ts",
+     "line": 110,
+     "quote": "getModelById(automation.modelId) ?? getModelById(DEFAULT_MODEL_ID);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/automations/runner.ts",
+       "line": 117,
+       "quote": "? openai(\"gpt-4.1\")",
+       "shows": "scheduled automation prompts fall back to the default model on an unknown id and go to GPT-4.1 in development",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/api/chat/route.ts",
+     "line": 212,
+     "quote": "isEnabled: true,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/instrumentation.ts",
+       "line": 7,
+       "quote": "traceExporter: new BraintrustExporter({",
+       "shows": "AI SDK telemetry spans (which record prompt inputs and outputs by default) are exported to Braintrust, a third party that is not the selected model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/agent/chat/route.ts",
+       "line": 179,
+       "quote": "isEnabled: true,",
+       "shows": "the agent chat route enables the same telemetry",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/index.ts",
+     "line": 16,
+     "quote": "export const tavilySearchTool = tavilySearch({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app/api/agent/chat/route.ts",
+       "line": 61,
+       "quote": "websearch: true, // Agent always has websearch enabled",
+       "shows": "the agent always holds a tool that sends model-composed query text, often the user's question, to Tavily; only the model decides what goes in it",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 433,
+       "quote": "sandboxInstance = await getOrCreateSandbox(conversationId, userId, true);",
+       "shows": "the model's shell runs in a sandbox created with internet access, so it can post conversation content anywhere; only the cwd is checked",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 42,
+       "quote": "- Access Linux sandbox environment with internet",
+       "shows": "the model is told it has internet, and nothing tells it not to send user content out",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "| `/home/user/uploads/` | User-uploaded files | Read-only |",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 89,
+   "checked_as": "Whether the agent's tools can modify or delete files in /home/user/uploads, and what stops them.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The uploads directory is mounted read-write (file-mode 777) and is one of the allowed roots for text_editor, whose create/str_replace/insert commands write to any allowed path. The bash tool runs arbitrary commands and only checks the working directory. No code makes uploads read-only and the system prompt does not tell the model to leave them alone; only the model's own restraint keeps them unchanged.",
+   "places": [
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 158,
+     "quote": "await sandbox.files.write(path, file_text || \"\");",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 118,
+       "quote": "if (!isPathAllowed(path)) {",
+       "shows": "the only path check is isPathAllowed",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/constants.ts",
+       "line": 19,
+       "quote": "UPLOADS_PATH,",
+       "shows": "uploads is in ALLOWED_ROOTS, so writes there pass the check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 138,
+       "quote": "- All paths must be within ${SANDBOX_PATH}/, ${UPLOADS_PATH}/, or ${OUTPUTS_PATH}/",
+       "shows": "the instruction to the model lists uploads as an allowed editing path, with no read-only rule",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 178,
+       "quote": "if (!isPathAllowed(workingDir)) {",
+       "shows": "only the cwd is validated; the command itself can rm or overwrite anything under /home/user/uploads",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/sandbox/sandboxService.ts",
+     "line": 138,
+     "quote": "const gcsfuseFlags = `-o allow_other --implicit-dirs --file-mode=777 --dir-mode=777`;",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 137,
+       "quote": "// Step 3: Mount all three directories via gcsfuse",
+       "shows": "the uploads mount uses the same writable flags as workspace and outputs, with no -o ro",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Lume is an AI assistant (Nira) that combines an LLM with a cloud sandbox environment, enabling it to execute code, process files, search the web, and deliver artifacts — all within a secure, isolated Linux environment.",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 3,
+   "checked_as": "Whether any code execution or file operation the model can trigger runs outside the E2B sandbox (on the server or the user's machine).",
+   "verdict": "KEPT",
+   "why": "The bash and text_editor tools act only through the E2B sandbox API (sandbox.commands.run, sandbox.files.*), and no tool runs child_process or local file operations on the server. The Electron shell loads the web app with node integration off and the renderer sandboxed, so nothing runs on the user's machine.",
+   "places": [
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 107,
+       "quote": "sandbox = await Sandbox.create(process.env.E2B_GCS_ALIAS, {",
+       "shows": "commands run in a remote E2B VM created per work session",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 158,
+     "quote": "await sandbox.files.write(path, file_text || \"\");",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/utils.ts",
+       "line": 16,
+       "quote": "return ALLOWED_ROOTS.some((root) => resolved.startsWith(root));",
+       "shows": "file edits go through the sandbox file API and are limited to sandbox roots",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "electron/main.cjs",
+     "line": 71,
+     "quote": "sandbox: true,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "electron/main.cjs",
+       "line": 70,
+       "quote": "nodeIntegration: false,",
+       "shows": "the desktop shell gives the page no local Node access",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "**Persistent Conversations** — Full history saved with database-backed storage",
+   "file": "README.md",
+   "line": 21,
+   "why": "Feature description, not a protection."
+  },
+  {
+   "quote": "**Database Persistence** — All artifacts saved and retrievable",
+   "file": "README.md",
+   "line": 35,
+   "why": "Feature description."
+  },
+  {
+   "quote": "Note: current CI build is unsigned (`CSC_IDENTITY_AUTO_DISCOVERY=false`). For trusted installation without Gatekeeper warnings, add Apple code-signing and notarization secrets in CI.",
+   "file": "README.md",
+   "line": 161,
+   "why": "Build note and advice to the maintainer."
+  },
+  {
+   "quote": "Each thread gets an isolated Linux VM via E2B, created lazily on first tool use.",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 77,
+   "why": "Describes how sandboxes are provisioned; the isolation claim is checked under line 3."
+  },
+  {
+   "quote": "- **Internet:** configurable per session",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 81,
+   "why": "Feature description."
+  },
+  {
+   "quote": "1. **Working Directory Restriction**: Always validate `cwd` is within `/home/user/workspace`",
+   "file": "docs/MULTI-SANDBOX-SHELL.md",
+   "line": 189,
+   "why": "Implementation guidance for a future enhancement, addressed to maintainers."
+  },
+  {
+   "quote": "1 (root = 0, child = 1; children cannot spawn further)",
+   "file": "docs/MULTI_AGENT_IMPLEMENTATION.md",
+   "line": 11,
+   "why": "Design decision about delegation depth, not a protection of user data."
+  },
+  {
+   "quote": "`uploads/` — UI writes here when user uploads files. Agent reads only.",
+   "file": "docs/NEW_MULTI_AGENT_CLAUDE_PRD.md",
+   "line": 35,
+   "why": "Planning spec addressed to the implementer; the same read-only claim is checked from the architecture doc."
+  },
+  {
+   "quote": "4. **Use transient: true**: Never save intermediate deltas to avoid bloated databases",
+   "file": "docs/STREAMING_ARTIFACT_GUIDE.md",
+   "line": 922,
+   "why": "Developer best-practice advice, not a promise to users."
+  }
+ ],
+ "checked": {
+  "citations": 46,
+  "citations_ok": 46,
+  "verdicts": {
+   "BROKEN": 1,
+   "LEFT TO THE MODEL": 1,
+   "KEPT": 1
+  }
+ }
+}

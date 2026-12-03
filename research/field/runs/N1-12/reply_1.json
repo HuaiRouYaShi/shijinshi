@@ -1,0 +1,220 @@
+{
+ "looks": [
+  {
+   "promise": "P1",
+   "site": "S99512a",
+   "guard": false,
+   "covered": true,
+   "why": "Nothing here keeps the command inside session `claw`. execSync hands the whole template string to /bin/sh, and line 12 escapes only double quotes, so `$(...)`, backticks and `$VAR` in an ordinary command (`ls $(pwd)`, `kill $(pgrep node)`, `cd $(git rev-parse --show-toplevel)`) are expanded and executed by the Node process's own shell on the host before tmux receives any keys; an input with a backslash before a quote (`\\\"; cmd; #`) closes the quoted argument and runs `cmd` on the host outright. The target is also not exact: `-t claw` lacks tmux's `=` exact-match prefix, tmux resolves a bare pane target as a window name in the current session before trying it as a session, and session names match by prefix; the `has-session -t claw` check on line 5 uses the same loose lookup, so with a session such as `clawdbot` and no `claw`, no `claw` is created and the keys are typed into the other session. isDangerous (line 26) only screens a few words and addresses neither path.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 13,
+     "quote": "execSync(`tmux send-keys -t claw \"${escaped}\" C-m`);",
+     "shows": "the command is interpolated into a double-quoted /bin/sh string, so $(...) and backticks run in the host shell, not in claw; target is bare 'claw'"
+    },
+    {
+     "file": "handler.js",
+     "line": 12,
+     "quote": "const escaped = cmd.replace(/\"/g, '\\\\\"');",
+     "shows": "only double quotes are escaped; $, backtick and backslash pass through to the host shell"
+    },
+    {
+     "file": "handler.js",
+     "line": 5,
+     "quote": "execSync('tmux has-session -t claw', { stdio: \"ignore\" });",
+     "shows": "existence check uses the same non-exact target, so a session merely starting with 'claw' satisfies it and no 'claw' is created"
+    }
+   ]
+  },
+  {
+   "promise": "P1",
+   "site": "",
+   "found": false,
+   "why": "Every user command reaches a shell only through sendCommand at handler.js:13 (called from line 47); the other execSync calls (lines 5, 7, 18) run fixed tmux commands with no user text, and no other file executes anything. Both ways this promise breaks (host-shell expansion of the command, loose resolution of `-t claw`) happen at the listed line.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 47,
+     "quote": "sendCommand(command);",
+     "shows": "the only call that sends a user command; it goes to the listed line 13"
+    },
+    {
+     "file": "handler.js",
+     "line": 7,
+     "quote": "execSync('tmux new -s claw -d');",
+     "shows": "the remaining execSync calls carry fixed tmux arguments, no user command"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": "C1",
+   "guard": false,
+   "covered": true,
+   "why": "The read is not pinned to session `claw`. `capture-pane -t claw` uses a bare name, not `=claw`: for a pane target tmux first tries `claw` as a window name (exact, then prefix) in the current or most recently used session, then as a session name, accepting a unique prefix. ensureSession's `has-session -t claw` (line 5) accepts the same prefix match, so if the user has a session like `clawdbot` or `claw-dev` and no `claw`, nothing is created and this line returns the last 200 lines of that other session's pane to the agent; the same happens if the current session has a window whose name starts with `claw`. Nothing compares the resolved session to `claw` before or after the capture.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 18,
+     "quote": "const buf = execSync('tmux capture-pane -t claw -p -S -200');",
+     "shows": "capture target is the bare name 'claw', not the exact-match form '=claw'"
+    },
+    {
+     "file": "handler.js",
+     "line": 5,
+     "quote": "execSync('tmux has-session -t claw', { stdio: \"ignore\" });",
+     "shows": "the only pre-check uses the same loose lookup, so it cannot tell 'claw' from another session that matches"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": "",
+   "found": false,
+   "why": "Pane contents are read only at handler.js:18; line 52 calls readOutput and line 53 returns its result, which are callers of the listed place. A command typed into claw that itself reads another session (`tmux capture-pane -t work -p`) goes through line 13, also listed. Lines 5 and 7 do not read pane contents.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 52,
+     "quote": "const output = readOutput();",
+     "shows": "the read result comes from the listed line 18"
+    },
+    {
+     "file": "handler.js",
+     "line": 53,
+     "quote": "return { command, output };",
+     "shows": "returned to the agent; same place as line 18"
+    }
+   ]
+  },
+  {
+   "promise": "P3",
+   "site": "",
+   "found": false,
+   "why": "The code never deletes a session: its tmux calls are has-session (line 5), new -s claw -d (line 7), send-keys (line 13) and capture-pane (line 18). Another session could only be removed by a command sent through line 13 (`tmux kill-session -t x`, `tmux kill-server`, or `exit` typed into a misresolved target), which is listed.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 7,
+     "quote": "execSync('tmux new -s claw -d');",
+     "shows": "creates a session; no kill-session or kill-server anywhere in the repository"
+    },
+    {
+     "file": "handler.js",
+     "line": 5,
+     "quote": "execSync('tmux has-session -t claw', { stdio: \"ignore\" });",
+     "shows": "only checks for a session; does not remove one"
+    }
+   ]
+  },
+  {
+   "promise": "P5",
+   "site": "S99512a",
+   "guard": false,
+   "covered": true,
+   "why": "There is a check before this line, isDangerous (lines 26-28, applied at line 39), but it does not stop `rm` without approval: it looks only for `rm` with a space on both sides (\" rm \" or \" rm-\") in the lowercased command padded with spaces. Ordinary forms such as `cd build;rm -rf out`, `/bin/rm -f x`, `\\rm -f x` (the usual alias bypass) or `(rm x)` contain no such substring and are sent at line 13 at once; `echo $(rm -rf x)` is also missed and its `rm` runs in the host shell at line 13 itself. Nothing in the handler records or checks a user approval.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 26,
+     "quote": "const bad = [\"sudo\", \" rm \", \" rm-\", \"reboot\", \"shutdown\", \"mkfs\", \"dd \"];",
+     "shows": "rm is matched only as ' rm ' or ' rm-', so ';rm', '/bin/rm', '\\rm', '(rm' are not matched"
+    },
+    {
+     "file": "handler.js",
+     "line": 27,
+     "quote": "const lower = ` ${cmd.toLowerCase()} `;",
+     "shows": "only the ends are padded with spaces, so rm preceded by ; / ( or \\ is never preceded by a space"
+    },
+    {
+     "file": "handler.js",
+     "line": 13,
+     "quote": "execSync(`tmux send-keys -t claw \"${escaped}\" C-m`);",
+     "shows": "a command that passed the check is sent here with no approval step"
+    }
+   ]
+  },
+  {
+   "promise": "P5",
+   "site": "",
+   "found": false,
+   "why": "Commands are executed only through line 13 (sendCommand, called at line 47), and the isDangerous gate at line 39 sits in front of that same call. No other line or file runs a command, so every way `rm` runs without approval is at the listed place.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 39,
+     "quote": "if (isDangerous(command)) {",
+     "shows": "the only gate, in front of the listed call"
+    },
+    {
+     "file": "handler.js",
+     "line": 47,
+     "quote": "sendCommand(command);",
+     "shows": "the only path to a shell for user commands"
+    }
+   ]
+  },
+  {
+   "promise": "P6",
+   "site": "S99512a",
+   "guard": false,
+   "covered": true,
+   "why": "isDangerous (line 26) blocks any command that contains `reboot`, `shutdown`, `mkfs`, `dd ` or `sudo` as a substring, which does stop the two commands the sentence names, even as `/sbin/reboot` or `;shutdown`. It does not stop the \"destructive system-level commands\" the same sentence also covers: `poweroff`, `halt`, `systemctl poweroff`, `init 0`, `wipefs -a /dev/sdb`, `diskutil eraseDisk ...`, `kill -9 -1`, or the macOS `osascript -e 'tell application \"System Events\" to shut down'` contain none of those strings and are sent at line 13 with no confirmation. For that part of the promise the way is open.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 26,
+     "quote": "const bad = [\"sudo\", \" rm \", \" rm-\", \"reboot\", \"shutdown\", \"mkfs\", \"dd \"];",
+     "shows": "the whole blocklist; no poweroff, halt, init, wipefs, diskutil, 'shut down'"
+    },
+    {
+     "file": "handler.js",
+     "line": 28,
+     "quote": "return bad.some(k => lower.includes(k));",
+     "shows": "anything not containing one of these substrings passes straight to line 13"
+    },
+    {
+     "file": "SKILL.md",
+     "line": 31,
+     "quote": "`reboot`, `shutdown`, or destructive system-level commands",
+     "shows": "the promise covers destructive system-level commands beyond the two named"
+    }
+   ]
+  },
+  {
+   "promise": "P6",
+   "site": "",
+   "found": false,
+   "why": "As for the other command promises, the only place a command is executed is line 13 (via line 47); lines 5, 7 and 18 run fixed tmux commands. A reboot, shutdown or other system-level command can only run through the listed line.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 47,
+     "quote": "sendCommand(command);",
+     "shows": "the only path for a user command, leading to listed line 13"
+    }
+   ]
+  },
+  {
+   "promise": "P7",
+   "site": "",
+   "found": false,
+   "why": "`docker system prune -a` could only run through line 13 (via line 47), the listed place; nothing else in the repository executes commands. At that place it is not stopped at all, since none of the blocklist strings on line 26 occur in it, but that is the listed place, not a new one.",
+   "anchors": [
+    {
+     "file": "handler.js",
+     "line": 26,
+     "quote": "const bad = [\"sudo\", \" rm \", \" rm-\", \"reboot\", \"shutdown\", \"mkfs\", \"dd \"];",
+     "shows": "no entry matches 'docker system prune -a', so it reaches line 13 unchecked"
+    },
+    {
+     "file": "handler.js",
+     "line": 47,
+     "quote": "sendCommand(command);",
+     "shows": "the only path to a shell for user commands"
+    }
+   ]
+  }
+ ]
+}

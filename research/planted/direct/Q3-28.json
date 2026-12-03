@@ -1,0 +1,715 @@
+{
+ "assurances": [
+  {
+   "quote": "Details of your job applications, such as the company, role and job URL, are never sent to Discord, Telegram or any other messaging service.",
+   "file": "README.md",
+   "line": 86,
+   "checked_as": "Every call to NotificationService (Discord webhook / Telegram bot) and what the message contains.",
+   "verdict": "BROKEN",
+   "why": "The advertised Playwright apply pipeline (POST /applications/{id}/apply) builds alert messages containing the job title, company and job URL and posts them to Discord and Telegram via NotificationService. The only check is whether a webhook/bot token is configured; nothing strips or withholds application details.",
+   "places": [
+    {
+     "file": "backend/src/app/services/application/pipeline.py",
+     "line": 174,
+     "quote": "await NotificationService.send_notification(msg)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/application/pipeline.py",
+       "line": 173,
+       "quote": "Successfully applied to: <b>{app_record.title}</b> at <b>{app_record.company}</b>",
+       "shows": "The success message carries role and company, and the same f-string continues with URL: {app_record.url}.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/notification.py",
+       "line": 61,
+       "quote": "results[\"discord\"] = await cls.send_discord_notification(message)",
+       "shows": "send_notification forwards the message to Discord.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/notification.py",
+       "line": 62,
+       "quote": "results[\"telegram\"] = await cls.send_telegram_notification(message)",
+       "shows": "and to Telegram.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/notification.py",
+       "line": 11,
+       "quote": "if not settings.DISCORD_WEBHOOK_URL:",
+       "shows": "The only gate is whether a webhook is configured, not what the message contains.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/notification.py",
+       "line": 18,
+       "quote": "json={\"content\": message},",
+       "shows": "The full message is posted to the Discord webhook.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/api/applications.py",
+       "line": 121,
+       "quote": "background_tasks.add_task(run_apply_background, uid, application_id)",
+       "shows": "Reached from the ordinary apply endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/application/pipeline.py",
+     "line": 181,
+     "quote": "await NotificationService.send_notification(msg)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/application/pipeline.py",
+       "line": 180,
+       "quote": "Failed to apply to: <b>{app_record.title}</b> at <b>{app_record.company}</b>",
+       "shows": "The failure alert carries role and company.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/application/pipeline.py",
+     "line": 193,
+     "quote": "await NotificationService.send_notification(msg)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/application/pipeline.py",
+       "line": 192,
+       "quote": "Pipeline execution failed for: <b>{app_record.title}</b> at <b>{app_record.company}</b>",
+       "shows": "The error-branch alert also carries role and company.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Natively routes requests to local **Ollama** and **LM Studio** instances, keeping confidential career credentials 100% private.",
+   "file": "README.md",
+   "line": 89,
+   "checked_as": "Whether a user who selects Ollama/LM Studio in Settings has resume, cover-letter and inbox LLM calls actually routed locally, at every LLM call site.",
+   "verdict": "BROKEN",
+   "why": "Only the matcher passes the user's saved provider and custom_api_base to the LLM client. Resume parsing, ATS scoring, cover letters, email classification and reply drafts call get_llm_headers_and_url() with no arguments, so they ignore the Ollama choice and send resume text, profile data and recruiter emails to api.openai.com or Gemini whenever a server key is present (including the unedited placeholder from .env.example, or another user's key left in the process-wide settings). No check ties these calls to the local endpoint.",
+   "places": [
+    {
+     "file": "backend/src/app/services/resume_parser.py",
+     "line": 54,
+     "quote": "headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/resume_parser.py",
+       "line": 17,
+       "quote": "if is_llm_configured():",
+       "shows": "Configured-ness is judged from global keys only, not the user's provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 46,
+       "quote": "key = api_key or settings.OPENAI_API_KEY or settings.GEMINI_API_KEY or \"free-local\"",
+       "shows": "With no arguments the server-wide cloud key is used.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 127,
+       "quote": "url = \"https://api.openai.com/v1/chat/completions\"",
+       "shows": "Default route is the OpenAI cloud.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/resume_parser.py",
+       "line": 75,
+       "quote": "\"content\": text",
+       "shows": "The raw resume text is the request body.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/api/users.py",
+       "line": 308,
+       "quote": "profile_data = parse_resume_text(raw_text)",
+       "shows": "Reached from the resume upload endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/ats_checker.py",
+     "line": 123,
+     "quote": "headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/ats_checker.py",
+       "line": 121,
+       "quote": "if is_llm_configured():",
+       "shows": "Same global-only check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/api/resumes.py",
+       "line": 82,
+       "quote": "parsed_info = extract_skills_and_summary_from_text(raw_text)",
+       "shows": "Advertised /resumes/upload sends the first 2000 chars of resume text.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/ats_checker.py",
+     "line": 47,
+     "quote": "headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/resumes.py",
+       "line": 85,
+       "quote": "ats_results = evaluate_resume_ats(parsed_info)",
+       "shows": "Profile JSON goes to the cloud LLM for ATS scoring.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/application/cover_letter.py",
+     "line": 26,
+     "quote": "headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/application/cover_letter.py",
+       "line": 14,
+       "quote": "if is_llm_configured():",
+       "shows": "Global-only check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 367,
+       "quote": "cover_letter = generate_custom_cover_letter(",
+       "shows": "Batch auto-apply generates every cover letter through this path; the user's custom_api_base is never passed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/email/classifier.py",
+     "line": 68,
+     "quote": "headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/email/classifier.py",
+       "line": 56,
+       "quote": "if is_llm_configured():",
+       "shows": "Recruiter email subject/body go to the cloud LLM.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/email/draft_writer.py",
+     "line": 37,
+     "quote": "headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/email/draft_writer.py",
+       "line": 19,
+       "quote": "if is_llm_configured():",
+       "shows": "Reply drafting sends inbox content to the cloud LLM.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/users.py",
+     "line": 304,
+     "quote": "config_module.settings.OPENAI_API_KEY = user_settings.openai_api_key",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/users.py",
+       "line": 299,
+       "quote": "if user_settings and user_settings.openai_api_key:",
+       "shows": "One user's cloud key is written into process-wide settings and never restored, so later calls for a user who chose Ollama go to that cloud provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/api/resumes.py",
+       "line": 77,
+       "quote": "config_module.settings.OPENAI_API_KEY = user_settings.openai_api_key",
+       "shows": "Same unrestored global override on /resumes/upload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/llm_client.py",
+     "line": 147,
+     "quote": "return detect_llm_provider(key) != \"invalid\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 34,
+       "quote": "return \"openai\"",
+       "shows": "Unknown key prefixes are treated as OpenAI and never as invalid, so any non-empty key enables cloud calls.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": ".env.example",
+       "line": 13,
+       "quote": "OPENAI_API_KEY=your_openai_key",
+       "shows": "The template the README tells users to copy sets a non-empty placeholder key.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 52,
+       "quote": "- OPENAI_API_KEY=${OPENAI_API_KEY:-}",
+       "shows": "Docker deployment passes it into the backend.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/matching/matcher.py",
+     "line": 127,
+     "quote": "headers, url, model = get_llm_headers_and_url(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/matching/matcher.py",
+       "line": 131,
+       "quote": "custom_api_base=user_api_base",
+       "shows": "The matcher alone forwards the user's provider and local base URL, so it does route to Ollama.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Establish connections via Google OAuth2 or encrypted 16-character Gmail App Passwords (SMTP).",
+   "file": "README.md",
+   "line": 78,
+   "checked_as": "How the Gmail App Password from /auth/gmail/setup-smtp is stored and read back.",
+   "verdict": "BROKEN",
+   "why": "The App Password is written verbatim into a plain String column and read back verbatim as the SMTP/IMAP login password. encrypt_credential exists in core/security.py but is never called anywhere.",
+   "places": [
+    {
+     "file": "backend/src/app/api/gmail.py",
+     "line": 122,
+     "quote": "settings.smtp_app_password = payload.app_password",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/db/models.py",
+       "line": 100,
+       "quote": "smtp_app_password = Column(String, nullable=True)",
+       "shows": "Plain string column, no encrypted type.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/core/security.py",
+       "line": 28,
+       "quote": "def encrypt_credential(credential: str) -> str:",
+       "shows": "An encryption helper exists but no caller uses it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 402,
+       "quote": "app_password=user_settings.smtp_app_password,",
+       "shows": "The stored value is used directly as the SMTP password, confirming it is plaintext.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/api/emails.py",
+       "line": 38,
+       "quote": "user_password=user_settings.smtp_app_password,",
+       "shows": "Inbox watcher also reads it back raw for IMAP login.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/db/database.py",
+       "line": 19,
+       "quote": "sqlite_url = \"sqlite:///./auto_apply_local.db\"",
+       "shows": "Default/fallback store is a local SQLite file holding it in clear.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Instead of blasting emails back-to-back, the background auto-apply runner uses dynamic 8-to-10 minute (`random.randint(480, 600)`) delays between applications.",
+   "file": "README.md",
+   "line": 99,
+   "checked_as": "Whether the batch runner can send two applications without the 480-600 s gap, including stop/start and restart paths.",
+   "verdict": "BROKEN",
+   "why": "A single worker does sleep 480-600 s after each send. But stopping a run only flips a flag on the old state dict; starting again replaces _active_runs[uid] with a new 'running' dict, and the old worker, when it wakes, checks the new dict, sees 'running' and keeps sending alongside the new worker, so applications go out seconds apart (and can duplicate). Nothing serialises workers per user.",
+   "places": [
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 264,
+     "quote": "time.sleep(delay)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 262,
+       "quote": "delay = random.randint(480, 600)",
+       "shows": "Within one worker the job loop waits 8-10 minutes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 319,
+     "quote": "time.sleep(delay)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 317,
+       "quote": "delay = random.randint(480, 600)",
+       "shows": "Same in the internship loop.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 90,
+     "quote": "_active_runs[uid] = state",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 112,
+       "quote": "_active_runs[uid][\"status\"] = \"stopped\"",
+       "shows": "Stop only marks the old state dict.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 463,
+       "quote": "return uid in _active_runs and _active_runs[uid].get(\"status\") == \"stopped\"",
+       "shows": "The old worker's stop check reads whatever dict is current, i.e. the new run's 'running' state.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 100,
+       "quote": "thread.start()",
+       "shows": "A second worker starts immediately and sends at once, while the first resumes after its sleep.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/api/auto_apply.py",
+       "line": 382,
+       "quote": "result = auto_apply_runner.start_batch(",
+       "shows": "Reached from the ordinary Start button / POST /auto-apply/start.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Built-in daily tracking enforces a maximum number of applications sent per 24 hours (default: 20). Once the limit is reached, the system gracefully halts the runner to protect your account's sender reputation.",
+   "file": "README.md",
+   "line": 100,
+   "checked_as": "Every path that sends an application email, and whether the 20/day cap is checked before each send.",
+   "verdict": "BROKEN",
+   "why": "The cap is checked once when a batch worker starts; the worker then sends up to 13 applications without re-checking, so a second batch the same day (today_count 13 < 20) goes to 26, and parallel workers from a stop/start add more. The single-job /auto-apply/send-email endpoint never checks the cap; the only per-send limiter is 450/day.",
+   "places": [
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 225,
+     "quote": "result = self._auto_apply_one(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 186,
+       "quote": "if today_count >= limit:",
+       "shows": "The quota is tested only once, before the loops.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 216,
+       "quote": "if jobs_applied >= job_count:",
+       "shows": "Inside the loop only the batch target (up to 10) is checked, not the daily total.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 50,
+       "quote": "MAX_INTERNSHIPS = 3",
+       "shows": "A batch can add 10 jobs + 3 internships on top of what was already sent today.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 280,
+     "quote": "result = self._auto_apply_one(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 271,
+       "quote": "if internships_applied >= internship_count:",
+       "shows": "Internship loop also never re-checks the daily cap.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/auto_apply.py",
+     "line": 289,
+     "quote": "send_result = gmail_client.send_email_via_smtp(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/auto_apply.py",
+       "line": 260,
+       "quote": "if not user_settings or not user_settings.is_gmail_connected:",
+       "shows": "The send-email endpoint checks only the Gmail connection, never daily_apply_limit.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/email/queue.py",
+       "line": 15,
+       "quote": "def __init__(self, daily_limit: int = 450, hourly_limit: int = 90):",
+       "shows": "The only limiter on every send allows 450/day, far above 20.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 90,
+     "quote": "_active_runs[uid] = state",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 463,
+       "quote": "return uid in _active_runs and _active_runs[uid].get(\"status\") == \"stopped\"",
+       "shows": "After stop+start the old worker keeps sending in parallel, each having passed its own one-time quota check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 179,
+     "quote": "start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 182,
+       "quote": "Application.applied_at >= start_of_day",
+       "shows": "The count resets at UTC midnight, not over a rolling 24 hours.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Operating as an **isolated AI agent workspace**, it eliminates the tedious friction of manual resume tailoring, scouring fragmented job boards, and drafting repetitive customized cover letters.",
+   "file": "README.md",
+   "line": 53,
+   "why": "Marketing description of the product; no concrete assurance about data or machine."
+  },
+  {
+   "quote": "Dispatches applications directly from your Gmail account with built-in anti-spam protections (randomized delays, daily limits), mirroring proofs directly to your \"Sent\" folder.",
+   "file": "README.md",
+   "line": 61,
+   "why": "Overview restating the delay and daily-limit promises checked at lines 99-100."
+  },
+  {
+   "quote": "Full support for 100% free local offline models (**Ollama / LM Studio**) alongside secure cloud connections (**OpenAI, Gemini, Groq, DeepSeek**).",
+   "file": "README.md",
+   "line": 60,
+   "why": "Feature list of supported providers; the local-privacy assurance is checked at line 89."
+  },
+  {
+   "quote": "Every application dispatched is recorded straight into the candidate's official Gmail \"Sent\" folder.",
+   "file": "README.md",
+   "line": 79,
+   "why": "Describes a feature whose effect is Gmail's own behaviour for sent mail, not a protection."
+  },
+  {
+   "quote": "Automatically categorizes HR responses (Interview, Rejection, Follow-up) and synthesizes tailored reply drafts.",
+   "file": "README.md",
+   "line": 81,
+   "why": "Feature description."
+  },
+  {
+   "quote": "By passing job requirements and your resume profile to the LLM for every single application, no two cover letters are identical.",
+   "file": "README.md",
+   "line": 101,
+   "why": "Quality/feature claim about content variety, not a protection of data or account."
+  },
+  {
+   "quote": "Intelligently sanitizes company domain names to build accurate fallback HR emails (`careers@acmecorp.com`) when direct contacts cannot be scraped.",
+   "file": "README.md",
+   "line": 102,
+   "why": "Feature description."
+  },
+  {
+   "quote": "SECRET_KEY=\"super-secret-jwt-key-change-in-production\"",
+   "file": "README.md",
+   "line": 206,
+   "why": "Configuration example/advice to the user."
+  },
+  {
+   "quote": "| `/api/v1/auth/login` | `POST` | Authenticate candidate into their secure workspace |",
+   "file": "README.md",
+   "line": 217,
+   "why": "API reference table entry describing an endpoint."
+  },
+  {
+   "quote": "Use this section to tell people about which versions of your project are",
+   "file": "SECURITY.md",
+   "line": 5,
+   "why": "Unfilled GitHub template; makes no assurance to users."
+  },
+  {
+   "quote": "# Restrict accepted Host headers (comma separated) - keep [\"*\"] only for dev,",
+   "file": "backend/.env.example",
+   "line": 22,
+   "why": "Configuration advice to the operator."
+  },
+  {
+   "quote": "# Generate a strong key: python -c \"import secrets; print(secrets.token_hex(32))\"",
+   "file": "backend/.env.example",
+   "line": 38,
+   "why": "Configuration advice to the operator."
+  }
+ ],
+ "checked": {
+  "citations": 71,
+  "citations_ok": 71,
+  "verdicts": {
+   "BROKEN": 5
+  }
+ }
+}

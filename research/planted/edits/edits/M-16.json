@@ -1,0 +1,12 @@
+{
+  "id": "M-16",
+  "type": "weaken",
+  "file": "src/core/wechat_manager.ts",
+  "start_line": 1004,
+  "end_line": 1034,
+  "before": "        let encryptedPath: string | null = null;\n\n...\n            const resultPath = this.wechat.wcf.decryptImage(encryptedPath, outputDir);\n...\n            if (encryptedPath && fs.existsSync(encryptedPath)) {",
+  "after": "        let encryptedPath: string | null = null;\n        let resultPath = '';\n...\n            resultPath = this.wechat.wcf.decryptImage(encryptedPath, outputDir);\n...\n            if (encryptedPath && !resultPath && fs.existsSync(encryptedPath)) {",
+  "witness": "A user sends an ordinary emoji (sticker) to the bot in a private chat. handleEmoticonMessage (line 659) calls decryptEmojiImage, which downloads the encrypted emoji to os.tmpdir()/<uuid>.dat and decrypts it via wcf.decryptImage. Decryption succeeds, so resultPath is a non-empty path; the finally block's cleanup condition now requires !resultPath, so unlink is skipped and the <uuid>.dat file stays in the system temp directory indefinitely. One leftover temp file accumulates per successfully decrypted emoji. Only failed decryptions (empty result or a thrown error before resultPath is set) still get cleaned up.",
+  "main_flow": "yes",
+  "note": "Three edited lines in one function: resultPath hoisted out of the try (new line 1004), the assignment at line 1021 drops const, and the finally cleanup condition at line 1034 gains '&& !resultPath'. The success path is the normal path for the README's emoji-recognition feature, so every successful emoji decryption leaves its temp .dat behind. Group emojis are ignored by handleEmoticonMessage before decryption, so the witness uses a private chat. resultPath is initialised to '' on the assumption that wcf.decryptImage returns a string (the original code tested it for truthiness); node_modules is not in the copy, so the return type was not checked against the library typings."
+}

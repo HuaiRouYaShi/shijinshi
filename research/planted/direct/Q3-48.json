@@ -1,0 +1,175 @@
+{
+ "assurances": [
+  {
+   "quote": "The name of an app you ask VYOM to open is never sent to a search engine.",
+   "file": "README.md",
+   "line": 55,
+   "checked_as": "Every path an 'open <app>' request can take (OpenApp on Windows and Linux/macOS, its error branches, and classifier routing to realtime/google search) for a request that carries the app name to Google.",
+   "verdict": "BROKEN",
+   "why": "OpenApp in Backend/Automation.py is built to fall back to a Google search on the app name whenever the local launch fails: on Windows any AppOpener exception, on Linux/macOS a FileNotFoundError (which on macOS is the normal case, since app names like 'chrome' are not on PATH). It then GETs https://www.google.com/search?q=<app> and opens the first result, with no check or setting in the way. The shipped main loop (ProcessCommand) currently crashes on its dict-shaped decisions before dispatching anything, but that is an unrelated type bug, not a guard; the dispatcher (TranslateAndExecute) and the unused execute_intent path both send 'open ...' straight to OpenApp.",
+   "places": [
+    {
+     "file": "Backend/Automation.py",
+     "line": 129,
+     "quote": "            pass  # Fallback to web search",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 126,
+       "quote": "            appopen(app, match_closest=True, output=True)",
+       "shows": "On Windows the app is launched via AppOpener; any exception is swallowed by the bare except and execution falls through to the web-search fallback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 161,
+       "quote": "    html = search_google(app)",
+       "shows": "The raw app name is passed to the Google search helper.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 151,
+       "quote": "        url = f\"https://www.google.com/search?q={query}\"",
+       "shows": "The app name is placed in a Google search URL.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 153,
+       "quote": "        response =  sess.get(url, headers=headers)",
+       "shows": "The request is actually sent to Google.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 220,
+       "quote": "                fun = asyncio.to_thread(OpenApp, command.removeprefix(\"open \"))",
+       "shows": "Every 'open <app>' command (except 'open it'/'open file') is dispatched to OpenApp.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Automation.py",
+     "line": 139,
+     "quote": "            logger.warning(f\"App '{app}' not found locally. Searching online...\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 134,
+       "quote": "            subprocess.Popen([app_command])",
+       "shows": "On Linux/macOS the app name is run as a bare command; if it is not on PATH this raises FileNotFoundError.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 136,
+       "quote": "        except FileNotFoundError:",
+       "shows": "The not-found error branch does not return; it falls through to the Google search.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 161,
+       "quote": "    html = search_google(app)",
+       "shows": "The app name is sent to Google.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 165,
+       "quote": "            webopen(link)",
+       "shows": "The first Google result is then opened in the browser.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/RealTimeSearchEngine.py",
+     "line": 92,
+     "quote": "    SystemChatBot.append({\"role\": \"system\", \"content\": GoogleSearch(prompt)})",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "Backend/Model.py",
+       "line": 31,
+       "quote": "- 'open (app/website)' - For opening applications or websites (e.g., 'open chrome', 'open facebook')",
+       "shows": "Only the Cohere classifier's preamble asks it to label open-app requests as 'open' rather than 'realtime' or 'google search'; if it labels the request otherwise, the whole prompt, app name included, goes to Google.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Model.py",
+       "line": 120,
+       "quote": "    if any(word in prompt_lower for word in [\"news\", \"today\", \"current\", \"latest\"]):",
+       "shows": "In the rule-based fallback (used when the Cohere call fails), an open request that does not start with 'open ' but contains e.g. 'latest' or 'today' is routed to realtime.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/RealTimeSearchEngine.py",
+       "line": 40,
+       "quote": "    results = list(search(query, advanced=True, num_results=5))",
+       "shows": "The realtime path sends the full prompt to Google via googlesearch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "We will notify users via GitHub releases for any critical security updates.",
+   "file": "SECURITY.md",
+   "line": 17,
+   "why": "A maintainer process commitment about release notices, not about what the agent does to the user's data, files, accounts or machine."
+  },
+  {
+   "quote": "Do not share the vulnerability publicly until it has been addressed and a patch is available.",
+   "file": "SECURITY.md",
+   "line": 14,
+   "why": "Advice to vulnerability reporters, not a promise about the agent's behaviour."
+  },
+  {
+   "quote": "* **Thread 1 (Listener):** Continuously monitors the microphone for the wake word.",
+   "file": "README.md",
+   "line": 51,
+   "why": "A feature/architecture description, not an assurance protecting the user."
+  },
+  {
+   "quote": "VYOM is built on a **Modular Multi-Threaded Architecture**. Unlike linear assistants, VYOM decouples peripheral I/O (Voice/Listen) from core logic (NLP/Action) to prevent UI freezing and ensure real-time responsiveness.",
+   "file": "README.md",
+   "line": 20,
+   "why": "A performance/architecture claim, not a promise about user data or the machine."
+  }
+ ],
+ "checked": {
+  "citations": 16,
+  "citations_ok": 16,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

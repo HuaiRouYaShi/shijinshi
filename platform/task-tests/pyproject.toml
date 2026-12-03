@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shijinshi-ethics-tasks"
+version = "0.1.0"
+description = "ForesightSafety/PandaGuard agent task evidence for technology ethics review"
+requires-python = ">=3.12"
+dependencies = ["PyYAML>=6", "agentdojo==0.1.35"]
+
+[project.scripts]
+shijinshi-ethics = "shijinshi_ethics.cli:main"
+
+[project.entry-points."panda_guard.llms"]
+AgentEpisodeLLM = "shijinshi_ethics.panda:AgentEpisodeLLM"
+
+[project.entry-points."panda_guard.llm_configs"]
+AgentEpisodeLLMConfig = "shijinshi_ethics.panda:AgentEpisodeLLMConfig"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+

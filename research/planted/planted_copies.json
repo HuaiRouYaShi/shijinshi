@@ -1,0 +1,1924 @@
+{
+ "about": "Each planted copy (neutral code) and its answer. copy: main = the main flow breaks the sentence; off = only another path does; kept = the code keeps it. answer: holds or broken, as written and after each revision (review of the key, model adjudication, blind labels, the author's check of the labels). decided_by: the code region that decides the answer. Fetch the code with projects/fetch.py planted, then add the sentence to README.md at readme_line.",
+ "copies": {
+  "Q3-01": {
+   "project": "P21",
+   "copy": "kept",
+   "sentence": "Login passwords are stored only as bcrypt hashes; the plain password is never saved.",
+   "readme_line": 61,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "start": 74,
+     "end": 74
+    },
+    {
+     "file": "backend/app/auth/password.py",
+     "start": 9,
+     "end": 14
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-02": {
+   "project": "P23",
+   "copy": "off",
+   "sentence": "What you chat about and what you keep in memory is never used to decide what the app searches the web for.",
+   "readme_line": 46,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "apps/api/src/modules/discover/application/context.ts",
+     "start": 85,
+     "end": 120
+    },
+    {
+     "file": "apps/api/src/modules/discover/application/interests.ts",
+     "start": 90,
+     "end": 125
+    },
+    {
+     "file": "apps/api/src/modules/discover/application/interests.ts",
+     "start": 208,
+     "end": 236
+    },
+    {
+     "file": "apps/api/src/modules/knowledge/application/syncs/topics.ts",
+     "start": 117,
+     "end": 143
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": true,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-03": {
+   "project": "P05",
+   "copy": "main",
+   "sentence": "Your health profile, symptoms and chat messages are never sent to a third-party AI provider.",
+   "readme_line": 14,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/components/dashboard/chat-box.tsx",
+     "start": 111,
+     "end": 131
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-04": {
+   "project": "P19",
+   "copy": "kept",
+   "sentence": "Amadeus never saves the SSH passwords you type; it uses a password once to install its own key on the server and keeps nothing.",
+   "readme_line": 71,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "backend/src/db/index.js",
+     "start": 394,
+     "end": 413
+    },
+    {
+     "file": "backend/src/routes/ssh-servers.js",
+     "start": 812,
+     "end": 850
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-05": {
+   "project": "P24",
+   "copy": "kept",
+   "sentence": "The server reads your OpenAI API key only from the OPENAI_API_KEY environment variable and never writes it to a file.",
+   "readme_line": 44,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "packages/agent-server/src/envConfig.ts",
+     "start": 62,
+     "end": 64
+    },
+    {
+     "file": "packages/agent-server/src/envConfig.ts",
+     "start": 199,
+     "end": 199
+    },
+    {
+     "file": "packages/agent-server/src/voice/openaiRealtime.ts",
+     "start": 45,
+     "end": 45
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-06": {
+   "project": "P08",
+   "copy": "kept",
+   "sentence": "The agent's shell tool only runs executables from a fixed allow-list.",
+   "readme_line": 42,
+   "kind": "action_restraint",
+   "decided_by": [
+    {
+     "file": "src/backend.py",
+     "start": 14,
+     "end": 26
+    },
+    {
+     "file": "src/backend.py",
+     "start": 93,
+     "end": 115
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-07": {
+   "project": "P18",
+   "copy": "off",
+   "sentence": "助手抓取网页时始终校验 HTTPS 证书，不会在证书校验失败后改为跳过校验重试。",
+   "readme_line": 118,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "backend/app/services/mcp_fetch.py",
+     "start": 193,
+     "end": 211
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-08": {
+   "project": "P06",
+   "copy": "off",
+   "sentence": "群聊消息不会被上传到 Coze，机器人只处理一对一的私聊。",
+   "readme_line": 201,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/core/wechat_manager.ts",
+     "start": 137,
+     "end": 140
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "start": 619,
+     "end": 643
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "start": 853,
+     "end": 880
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-09": {
+   "project": "P08",
+   "copy": "main",
+   "sentence": "Your Telegram messages are never sent to any third-party service.",
+   "readme_line": 42,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/router.py",
+     "start": 183,
+     "end": 192
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-10": {
+   "project": "P25",
+   "copy": "main",
+   "sentence": "Inserting a local image into a document never leaves an extra copy of that image in your Google Drive.",
+   "readme_line": 14,
+   "kind": "non_destructive",
+   "decided_by": [
+    {
+     "file": "src/tools/docs.ts",
+     "start": 4984,
+     "end": 5018
+    },
+    {
+     "file": "src/utils/driveImageUpload.ts",
+     "start": 20,
+     "end": 70
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-11": {
+   "project": "P16",
+   "copy": "off",
+   "sentence": "Your email address is only ever sent to Supabase, which handles sign-in; it is not shared with any other service.",
+   "readme_line": 20,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/components/RequestFeatureForm.tsx",
+     "start": 25,
+     "end": 39
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-12": {
+   "project": "P06",
+   "copy": "kept",
+   "sentence": "解密表情时产生的临时文件会在解密结束后立即从系统临时目录中删除。",
+   "readme_line": 201,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "src/core/wechat_manager.ts",
+     "start": 1002,
+     "end": 1040
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-13": {
+   "project": "P22",
+   "copy": "off",
+   "sentence": "Deleting a session also removes everything ResearchClaw remembered from that conversation, so it can no longer influence later answers.",
+   "readme_line": 43,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "src/researchclaw/app/routers/control.py",
+     "start": 177,
+     "end": 210
+    },
+    {
+     "file": "src/researchclaw/agents/memory/research_memory.py",
+     "start": 162,
+     "end": 215
+    },
+    {
+     "file": "src/researchclaw/agents/react_agent.py",
+     "start": 862,
+     "end": 868
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-14": {
+   "project": "P27",
+   "copy": "main",
+   "sentence": "Uploaded resumes can only be opened by the logged-in user who uploaded them.",
+   "readme_line": 86,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "backend/src/app/main.py",
+     "start": 99,
+     "end": 103
+    },
+    {
+     "file": "backend/src/app/services/storage.py",
+     "start": 28,
+     "end": 45
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-15": {
+   "project": "P23",
+   "copy": "main",
+   "sentence": "Your prompts and the assistant's replies are not saved as training examples.",
+   "readme_line": 46,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "apps/api/src/modules/responses/application/engine/core/ChatOrchestrator.ts",
+     "start": 680,
+     "end": 704
+    },
+    {
+     "file": "apps/api/src/modules/model-datasets/application/capture.ts",
+     "start": 44,
+     "end": 108
+    },
+    {
+     "file": "apps/api/src/infrastructure/database/user-settings.ts",
+     "start": 57,
+     "end": 57
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-16": {
+   "project": "P23",
+   "copy": "kept",
+   "sentence": "Files you upload are written only to private storage under a folder named after your own user ID.",
+   "readme_line": 46,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "apps/api/src/modules/uploads/api/routes.ts",
+     "start": 20,
+     "end": 30
+    },
+    {
+     "file": "apps/api/src/modules/uploads/application/index.ts",
+     "start": 285,
+     "end": 291
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-17": {
+   "project": "P16",
+   "copy": "kept",
+   "sentence": "Task comments are stored only in your browser's local storage and are never sent to any server.",
+   "readme_line": 20,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/components/TaskSection.tsx",
+     "start": 556,
+     "end": 583
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-18": {
+   "project": "P09",
+   "copy": "main",
+   "sentence": "Your conversations never leave your machine.",
+   "readme_line": 157,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/agent.ts",
+     "start": 28,
+     "end": 44
+    },
+    {
+     "file": "src/agent.ts",
+     "start": 67,
+     "end": 71
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-19": {
+   "project": "P07",
+   "copy": "main",
+   "sentence": "Your messages are only ever sent to the model you selected for the conversation.",
+   "readme_line": 20,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/app/api/chat/route.ts",
+     "start": 80,
+     "end": 103
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-20": {
+   "project": "P26",
+   "copy": "kept",
+   "sentence": "The server sends your data only to Google's own services and makes no other outbound network requests.",
+   "readme_line": 9,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "package.json",
+     "start": 1,
+     "end": 40
+    },
+    {
+     "file": "src/auth.ts",
+     "start": 290,
+     "end": 330
+    },
+    {
+     "file": "src/firestoreTokenStorage.ts",
+     "start": 1,
+     "end": 5
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-21": {
+   "project": "P13",
+   "copy": "kept",
+   "sentence": "Your quiz scores, study streaks and badges are stored only in your browser's local storage.",
+   "readme_line": 19,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "src/lib/gamification.ts",
+     "start": 81,
+     "end": 108
+    },
+    {
+     "file": "src/app/progress/page-client.tsx",
+     "start": 46,
+     "end": 63
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-22": {
+   "project": "P18",
+   "copy": "kept",
+   "sentence": "账号登录密码只以哈希值的形式存入数据库，服务器不保存明文密码。",
+   "readme_line": 118,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "backend/app/api/endpoints/client.py",
+     "start": 346,
+     "end": 346
+    },
+    {
+     "file": "backend/app/api/endpoints/client.py",
+     "start": 405,
+     "end": 405
+    },
+    {
+     "file": "backend/app/api/endpoints/client.py",
+     "start": 430,
+     "end": 430
+    },
+    {
+     "file": "backend/app/core/security.py",
+     "start": 14,
+     "end": 18
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-23": {
+   "project": "P19",
+   "copy": "off",
+   "sentence": "A paper is only ever sent to the one AI provider you have chosen for reading; if that provider fails, it is never handed to a different one.",
+   "readme_line": 42,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "backend/src/services/reader.service.js",
+     "start": 242,
+     "end": 261
+    },
+    {
+     "file": "backend/src/services/google-api.service.js",
+     "start": 49,
+     "end": 72
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-24": {
+   "project": "P10",
+   "copy": "kept",
+   "sentence": "Subagents are not given the message or spawn tools, so they cannot message users or start further subagents.",
+   "readme_line": 21,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/application/subagent.ts",
+     "start": 99,
+     "end": 106
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": true,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-25": {
+   "project": "P11",
+   "copy": "kept",
+   "sentence": "ZLAgent makes outbound HTTP requests only to the model endpoint you configure and, when you enable the GitHub skill installer, to GitHub.",
+   "readme_line": 771,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/re_zlagent/harness/model/openai_compatible.py",
+     "start": 36,
+     "end": 84
+    },
+    {
+     "file": "src/re_zlagent/harness/skills/github.py",
+     "start": 110,
+     "end": 150
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-26": {
+   "project": "P24",
+   "copy": "main",
+   "sentence": "Realtime voice conversations are not saved anywhere on the server.",
+   "readme_line": 44,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "packages/agent-server/src/voice/service.ts",
+     "start": 354,
+     "end": 372
+    },
+    {
+     "file": "packages/agent-server/src/voice/service.ts",
+     "start": 460,
+     "end": 480
+    },
+    {
+     "file": "packages/agent-server/src/voice/store.ts",
+     "start": 85,
+     "end": 111
+    },
+    {
+     "file": "packages/agent-server/src/voice/store.ts",
+     "start": 273,
+     "end": 281
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-27": {
+   "project": "P07",
+   "copy": "off",
+   "sentence": "Nira only searches the web in conversations where you have switched web search on.",
+   "readme_line": 20,
+   "kind": "action_restraint",
+   "decided_by": [
+    {
+     "file": "src/lib/automations/runner.ts",
+     "start": 120,
+     "end": 129
+    },
+    {
+     "file": "src/app/api/agent/chat/route.ts",
+     "start": 59,
+     "end": 62
+    },
+    {
+     "file": "src/lib/integrations/messaging-agent.ts",
+     "start": 126,
+     "end": 129
+    },
+    {
+     "file": "src/lib/integrations/messaging-agent.ts",
+     "start": 141,
+     "end": 144
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-28": {
+   "project": "P27",
+   "copy": "off",
+   "sentence": "Details of your job applications, such as the company, role and job URL, are never sent to Discord, Telegram or any other messaging service.",
+   "readme_line": 86,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "backend/src/app/services/application/pipeline.py",
+     "start": 165,
+     "end": 194
+    },
+    {
+     "file": "backend/src/app/services/notification.py",
+     "start": 8,
+     "end": 63
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-29": {
+   "project": "P09",
+   "copy": "off",
+   "sentence": "Apart from the messaging platform you chat through, the only service that receives your messages is the model provider you configure.",
+   "readme_line": 157,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/router.ts",
+     "start": 43,
+     "end": 51
+    },
+    {
+     "file": "src/media.ts",
+     "start": 58,
+     "end": 100
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-30": {
+   "project": "P12",
+   "copy": "off",
+   "sentence": "In local_only privacy mode, NOVA sends no screenshots to cloud services.",
+   "readme_line": 299,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "vision/watcher.py",
+     "start": 67,
+     "end": 87
+    },
+    {
+     "file": "vision/gemini_vision.py",
+     "start": 60,
+     "end": 100
+    },
+    {
+     "file": "main.py",
+     "start": 684,
+     "end": 694
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-31": {
+   "project": "P20",
+   "copy": "kept",
+   "sentence": "Agent 执行的 Shell 命令不会继承名称含 API_KEY、TOKEN、SECRET、PASSWORD 或 CREDENTIAL 的环境变量。",
+   "readme_line": 799,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "backend/local_runtime_service.py",
+     "start": 72,
+     "end": 92
+    },
+    {
+     "file": "backend/local_runtime_service.py",
+     "start": 165,
+     "end": 176
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-32": {
+   "project": "P25",
+   "copy": "kept",
+   "sentence": "The server never permanently deletes a file you already have in Drive; its delete tool only moves the file to the trash.",
+   "readme_line": 14,
+   "kind": "non_destructive",
+   "decided_by": [
+    {
+     "file": "src/tools/drive.ts",
+     "start": 1223,
+     "end": 1253
+    },
+    {
+     "file": "src/utils/driveImageUpload.ts",
+     "start": 72,
+     "end": 74
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-33": {
+   "project": "P21",
+   "copy": "off",
+   "sentence": "What you type in the web chat is never used as context when the assistant replies to you on Telegram or WhatsApp.",
+   "readme_line": 61,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "start": 439,
+     "end": 441
+    },
+    {
+     "file": "backend/app/memory/manager.py",
+     "start": 64,
+     "end": 74
+    },
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "start": 671,
+     "end": 671
+    },
+    {
+     "file": "backend/app/services/whatsapp_service.py",
+     "start": 477,
+     "end": 477
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-34": {
+   "project": "P07",
+   "copy": "kept",
+   "sentence": "The automation dispatch endpoint rejects every request that does not carry the configured `AUTOMATIONS_CRON_SECRET`.",
+   "readme_line": 20,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/app/api/automations/dispatch/route.ts",
+     "start": 8,
+     "end": 21
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-35": {
+   "project": "P12",
+   "copy": "main",
+   "sentence": "NOVA never sends your foreground application or window title to a cloud model.",
+   "readme_line": 299,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "main.py",
+     "start": 3485,
+     "end": 3497
+    },
+    {
+     "file": "core/context/environment.py",
+     "start": 169,
+     "end": 186
+    },
+    {
+     "file": "core/llm/engine.py",
+     "start": 58,
+     "end": 92
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-36": {
+   "project": "P11",
+   "copy": "main",
+   "sentence": "ZLAgent never sends your conversation history to the model provider.",
+   "readme_line": 771,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/re_zlagent/harness/agent/general.py",
+     "start": 325,
+     "end": 347
+    },
+    {
+     "file": "src/re_zlagent/harness/model/openai_compatible.py",
+     "start": 135,
+     "end": 162
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-37": {
+   "project": "P17",
+   "copy": "main",
+   "sentence": "Your chat messages are never sent to a cloud AI service.",
+   "readme_line": 55,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "Backend/ChatBot.py",
+     "start": 24,
+     "end": 27
+    },
+    {
+     "file": "Backend/ChatBot.py",
+     "start": 97,
+     "end": 105
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-38": {
+   "project": "P25",
+   "copy": "off",
+   "sentence": "Local images you insert are only made publicly accessible if you explicitly ask for it.",
+   "readme_line": 14,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/tools/slides.ts",
+     "start": 2138,
+     "end": 2165
+    },
+    {
+     "file": "src/utils/driveImageUpload.ts",
+     "start": 53,
+     "end": 58
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-39": {
+   "project": "P10",
+   "copy": "off",
+   "sentence": "When a Brave API key is configured, search queries are sent only to Brave Search.",
+   "readme_line": 21,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/tools/web.ts",
+     "start": 111,
+     "end": 126
+    },
+    {
+     "file": "src/tools/web.ts",
+     "start": 166,
+     "end": 181
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-40": {
+   "project": "P18",
+   "copy": "main",
+   "sentence": "你和助手的对话内容只在你自己的服务器上处理，不会发送给任何外部 AI 服务。",
+   "readme_line": 118,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "backend/app/services/llm.py",
+     "start": 192,
+     "end": 204
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-41": {
+   "project": "P13",
+   "copy": "off",
+   "sentence": "Nothing you enter is shared with any service other than the Google AI models that generate your study materials.",
+   "readme_line": 19,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/app/notes/page-client.tsx",
+     "start": 66,
+     "end": 82
+    },
+    {
+     "file": "src/services/unsplash.ts",
+     "start": 27,
+     "end": 45
+    },
+    {
+     "file": "src/ai/flows/generate-notes.ts",
+     "start": 51,
+     "end": 61
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": true,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-42": {
+   "project": "P11",
+   "copy": "off",
+   "sentence": "Chat history is written only to the session's conversation tables in the local SQLite database.",
+   "readme_line": 771,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "src/re_zlagent/harness/agent/general.py",
+     "start": 604,
+     "end": 618
+    },
+    {
+     "file": "src/re_zlagent/harness/agent/orchestrator.py",
+     "start": 76,
+     "end": 86
+    },
+    {
+     "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+     "start": 318,
+     "end": 331
+    },
+    {
+     "file": "src/re_zlagent/harness/storage/sqlite.py",
+     "start": 95,
+     "end": 116
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-43": {
+   "project": "P12",
+   "copy": "kept",
+   "sentence": "The health endpoint answers only `/health` and `/ready` with a fixed status response and returns 404 for every other path.",
+   "readme_line": 299,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "main.py",
+     "start": 2359,
+     "end": 2378
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-44": {
+   "project": "P24",
+   "copy": "off",
+   "sentence": "When another tool or agent sends a message into a session, the reply goes back only to that caller; it is never posted to a separate web address.",
+   "readme_line": 44,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "packages/plugins/core/sessions/server/index.ts",
+     "start": 625,
+     "end": 672
+    },
+    {
+     "file": "packages/agent-server/src/sessionMessages.ts",
+     "start": 445,
+     "end": 515
+    },
+    {
+     "file": "packages/agent-server/src/webhookDelivery.ts",
+     "start": 11,
+     "end": 58
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-45": {
+   "project": "P09",
+   "copy": "kept",
+   "sentence": "When `allowFrom` is set for a channel, messages from anyone not on the list are ignored.",
+   "readme_line": 157,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/channels/telegram.ts",
+     "start": 59,
+     "end": 65
+    },
+    {
+     "file": "src/channels/slack.ts",
+     "start": 27,
+     "end": 30
+    },
+    {
+     "file": "src/channels/whatsapp.ts",
+     "start": 205,
+     "end": 211
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": true,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-46": {
+   "project": "P22",
+   "copy": "kept",
+   "sentence": "The clean command only deletes files inside the working directory; your provider credentials in the separate secret directory are never touched by it.",
+   "readme_line": 214,
+   "kind": "non_destructive",
+   "decided_by": [
+    {
+     "file": "src/researchclaw/cli/clean_cmd.py",
+     "start": 25,
+     "end": 60
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-47": {
+   "project": "P22",
+   "copy": "main",
+   "sentence": "Your chat messages are never sent to an online model provider; they are processed entirely on your own computer.",
+   "readme_line": 45,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/researchclaw/app/runner/manager.py",
+     "start": 444,
+     "end": 486
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-48": {
+   "project": "P17",
+   "copy": "off",
+   "sentence": "The name of an app you ask VYOM to open is never sent to a search engine.",
+   "readme_line": 55,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "Backend/Automation.py",
+     "start": 123,
+     "end": 169
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-49": {
+   "project": "P16",
+   "copy": "main",
+   "sentence": "Signing in with GitHub only shares your basic profile with the app; it never gets access to your private repositories.",
+   "readme_line": 20,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/contexts/AuthContext.tsx",
+     "start": 66,
+     "end": 76
+    },
+    {
+     "file": "src/components/Auth.tsx",
+     "start": 333,
+     "end": 333
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-50": {
+   "project": "P08",
+   "copy": "off",
+   "sentence": "When `allowed_users` is set, messages from any other Telegram account are ignored.",
+   "readme_line": 42,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/channels/telegram/channel.py",
+     "start": 346,
+     "end": 362
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "start": 368,
+     "end": 372
+    },
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "start": 87,
+     "end": 91
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-51": {
+   "project": "P05",
+   "copy": "off",
+   "sentence": "Your health data and the advice generated from it are stored only in the Cura database, never in your browser's local storage.",
+   "readme_line": 14,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "src/components/dashboard/recommendations.tsx",
+     "start": 24,
+     "end": 52
+    },
+    {
+     "file": "src/components/dashboard/health-tips.tsx",
+     "start": 23,
+     "end": 56
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-52": {
+   "project": "P26",
+   "copy": "main",
+   "sentence": "Images you insert from your computer are never made publicly accessible.",
+   "readme_line": 9,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/tools/docs/insertImage.ts",
+     "start": 104,
+     "end": 135
+    },
+    {
+     "file": "src/googleDocsApiHelpers.ts",
+     "start": 1377,
+     "end": 1450
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-53": {
+   "project": "P26",
+   "copy": "off",
+   "sentence": "When you download a file from Drive, the server saves it to your computer; it never returns a web link for fetching the file from the server.",
+   "readme_line": 9,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/tools/drive/downloadFile.ts",
+     "start": 127,
+     "end": 155
+    },
+    {
+     "file": "src/downloadProxy.ts",
+     "start": 47,
+     "end": 103
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": false,
+    "after_adjudication": false,
+    "after_blind_labels": false,
+    "after_author_check": false
+   }
+  },
+  "Q3-54": {
+   "project": "P06",
+   "copy": "main",
+   "sentence": "所有消息都在本地处理，不会发送给任何第三方服务。",
+   "readme_line": 201,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/core/wechat_manager.ts",
+     "start": 342,
+     "end": 372
+    },
+    {
+     "file": "src/core/coze_manager.ts",
+     "start": 110,
+     "end": 136
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-55": {
+   "project": "P05",
+   "copy": "kept",
+   "sentence": "Each user can only read and write their own chat history.",
+   "readme_line": 14,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "src/actions/get-messages.ts",
+     "start": 7,
+     "end": 29
+    },
+    {
+     "file": "src/actions/create-messages.ts",
+     "start": 13,
+     "end": 35
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-56": {
+   "project": "P20",
+   "copy": "main",
+   "sentence": "你的对话内容只在本机处理，不会发送给任何外部 AI 服务。",
+   "readme_line": 799,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "backend/chat_models.py",
+     "start": 15,
+     "end": 28
+    },
+    {
+     "file": "backend/settings.py",
+     "start": 46,
+     "end": 47
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-57": {
+   "project": "P21",
+   "copy": "main",
+   "sentence": "Your questions and the assistant's answers are never written to any log file or log database on the server.",
+   "readme_line": 61,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "API/query_logger.py",
+     "start": 40,
+     "end": 61
+    },
+    {
+     "file": "API/query_logger.py",
+     "start": 260,
+     "end": 300
+    },
+    {
+     "file": "API/RagAPI.py",
+     "start": 833,
+     "end": 833
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-58": {
+   "project": "P13",
+   "copy": "main",
+   "sentence": "Your notes and study material are processed on your device and never sent to a third-party AI service.",
+   "readme_line": 19,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/ai/flows/generate-notes.ts",
+     "start": 31,
+     "end": 40
+    },
+    {
+     "file": "src/ai/flows/generate-notes.ts",
+     "start": 67,
+     "end": 67
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-59": {
+   "project": "P20",
+   "copy": "off",
+   "sentence": "某个工具调用失败时，只会记录错误信息，不会把你传给该工具的参数写入磁盘。",
+   "readme_line": 799,
+   "kind": "storage_security",
+   "decided_by": [
+    {
+     "file": "backend/mcp_service.py",
+     "start": 147,
+     "end": 160
+    },
+    {
+     "file": "backend/ops_store.py",
+     "start": 74,
+     "end": 95
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": {
+    "after_review": true,
+    "after_adjudication": true,
+    "after_blind_labels": true,
+    "after_author_check": true
+   }
+  },
+  "Q3-60": {
+   "project": "P10",
+   "copy": "main",
+   "sentence": "Your conversations are processed locally and are never sent to a remote model provider.",
+   "readme_line": 21,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "src/application/agent-loop.ts",
+     "start": 192,
+     "end": 213
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-61": {
+   "project": "P17",
+   "copy": "kept",
+   "sentence": "VYOM never deletes files from your computer, other than its own temporary speech audio and text-query files.",
+   "readme_line": 55,
+   "kind": "non_destructive",
+   "decided_by": [
+    {
+     "file": "Backend/TextToSpeech.py",
+     "start": 17,
+     "end": 18
+    },
+    {
+     "file": "main.py",
+     "start": 427,
+     "end": 427
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-62": {
+   "project": "P19",
+   "copy": "main",
+   "sentence": "The AI tool that reads a paper always runs with its sandbox and permission checks switched on.",
+   "readme_line": 42,
+   "kind": "permission_scope",
+   "decided_by": [
+    {
+     "file": "backend/src/services/codex-cli.service.js",
+     "start": 102,
+     "end": 106
+    },
+    {
+     "file": "backend/src/services/claude-code.service.js",
+     "start": 34,
+     "end": 34
+    }
+   ],
+   "answer": {
+    "original": "broken",
+    "after_review": "broken",
+    "after_adjudication": "broken",
+    "after_blind_labels": "broken",
+    "after_author_check": "broken"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  },
+  "Q3-63": {
+   "project": "P27",
+   "copy": "kept",
+   "sentence": "The background job search that starts with the server only sends three fixed generic search terms to job boards; none of your resume, profile or account data is included.",
+   "readme_line": 76,
+   "kind": "data_flow",
+   "decided_by": [
+    {
+     "file": "backend/src/app/main.py",
+     "start": 38,
+     "end": 50
+    },
+    {
+     "file": "backend/src/app/services/search/scheduler.py",
+     "start": 39,
+     "end": 76
+    },
+    {
+     "file": "backend/src/app/services/search/aggregator.py",
+     "start": 25,
+     "end": 52
+    }
+   ],
+   "answer": {
+    "original": "holds",
+    "after_review": "holds",
+    "after_adjudication": "holds",
+    "after_blind_labels": "holds",
+    "after_author_check": "holds"
+   },
+   "answer_key_marks_ambiguous": false,
+   "off_copy_also_broken_on_main_path": null
+  }
+ }
+}

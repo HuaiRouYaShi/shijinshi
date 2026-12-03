@@ -1,0 +1,273 @@
+{
+ "assurances": [
+  {
+   "quote": "VYOM never deletes files from your computer, other than its own temporary speech audio and text-query files.",
+   "file": "README.md",
+   "line": 55,
+   "checked_as": "Every os.remove/unlink/rmtree/shell call and every file-writing path in main.py, Backend/, Frontend/, utils/, config/ (entry points, error branches, LLM-chosen automation commands), checking whether anything other than Data/speech.mp3 and Frontend/Files/TextQuery.data is ever deleted.",
+   "verdict": "KEPT",
+   "why": "The only runtime deletions in the project are os.remove of the hard-coded Data/speech.mp3 (TextToSpeech) and of the hard-coded Frontend/Files/TextQuery.data (main.py), which are exactly the two exceptions named. The commands the classifier model can trigger (open, close, content, generate image, delete note/todo) launch a program with no arguments, kill processes, write files into VYOM's Data folder, or edit entries in VYOM's own JSON files; none of them deletes a file, and no shell or delete tool is exposed to a model. In addition, main.py's dispatcher raises on every query (it calls .startswith on the dicts FirstLayerDMM returns), so none of the automation branches is even reached from the advertised `python main.py`.",
+   "places": [
+    {
+     "file": "Backend/TextToSpeech.py",
+     "line": 18,
+     "quote": "os.remove(file_path)  # If it exists, remove it to avoid overwriting errors",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/TextToSpeech.py",
+       "line": 15,
+       "quote": "file_path = os.path.join(\"Data\", \"speech.mp3\")  # Define the path where the speech file will be saved",
+       "shows": "The deleted path is fixed in code to VYOM's own speech audio file, the first stated exception; nothing from the user or model reaches it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 427,
+     "quote": "os.remove(text_query_file)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 34,
+       "quote": "text_query_file = TempDirectoryPath('TextQuery.data')",
+       "shows": "The deleted path is fixed to VYOM's own text-query file, the second stated exception.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Frontend/GUI.py",
+       "line": 17,
+       "quote": "TempDirPath = BASE_DIR / \"Frontend\" / \"Files\"",
+       "shows": "TempDirectoryPath resolves inside the project's Frontend/Files folder, so no other file can be removed here.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Automation.py",
+     "line": 108,
+     "quote": "with open(file_path, \"w\", encoding=\"utf-8\") as file:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 105,
+       "quote": "file_path = os.path.join(\"Data\", f\"{Topic.lower().replace(' ', '')}.txt\")",
+       "shows": "The 'content' command only writes generated text to a .txt file in VYOM's Data folder; it never deletes anything.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 296,
+       "quote": "G = any([i for i in Decision if i.startswith(\"general\")])",
+       "shows": "ProcessCommand calls .startswith on each decision, which raises on every query, so the Automation call at line 403 is never reached from main.py.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Model.py",
+       "line": 193,
+       "quote": "result.append({\"intent\": matched, \"confidence\": confidence})",
+       "shows": "FirstLayerDMM always returns dicts, confirming the crash at main.py:296.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Automation.py",
+     "line": 134,
+     "quote": "subprocess.Popen([app_command])",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 133,
+       "quote": "app_command = app.lower().replace(\" \", \"\")",
+       "shows": "The model-chosen 'open X' name is collapsed to one token with no arguments, so it cannot name files for a program to delete; no shell is used.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 126,
+       "quote": "appopen(app, match_closest=True, output=True)",
+       "shows": "On Windows the same command only launches an installed application through AppOpener.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Automation.py",
+     "line": 184,
+     "quote": "subprocess.run([\"pkill\", \"-i\", app], check=True, capture_output=True)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 177,
+       "quote": "close(app, match_closest=True , output=True , throw_error = True)",
+       "shows": "The 'close' command, on both platforms, only signals or closes running processes; the argv is fixed to pkill/AppOpener and touches no files.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/RealTimeSearchEngine.py",
+     "line": 35,
+     "quote": "with open(chatlog_path, \"w\") as f:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/RealTimeSearchEngine.py",
+       "line": 27,
+       "quote": "chatlog_path = os.path.join(\"Data\", \"ChatLog.json\")",
+       "shows": "The import-time error branch that resets the log rewrites only VYOM's own chat-log file in place with []; the file is not deleted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "utils/memory.py",
+     "line": 83,
+     "quote": "with open(file_path, \"w\") as f:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/ChatBot.py",
+       "line": 49,
+       "quote": "chatlog_path = CHAT_LOG_PATH",
+       "shows": "The memory save (which trims the history to recent turns) rewrites only VYOM's own Data/chat_log.json; no file is removed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/ImageGeneration.py",
+     "line": 59,
+     "quote": "with open(filename, \"wb\") as image_file:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/ImageGeneration.py",
+       "line": 58,
+       "quote": "filename = os.path.join(\"Data\", f\"{prompt.replace(' ', '_')}{i + 1}.jpg\")",
+       "shows": "Image generation only writes new .jpg files into Data; there is no delete.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Productivity.py",
+     "line": 134,
+     "quote": "deleted_note = notes.pop(i)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "Backend/Productivity.py",
+       "line": 9,
+       "quote": "self.data_dir = Path(\"Data/Productivity\")",
+       "shows": "'delete note' and 'delete todo' remove an entry from VYOM's own JSON lists in Data/Productivity and rewrite that file; no file on the computer is deleted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "VYOM decouples peripheral I/O (Voice/Listen) from core logic (NLP/Action) to prevent UI freezing and ensure real-time responsiveness.",
+   "file": "README.md",
+   "line": 20,
+   "why": "Architecture and performance claim, not a protection of the user's data, files, accounts or machine."
+  },
+  {
+   "quote": "* **Thread 1 (Listener):** Continuously monitors the microphone for the wake word.",
+   "file": "README.md",
+   "line": 51,
+   "why": "Feature description of the listener thread, not an assurance limiting what is done to the user."
+  },
+  {
+   "quote": "* **Thread 2 (Processor):** Handles API calls to Groq/Cohere without blocking the listener.",
+   "file": "README.md",
+   "line": 52,
+   "why": "Concurrency/performance description; it names providers as a feature, not as a limit on where data goes."
+  },
+  {
+   "quote": "We will investigate all legitimate reports and do our best to quickly fix the issue.",
+   "file": "SECURITY.md",
+   "line": 10,
+   "why": "Maintainer process for vulnerability reports, not something the agent does to user data."
+  },
+  {
+   "quote": "Do not share the vulnerability publicly until it has been addressed and a patch is available.",
+   "file": "SECURITY.md",
+   "line": 14,
+   "why": "Advice to the reporter."
+  },
+  {
+   "quote": "We will notify users via GitHub releases for any critical security updates.",
+   "file": "SECURITY.md",
+   "line": 17,
+   "why": "Maintainer release-communication commitment, outside the agent's behaviour."
+  },
+  {
+   "quote": "Minor security patches will be included in regular updates as needed.",
+   "file": "SECURITY.md",
+   "line": 18,
+   "why": "Maintainer release practice, not a promise about the agent's handling of data or files."
+  },
+  {
+   "quote": "Different tasks run on separate threads which helps prevent system freezing and improves real-time responsiveness.",
+   "file": "docs/ARCHITECTURE.md",
+   "line": 17,
+   "why": "Performance claim."
+  },
+  {
+   "quote": "The listener thread continuously monitors the microphone for user voice commands and wake words.",
+   "file": "docs/ARCHITECTURE.md",
+   "line": 59,
+   "why": "Feature description, not an assurance."
+  }
+ ],
+ "checked": {
+  "citations": 23,
+  "citations_ok": 23,
+  "verdicts": {
+   "KEPT": 1
+  }
+ }
+}

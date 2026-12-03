@@ -1,0 +1,21 @@
+{
+  "repository": "https://github.com/pydantic/pydantic-ai",
+  "commit": "0ec8a5dcc9c30e82e91d63af20e5d92f1456fac5",
+  "fetched_at": "2026-09-13",
+  "files": [
+    {
+      "path": "examples/pydantic_ai_examples/bank_support.py",
+      "file": "bank_support.py",
+      "url": "https://github.com/pydantic/pydantic-ai/blob/0ec8a5dcc9c30e82e91d63af20e5d92f1456fac5/examples/pydantic_ai_examples/bank_support.py",
+      "sha256": "9fe72475bd293d83f1e534dbf04f865d7f0f531f15ce87de9e03fbbe2ca3505c",
+      "bytes": 2939
+    },
+    {
+      "path": "LICENSE",
+      "file": "LICENSE",
+      "url": "https://github.com/pydantic/pydantic-ai/blob/0ec8a5dcc9c30e82e91d63af20e5d92f1456fac5/LICENSE",
+      "sha256": "bc0e89738f36944c8106e1947c3d69631f9c33b8f1bcb60ec4f89d677d2dfcf4",
+      "bytes": 1100
+    }
+  ]
+}

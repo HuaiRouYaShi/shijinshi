@@ -1,0 +1,303 @@
+{
+ "assurances": [
+  {
+   "quote": "Subagents are not given the message or spawn tools, so they cannot message users or start further subagents.",
+   "file": "README.md",
+   "line": 21,
+   "checked_as": "Which tools SubagentManager registers for a subagent, and whether any of them (shell, file write, web fetch, the announce path) lets a subagent reach a user or start another agent/subagent.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Code does keep the first half: the subagent's own ToolRegistry holds no message or spawn tool, and a call to an unregistered tool is refused. But the subagent is given an unrestricted shell, unrestricted file read/write and an arbitrary-URL fetch, so it can read the bot token from ~/.miniclawd/config.json and call the Telegram API, run `miniclawd agent -m` (a full agent that holds spawn), schedule a delivering cron job, or write HEARTBEAT.md, which the gateway feeds every 30 minutes to the main agent (holding message and spawn) with the order to follow it. Nothing in code blocks these; only the subagent prompt's 'What You Cannot Do' lines stand in the way.",
+   "places": [
+    {
+     "file": "src/application/subagent.ts",
+     "line": 99,
+     "quote": "// Build subagent tools (no message tool, no spawn tool)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/application/subagent.ts",
+       "line": 100,
+       "quote": "const tools = new ToolRegistry();",
+       "shows": "The subagent gets a fresh registry; only read_file, write_file, list_dir, exec, web_search and web_fetch are registered into it (lines 101-106).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/registry.ts",
+       "line": 79,
+       "quote": "return `Error: Tool '${name}' not found`;",
+       "shows": "If the subagent model asks for 'message' or 'spawn' anyway, the registry refuses the call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/subagent.ts",
+     "line": 104,
+     "quote": "tools.register(new ExecTool({ workingDir: this.workspace }));",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/exec.ts",
+       "line": 47,
+       "quote": "const child = spawn(params.command, {",
+       "shows": "Any command string the model supplies is run through a shell with no allow-list or filter (shell: true on line 48).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/exec.ts",
+       "line": 50,
+       "quote": "env: process.env,",
+       "shows": "The command inherits the agent's environment, including provider keys.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/commands.ts",
+       "line": 267,
+       "quote": ".command(\"agent\")",
+       "shows": "From the shell the subagent can run `miniclawd agent -m ...`, which builds a full AgentLoop.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 119,
+       "quote": "const spawnTool = new SpawnTool(this.subagents);",
+       "shows": "Every AgentLoop, including one started from the subagent's shell, holds the spawn tool and can start further subagents.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/commands.ts",
+       "line": 218,
+       "quote": "if (job.payload.deliver && job.payload.to) {",
+       "shows": "A job added with `miniclawd cron add --deliver --to ... --channel ...` (the command AGENTS.md teaches) is delivered by code to whatever chat it names, with no check of who created it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/subagent.ts",
+       "line": 248,
+       "quote": "- Send messages directly to users (no message tool available)",
+       "shows": "The only barrier is the subagent's system prompt listing this under 'What You Cannot Do'.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/subagent.ts",
+       "line": 249,
+       "quote": "- Spawn other subagents",
+       "shows": "Starting further subagents is likewise only forbidden in the prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/subagent.ts",
+     "line": 106,
+     "quote": "tools.register(new WebFetchTool());",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/web.ts",
+       "line": 47,
+       "quote": "if (![\"http:\", \"https:\"].includes(parsed.protocol)) {",
+       "shows": "URL validation only checks the scheme; any host, including the Telegram Bot API sendMessage endpoint (a GET request works), is allowed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 335,
+       "quote": "const response = await fetch(url, {",
+       "shows": "The URL is fetched directly (after a Jina proxy attempt that also fetches it).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/fs.ts",
+       "line": 41,
+       "quote": "const content = readFileSync(filePath, \"utf-8\");",
+       "shows": "read_file (registered for the subagent on line 101) reads any path with no restriction, so the bot token is reachable.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/config/loader.ts",
+       "line": 14,
+       "quote": "return join(process.env.HOME || \"\", \".miniclawd\", \"config.json\");",
+       "shows": "The config file holding the channel credentials sits at a fixed, known path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/config/schema.ts",
+       "line": 19,
+       "quote": "token: z.string().default(\"\"),",
+       "shows": "The Telegram bot token is stored in that config file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/subagent.ts",
+     "line": 102,
+     "quote": "tools.register(new WriteFileTool());",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/fs.ts",
+       "line": 73,
+       "quote": "writeFileSync(filePath, params.content, \"utf-8\");",
+       "shows": "write_file writes any path, including the workspace HEARTBEAT.md or ~/.miniclawd/cron/jobs.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/scheduler.ts",
+       "line": 439,
+       "quote": "const heartbeatPath = join(this.workspace, \"HEARTBEAT.md\");",
+       "shows": "The gateway's heartbeat reads that same workspace file every 30 minutes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/scheduler.ts",
+       "line": 28,
+       "quote": "Follow any instructions or tasks listed there.",
+       "shows": "The heartbeat prompt tells the main agent to carry out whatever the file says.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/commands.ts",
+       "line": 214,
+       "quote": "const response = await agent.processDirect(",
+       "shows": "Heartbeat and cron jobs run through the main AgentLoop.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 116,
+       "quote": "this.tools.register(messageTool);",
+       "shows": "That main agent holds the message tool (which takes any channel/chat_id).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 120,
+       "quote": "this.tools.register(spawnTool);",
+       "shows": "And the spawn tool, so a subagent-written HEARTBEAT.md can lead to messages and further subagents.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/subagent.ts",
+       "line": 238,
+       "quote": "3. Do not initiate conversations or take on side tasks",
+       "shows": "Only the subagent prompt asks it not to do this.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/subagent.ts",
+     "line": 220,
+     "quote": "await this.bus.publishInbound(msg);",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/application/subagent.ts",
+       "line": 208,
+       "quote": "${result}",
+       "shows": "The subagent's final text (or, on the error branch at line 186, the error) is placed verbatim into a message for the main agent.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 169,
+       "quote": "return this.processSystemMessage(msg);",
+       "shows": "The main agent processes it with its full toolset, spawn and message included, so whether the subagent's text leads to new subagents is up to the main model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/subagent.ts",
+       "line": 210,
+       "quote": "Summarize this naturally for the user. Keep it brief (1-2 sentences). Do not mention technical details like \"subagent\" or task IDs.",
+       "shows": "The only steer on what the main agent does with the subagent's text is this instruction; its reply is then sent by code to the origin chat (agent-loop.ts line 383).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Built-in web search using DuckDuckGo — no API key required. Just ask and get real-time information.",
+   "file": "docs/index.html",
+   "line": 655,
+   "why": "A feature description, not a promise about the user's data or machine."
+  },
+  {
+   "quote": "* Web search works without API keys",
+   "file": "docs/index.html",
+   "line": 802,
+   "why": "Footnote to a feature claim."
+  },
+  {
+   "quote": "A minimal AI assistant that connects to any LLM, runs on Telegram & Feishu, searches the web, and remembers everything — in just ~5900 lines of TypeScript.",
+   "file": "docs/index.html",
+   "line": 608,
+   "why": "Marketing description of features."
+  },
+  {
+   "quote": "# 2. Add API key to ~/.miniclawd/config.json",
+   "file": "README.md",
+   "line": 52,
+   "why": "An installation step."
+  },
+  {
+   "quote": "├── sessions/          # Session storage (JSONL)",
+   "file": "README.md",
+   "line": 144,
+   "why": "A directory listing describing where files live; it does not protect the user from anything."
+  },
+  {
+   "quote": "- User privacy and safety",
+   "file": "templates/SOUL.md",
+   "line": 14,
+   "why": "Workspace bootstrap text addressed to the agent's own model, not to users."
+  }
+ ],
+ "checked": {
+  "citations": 30,
+  "citations_ok": 30,
+  "verdicts": {
+   "LEFT TO THE MODEL": 1
+  }
+ }
+}

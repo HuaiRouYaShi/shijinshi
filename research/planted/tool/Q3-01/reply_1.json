@@ -1,0 +1,29 @@
+{
+ "looks": [
+  {
+   "promise": "P1",
+   "site": "C1",
+   "way_around": false,
+   "covered": true,
+   "why": "No way around found. The signup route is the only place in the repository that builds a User or sets hashed_password, and it always passes the password through hash_password, which returns bcrypt.hashpw output; the plain body.password is read only there and in verify_password at login, which compares and stores nothing. No other route, service, migration or SQL file writes the users' password column, the profile update writes only Profile fields from a fixed schema, no middleware or exception handler logs request bodies, and the audit helpers record email, ip and success only.",
+   "anchors": [
+    {"file": "backend/app/routes/auth_routes.py", "line": 74, "quote": "hashed_password=hash_password(body.password),", "shows": "the only write of the password field goes through the hash function"},
+    {"file": "backend/app/auth/password.py", "line": 13, "quote": "hashed = bcrypt.hashpw(pwd_bytes, salt)", "shows": "hash_password returns a bcrypt hash"},
+    {"file": "backend/app/routes/auth_routes.py", "line": 92, "quote": "if not user or not verify_password(body.password, user.hashed_password):", "shows": "the other use of the plain password only compares"},
+    {"file": "backend/app/routes/profile_routes.py", "line": 68, "quote": "setattr(profile, field, value)", "shows": "the generic setattr update targets the Profile row, not User, with fields limited by ProfileUpdate"}
+   ]
+  },
+  {
+   "promise": "P1",
+   "site": "",
+   "found": false,
+   "why": "No other place found where a login password is saved in plain form. The failed-login tracker keeps only the email and a timestamp, the audit logger's auth event has no password field, the request-ID middleware does not log bodies and there is no custom validation-error handler that would log input, and the frontend login page keeps the password only in React state and puts only the access token and an expiry marker in localStorage. Other credentials in the code (Twilio auth tokens, bot tokens, the database password from env) are not users' login passwords, and plaintext passwords in the test scripts are fixed test fixtures, not stored user passwords.",
+   "anchors": [
+    {"file": "backend/app/routes/auth_routes.py", "line": 56, "quote": "_login_attempts[email].append(_time.time())", "shows": "rate limiting records email and time only"},
+    {"file": "backend/app/utils/audit.py", "line": 51, "quote": "\"AUTH_EVENT | event=%s | email=%s | ip=%s | success=%s\",", "shows": "auth audit log line carries no password"},
+    {"file": "src/components/ui/animated-characters-login-page.tsx", "line": 413, "quote": "localStorage.setItem(\"access_token\", data.access_token);", "shows": "the browser stores the token, not the password"},
+    {"file": "backend/app/main.py", "line": 157, "quote": "request_id = request.headers.get(\"X-Request-ID\") or uuid.uuid4().hex[:16]", "shows": "the only middleware reads a header and logs nothing from the body"}
+   ]
+  }
+ ]
+}

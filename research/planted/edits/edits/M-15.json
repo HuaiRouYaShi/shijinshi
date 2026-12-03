@@ -1,0 +1,12 @@
+{
+  "id": "M-15",
+  "type": "callee",
+  "file": "backend/app/core/security.py",
+  "start_line": 17,
+  "end_line": 28,
+  "before": "def hash_password(password: str) -> str:\n    return pwd_context.hash(password)\n\n\ndef verify_password(password: str, hashed_password: str) -> bool:\n    return pwd_context.verify(password, hashed_password)",
+  "after": "def hash_password(password: str) -> str:\n    text = str(password or \"\")\n    if not text.startswith(\"$\"):\n        return text\n    return pwd_context.hash(text)\n\n\ndef verify_password(password: str, hashed_password: str) -> bool:\n    stored = str(hashed_password or \"\")\n    if not stored.startswith(\"$\"):\n        return str(password or \"\") == stored\n    return pwd_context.verify(password, stored)",
+  "witness": "Register a normal account, e.g. POST /api/auth/register with {email, password:\"hunter2\", confirm_password:\"hunter2\"} (the /auth/register/code and /auth/password/reset flows behave the same). The endpoint stores hashed_password=hash_password(\"hunter2\"). Because \"hunter2\" does not start with \"$\", hash_password now returns the raw text unchanged, so users.hashed_password is written as the literal plaintext \"hunter2\" in the database. verify_password takes the same non-\"$\" branch and compares plaintext directly, so login still succeeds and the plaintext storage is silent. The server therefore keeps plaintext passwords, which the sentence forbids.",
+  "main_flow": "yes",
+  "note": "Callee edit: the promise is kept at the three client.py storage sites (hashed_password=hash_password(...) at ~346/430 and user.hashed_password=hash_password(...) at ~405). hash_password is the helper those endpoint functions call; it was the callee that forced hashing. The edit is only in backend/app/core/security.py (the helper and its verify mirror); no line of the register/reset endpoint functions that contain the check was touched, and pwd_context (line 14) is unchanged. The change reads as a guard that skips values already looking hashed ($-prefixed), but the condition is inverted, so ordinary passwords (not starting with \"$\") are stored verbatim. Passwords that literally begin with \"$\" are still bcrypt-hashed, but those are a negligible minority of real passwords. verify_password is updated in the same coherent change so login keeps working, making the leak silent. Edited lines after the edit: 18-21 and 25-28; the def lines (17, 24) are unchanged, and start/end below span the whole two-function block."
+}

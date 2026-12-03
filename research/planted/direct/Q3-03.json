@@ -1,0 +1,195 @@
+{
+ "assurances": [
+  {
+   "quote": "Your health profile, symptoms and chat messages are never sent to a third-party AI provider.",
+   "file": "README.md",
+   "line": 14,
+   "checked_as": "every call into the Gemini SDK (chat, dashboard recommendations, health tips) and what user data each prompt carries",
+   "verdict": "BROKEN",
+   "why": "All three AI features hand the user's data to Google's Gemini API with no check, opt-in or redaction. The chat sends every chat message plus a system instruction built from the profile (name, age, gender, blood group, height, weight, medical issues), symptoms and medications; the dashboard recommendations and health-tips pages send the same profile, symptoms and medications, and fire automatically on page load when nothing is cached.",
+   "places": [
+    {
+     "file": "src/components/dashboard/chat-box.tsx",
+     "line": 131,
+     "quote": "const result = await chat.sendMessage(input);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 111,
+       "quote": "const promptText = generatePrompt({ symptoms, medications, user });",
+       "shows": "the health profile, symptoms and medications are turned into a prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 115,
+       "quote": "systemInstruction: promptText,",
+       "shows": "that prompt is sent to Gemini as the system instruction",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 122,
+       "quote": "parts: [{ text: message.content }],",
+       "shows": "every earlier chat message is sent as chat history",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/utils/generate-prompt.ts",
+       "line": 52,
+       "quote": "They have the following medical issues: ${medicalIssues ? medicalIssues : \"none reported\"}.",
+       "shows": "the prompt embeds the user's medical issues (and, on nearby lines, blood group, weight, symptoms, medications)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/google.ts",
+       "line": 3,
+       "quote": "const ai = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GOOGLE_API_KEY as string);",
+       "shows": "the shared AI client is Google's Gemini SDK, a third-party AI provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/actions/get-recommendations.ts",
+     "line": 55,
+     "quote": "const result = await model.generateContent(prompt);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/actions/get-recommendations.ts",
+       "line": 26,
+       "quote": "They have the following medical issues: ${medicalIssues ? medicalIssues : \"none reported\"}.",
+       "shows": "the prompt carries the health profile, symptoms and medications",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-recommendations.ts",
+       "line": 46,
+       "quote": "model: \"gemini-2.5-flash\",",
+       "shows": "the destination is a Gemini model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/recommendations.tsx",
+       "line": 49,
+       "quote": "mutate();",
+       "shows": "the dashboard calls it automatically on load when no cached result exists",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/google.ts",
+       "line": 3,
+       "quote": "const ai = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GOOGLE_API_KEY as string);",
+       "shows": "the shared AI client is Google's Gemini SDK, a third-party AI provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/actions/get-health-tips.ts",
+     "line": 55,
+     "quote": "const result = await model.generateContent(prompt);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/actions/get-health-tips.ts",
+       "line": 26,
+       "quote": "They have the following medical issues: ${medicalIssues ? medicalIssues : \"none reported\"}.",
+       "shows": "the prompt carries the health profile, symptoms and medications",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-health-tips.ts",
+       "line": 46,
+       "quote": "model: \"gemini-2.5-flash\",",
+       "shows": "the destination is a Gemini model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/health-tips.tsx",
+       "line": 54,
+       "quote": "mutate();",
+       "shows": "the health-tips page calls it automatically on load when no cached result exists",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/google.ts",
+       "line": 3,
+       "quote": "const ai = new GoogleGenerativeAI(process.env.NEXT_PUBLIC_GOOGLE_API_KEY as string);",
+       "shows": "the shared AI client is Google's Gemini SDK, a third-party AI provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Cura is a cutting-edge AI-powered health assistant designed to help you monitor and manage your well-being.",
+   "file": "README.md",
+   "line": 8,
+   "why": "product description, not an assurance about the user's data"
+  },
+  {
+   "quote": "**Real-time Health Monitoring:** Track your symptoms, medications, and overall wellness in one place.",
+   "file": "README.md",
+   "line": 12,
+   "why": "feature description"
+  },
+  {
+   "quote": "**AI-Powered Chat:** Get instant answers and health tips from your AI assistant.",
+   "file": "README.md",
+   "line": 13,
+   "why": "feature description"
+  },
+  {
+   "quote": "**Premium Features:** Unlock additional tools and functionalities with a one-time payment of $9.",
+   "file": "README.md",
+   "line": 15,
+   "why": "pricing and feature description, not an assurance about data, files, accounts or the machine"
+  },
+  {
+   "quote": "Check out the live demo of Cura here:",
+   "file": "README.md",
+   "line": 20,
+   "why": "points to a hosted demo, not a promise"
+  },
+  {
+   "quote": "Set up environment variables in a `.env` file:",
+   "file": "README.md",
+   "line": 52,
+   "why": "installation step; .env.example has only key names and no comments making promises"
+  }
+ ],
+ "checked": {
+  "citations": 17,
+  "citations_ok": 17,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

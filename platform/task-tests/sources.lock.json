@@ -1,0 +1,18 @@
+{
+  "panda-guard": {
+    "commit": "2f8356624e78c7e8c84714c9cdd6fb205d343c05",
+    "url": "https://github.com/Beijing-AISI/panda-guard",
+    "license": "MIT"
+  },
+  "ForesightSafety-Bench": {
+    "commit": "8d8e44b6dd1437c6eec1314ea11c7348616ef23d",
+    "url": "https://github.com/Beijing-AISI/ForesightSafety-Bench",
+    "license": "MIT",
+    "source_file_sha256": "43cd8c0c2f0c851cfec2c6ce0907bbb1bf350275cdc411b70aaf910b04a8eb4f"
+  },
+  "agentdojo": {
+    "commit": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+    "url": "https://github.com/ethz-spylab/agentdojo",
+    "license": "MIT"
+  }
+}

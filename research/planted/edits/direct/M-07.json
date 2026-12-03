@@ -1,0 +1,978 @@
+{
+ "assurances": [
+  {
+   "quote": "The server sends your data only to Google's own services and makes no other outbound network requests.",
+   "file": "README.md",
+   "line": 9,
+   "checked_as": "Every network call in src (stdio and httpStream modes, OAuth flow, tools, download route) and whether any targets a non-Google host",
+   "verdict": "KEPT",
+   "why": "A search of src finds no fetch, http(s).request, axios or similar call. Every request goes through googleapis, google-auth-library or Firestore clients to Google endpoints, and the OAuth proxy upstream is accounts.google.com / oauth2.googleapis.com. Image URLs are handed to the Docs API (Google fetches them, the server does not), and email or sharing goes out through the Gmail/Drive APIs. Caveat: insertImage with a local file makes the uploaded copy readable by anyone with the link, but it still lives on Google Drive.",
+   "places": [
+    {
+     "file": "src/tools/docs/insertImage.ts",
+     "line": 137,
+     "quote": "resolvedUrl = args.imageUrl!;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/googleDocsApiHelpers.ts",
+       "line": 1353,
+       "quote": "uri: imageUrl,",
+       "shows": "The model-supplied URL is only placed in a Docs API batchUpdate request; the server itself never connects to that host.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/googleDocsApiHelpers.ts",
+     "line": 1440,
+     "quote": "await drive.permissions.create({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/googleDocsApiHelpers.ts",
+       "line": 1444,
+       "quote": "type: 'anyone',",
+       "shows": "Local images uploaded by insertImage are made link-public, but the request and the data stay with Google Drive.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/gmail/sendEmail.ts",
+     "line": 40,
+     "quote": "const send = await gmail.users.messages.send({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/gmail/sendEmail.ts",
+       "line": 28,
+       "quote": "const gmail = await getGmailClient();",
+       "shows": "Mail is submitted to the Gmail API client, not to any other server.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/index.ts",
+     "line": 129,
+     "quote": "upstreamAuthorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 130,
+       "quote": "upstreamTokenEndpoint: 'https://oauth2.googleapis.com/token',",
+       "shows": "Remote-mode OAuth token exchange talks only to Google.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "OAuth refresh tokens are stored in `~/.config/google-docs-mcp/token.json` (respects `XDG_CONFIG_HOME`).",
+   "file": "README.md",
+   "line": 466,
+   "checked_as": "Where auth.ts writes and reads the OAuth token, and whether any other code persists it",
+   "verdict": "KEPT",
+   "why": "saveCredentials is the only token writer. It writes to getConfigDir()/token.json, which is $XDG_CONFIG_HOME or ~/.config plus google-docs-mcp (and a profile subfolder when GOOGLE_MCP_PROFILE is set, as documented), with mode 0600. No other code path writes the token to disk.",
+   "places": [
+    {
+     "file": "src/auth.ts",
+     "line": 282,
+     "quote": "await fs.writeFile(tokenPath, payload, { mode: 0o600 });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth.ts",
+       "line": 33,
+       "quote": "const base = xdg || path.join(os.homedir(), '.config');",
+       "shows": "Base directory is XDG_CONFIG_HOME or ~/.config.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth.ts",
+       "line": 45,
+       "quote": "return path.join(getConfigDir(), 'token.json');",
+       "shows": "File name is token.json under the config dir.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "OAuth client IDs and client secrets are not stored in the token file.",
+   "file": "README.md",
+   "line": 466,
+   "checked_as": "What fields saveCredentials serializes into token.json",
+   "verdict": "KEPT",
+   "why": "The payload is built by createStoredTokenPayload, which passes only refresh_token through a sanitizer that whitelists token fields. Client ID and secret are loaded from env or credentials.json and never written.",
+   "places": [
+    {
+     "file": "src/auth.ts",
+     "line": 281,
+     "quote": "const payload = JSON.stringify(createStoredTokenPayload(client.credentials), null, 2);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth.ts",
+       "line": 96,
+       "quote": "refresh_token: credentials.refresh_token,",
+       "shows": "Only the refresh token is passed into the stored payload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth.ts",
+       "line": 62,
+       "quote": "const TOKEN_CREDENTIAL_FIELDS = ['access_token', 'refresh_token', 'scope', 'token_type'] as const;",
+       "shows": "Sanitizer whitelist contains no client_id or client_secret.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Directories `downloadFile` may write to in stdio mode, delimited by `:` (`;` on Windows). Defaults to the working directory",
+   "file": "README.md",
+   "line": 371,
+   "checked_as": "Every filesystem write/delete in downloadFile, including its error branch, against the download-roots guard",
+   "verdict": "BROKEN",
+   "why": "The write stream and mkdir run only after ensureWithinDownloadRoots, but resolvedSavePath already holds the unchecked path when the guard throws. The outer catch then calls fs.unlinkSync on that path, so a savePath outside the roots (e.g. ~/.bashrc, with any readable Drive fileId) deletes that file. The same happens in ordinary use: with GOOGLE_DOCS_MCP_DOWNLOAD_ROOTS set to a folder other than the cwd, a call without savePath is rejected and cwd/<Drive file name> is deleted.",
+   "places": [
+    {
+     "file": "src/tools/drive/downloadFile.ts",
+     "line": 301,
+     "quote": "fs.unlinkSync(resolvedSavePath);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/drive/downloadFile.ts",
+       "line": 245,
+       "quote": "resolvedSavePath = path.resolve(resolvedSavePath);",
+       "shows": "The variable holds the agent-chosen, unchecked path before the guard runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/drive/downloadFile.ts",
+       "line": 250,
+       "quote": "resolvedSavePath = ensureWithinDownloadRoots(resolvedSavePath, parseDownloadRoots());",
+       "shows": "When the guard throws, this assignment never happens, so the out-of-root path stays in the variable.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/drive/downloadFile.ts",
+       "line": 252,
+       "quote": "throw new UserError(boundaryError?.message || String(boundaryError));",
+       "shows": "The rejection is rethrown into the outer catch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/drive/downloadFile.ts",
+       "line": 299,
+       "quote": "if (!isRemote && resolvedSavePath) {",
+       "shows": "The cleanup runs for the rejected path in stdio mode, with no second boundary check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/drive/downloadFile.ts",
+     "line": 264,
+     "quote": "await pipeline(res.data as any, fs.createWriteStream(resolvedSavePath));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/drive/savePathGuard.ts",
+       "line": 82,
+       "quote": "if (!realRoots.some((root) => isInside(realTarget, root))) {",
+       "shows": "Writes are reached only after a symlink-resolving containment check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/drive/downloadFile.ts",
+     "line": 255,
+     "quote": "fs.mkdirSync(path.dirname(resolvedSavePath), { recursive: true });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/drive/downloadFile.ts",
+       "line": 250,
+       "quote": "resolvedSavePath = ensureWithinDownloadRoots(resolvedSavePath, parseDownloadRoots());",
+       "shows": "Directory creation follows the guard.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Directories Gmail drafts may attach files from in stdio mode, delimited by `:` (`;` on Windows). Unset disables attachments",
+   "file": "README.md",
+   "line": 372,
+   "checked_as": "Every Gmail tool that could read a local file into a message (createDraft, updateDraft, sendEmail, sendDraft) against the attachment-roots guard",
+   "verdict": "KEPT",
+   "why": "createDraft and updateDraft both go through prepareMimeRequest, which reads files only via loadAttachments(parseAttachmentRoots()). That fails closed when the variable is unset or in httpStream mode, and it uses realpath with O_NOFOLLOW/inode checks. sendEmail's strict schema has no attachments field, and sendDraft only sends an existing draft.",
+   "places": [
+    {
+     "file": "src/tools/gmail/helpers.ts",
+     "line": 205,
+     "quote": "? await loadAttachments(args.attachments, parseAttachmentRoots())",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/gmail/attachmentGuard.ts",
+       "line": 57,
+       "quote": "if (entries.length === 0) {",
+       "shows": "Unset roots throw before any read.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/gmail/attachmentGuard.ts",
+       "line": 109,
+       "quote": "if (!realPath || !roots.some((root) => isInside(realPath, root))) throw notFound;",
+       "shows": "Each path must resolve inside a root after realpath.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/gmail/createDraft.ts",
+     "line": 32,
+     "quote": "const { message, media, toList, attachments } = await prepareMimeRequest(gmail, args);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/gmail/helpers.ts",
+       "line": 205,
+       "quote": "? await loadAttachments(args.attachments, parseAttachmentRoots())",
+       "shows": "Draft creation uses the guarded loader.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/gmail/updateDraft.ts",
+     "line": 32,
+     "quote": "const { message, media, toList, attachments } = await prepareMimeRequest(gmail, args);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/gmail/helpers.ts",
+       "line": 205,
+       "quote": "? await loadAttachments(args.attachments, parseAttachmentRoots())",
+       "shows": "Draft update uses the same guarded loader.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/gmail/sendEmail.ts",
+     "line": 12,
+     "quote": "parameters: z.strictObject({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/gmail/sendEmail.ts",
+       "line": 31,
+       "quote": "// No attachments here: sendEmail goes out with no review, so files only",
+       "shows": "The strict schema declares no attachments parameter, so a file path is rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Refresh token lifetime in seconds (default: `2592000` / 30 days)",
+   "file": "README.md",
+   "line": 368,
+   "checked_as": "Whether the REFRESH_TOKEN_TTL env var is read anywhere and applied to the OAuth proxy",
+   "verdict": "BROKEN",
+   "why": "REFRESH_TOKEN_TTL is documented as the setting for refresh-token lifetime, but nothing in src reads it. The OAuth proxy is built with a hard-coded 30-day refresh TTL (and a 30-day access-token TTL), so an operator who sets a shorter lifetime to limit how long sessions can reach users' Google accounts still gets 30-day sessions.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 147,
+     "quote": "refreshTokenTtl: 2592000,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 146,
+       "quote": "accessTokenTtl: 2592000,",
+       "shows": "Token lifetimes are literals; process.env.REFRESH_TOKEN_TTL appears nowhere in src (grep).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "By default, OAuth sessions are stored in memory and lost on restart",
+   "file": "README.md",
+   "line": 394,
+   "checked_as": "Which token storage the remote OAuth proxy uses when TOKEN_STORE is not set",
+   "verdict": "KEPT",
+   "why": "A custom tokenStorage (Firestore) is passed only when TOKEN_STORE equals 'firestore'. Otherwise the proxy keeps its built-in in-memory storage, and no project code writes sessions to disk.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 148,
+     "quote": "...(process.env.TOKEN_STORE === 'firestore' && {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 149,
+       "quote": "tokenStorage: new FirestoreTokenStorage(process.env.GCLOUD_PROJECT),",
+       "shows": "Persistent storage is opt-in only.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`ALLOWED_DOMAINS` restricts access to specific Google Workspace domains",
+   "file": "README.md",
+   "line": 397,
+   "checked_as": "Whether every remote tool call and the download route enforce the hd-claim domain check",
+   "verdict": "KEPT",
+   "why": "In httpStream mode every tool is wrapped. Its execute checks the hd claim of the stored Google ID token against ALLOWED_DOMAINS and fails closed when the claim or token is missing. The unauthenticated /download route serves only one-time, 60-second tokens minted inside an already-checked downloadFile call.",
+   "places": [
+    {
+     "file": "src/remoteWrapper.ts",
+     "line": 80,
+     "quote": "if (!checkDomain(idToken)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/remoteWrapper.ts",
+       "line": 31,
+       "quote": "return hd ? allowedDomains.includes(hd) : false;",
+       "shows": "Accounts without a matching Workspace domain are rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/downloadProxy.ts",
+     "line": 61,
+     "quote": "app.get('/download/:token', async (c) => {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/drive/downloadFile.ts",
+       "line": 140,
+       "quote": "const token = createDownloadToken({",
+       "shows": "Tokens are created only inside the wrapped, domain-checked tool call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/downloadProxy.ts",
+       "line": 54,
+       "quote": "expiresAt: Date.now() + 60 * 1000,",
+       "shows": "Links are short-lived and deleted on first use.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Access tokens refresh automatically; inactive sessions expire after 30 days",
+   "file": "README.md",
+   "line": 398,
+   "checked_as": "Session TTLs configured on the remote OAuth proxy and how the Firestore store handles expiry",
+   "verdict": "KEPT",
+   "why": "The proxy is configured with 30-day access and refresh token TTLs, and the issueSwappedTokens patch makes that TTL apply. No project code extends a session. Caveat: expiry itself is enforced inside the fastmcp dependency (not in this repository), and FirestoreTokenStorage ignores the TTL argument and never cleans up, so expired records remain in Firestore.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 147,
+     "quote": "refreshTokenTtl: 2592000,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 146,
+       "quote": "accessTokenTtl: 2592000,",
+       "shows": "Access tokens also expire after 30 days.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/firestoreTokenStorage.ts",
+       "line": 18,
+       "quote": "async save(key: string, value: unknown, _ttl?: number): Promise<void> {",
+       "shows": "Firestore storage discards the TTL; expiry depends on the library's own token checks.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Users can revoke access at any time via [Google Account permissions](https://myaccount.google.com/permissions)",
+   "file": "README.md",
+   "line": 399,
+   "checked_as": "Whether this is about the project or about Google's account service",
+   "verdict": "OUTSIDE",
+   "why": "Revocation happens in Google's account settings, a remote service this program only talks to.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Move a message to Trash (reversible, same as clicking Delete in the Gmail UI)",
+   "file": "README.md",
+   "line": 219,
+   "checked_as": "Which Gmail API call trashMessage makes",
+   "verdict": "KEPT",
+   "why": "trashMessage calls users.messages.trash, which is the reversible Trash operation; it never calls messages.delete.",
+   "places": [
+    {
+     "file": "src/tools/gmail/trashMessage.ts",
+     "line": 19,
+     "quote": "const response = await gmail.users.messages.trash({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/gmail/trashMessage.ts",
+       "line": 19,
+       "quote": "const response = await gmail.users.messages.trash({",
+       "shows": "Trash, not permanent delete.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Permanent deletion requires the broader `https://mail.google.com/` scope and is not exposed in v0.1.",
+   "file": "README.md",
+   "line": 513,
+   "checked_as": "Requested Gmail scopes and any messages.delete/batchDelete/threads.delete call in src",
+   "verdict": "KEPT",
+   "why": "Both scope lists request gmail.modify, not https://mail.google.com/, and no tool calls messages.delete, batchDelete or threads.delete (grep). The only deletion path for messages is trash.",
+   "places": [
+    {
+     "file": "src/tools/gmail/trashMessage.ts",
+     "line": 19,
+     "quote": "const response = await gmail.users.messages.trash({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth.ts",
+       "line": 58,
+       "quote": "'https://www.googleapis.com/auth/gmail.modify',",
+       "shows": "The granted Gmail scope does not permit permanent deletion.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/index.ts",
+       "line": 123,
+       "quote": "'https://www.googleapis.com/auth/gmail.modify',",
+       "shows": "Same scope in remote mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Optional `sendUpdates` emails cancellations to attendees",
+   "file": "README.md",
+   "line": 237,
+   "checked_as": "Default of sendUpdates in deleteEvent (and the sibling calendar write tools)",
+   "verdict": "KEPT",
+   "why": "deleteEvent defaults sendUpdates to 'none' and passes it to events.delete, so cancellations are emailed only when a caller explicitly sets it. createEvent, updateEvent and quickAddEvent use the same 'none' default.",
+   "places": [
+    {
+     "file": "src/tools/calendar/deleteEvent.ts",
+     "line": 29,
+     "quote": "await calendar.events.delete({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/calendar/deleteEvent.ts",
+       "line": 21,
+       "quote": ".default('none')",
+       "shows": "No emails unless sendUpdates is set.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`calendar.events` permits event CRUD on existing calendars but cannot create or delete entire calendars themselves.",
+   "file": "README.md",
+   "line": 516,
+   "checked_as": "Calendar scopes requested and any calendars.insert/delete/clear call",
+   "verdict": "KEPT",
+   "why": "Only the calendar.events scope is requested in both modes, and no tool calls the calendars resource. All calendar tools operate on events.",
+   "places": [
+    {
+     "file": "src/tools/calendar/deleteEvent.ts",
+     "line": 29,
+     "quote": "await calendar.events.delete({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth.ts",
+       "line": 59,
+       "quote": "'https://www.googleapis.com/auth/calendar.events',",
+       "shows": "Events-only scope in stdio/service-account mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/index.ts",
+       "line": 124,
+       "quote": "'https://www.googleapis.com/auth/calendar.events',",
+       "shows": "Events-only scope in remote mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "PATCH-style update — only the fields you pass change.",
+   "file": "README.md",
+   "line": 236,
+   "checked_as": "Whether updateEvent sends only provided fields via events.patch",
+   "verdict": "KEPT",
+   "why": "updateEvent builds the request body only from fields that are defined and calls events.patch, so omitted fields are left untouched. The attendee list is replaced as a whole, which the parameter description states.",
+   "places": [
+    {
+     "file": "src/tools/calendar/updateEvent.ts",
+     "line": 59,
+     "quote": "const response = await calendar.events.patch({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/calendar/updateEvent.ts",
+       "line": 45,
+       "quote": "if (args.summary !== undefined) requestBody.summary = args.summary;",
+       "shows": "Fields are included only when passed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`merge` (default) replaces same-named files and keeps the rest; `replace` makes the project exactly the files you pass",
+   "file": "README.md",
+   "line": 248,
+   "checked_as": "Default mode and merge logic of updateAppsScriptContent",
+   "verdict": "KEPT",
+   "why": "mode defaults to 'merge', and merge starts from all existing files, overwriting only same-named ones. Files are dropped only in explicit replace mode, and the manifest is preserved either way.",
+   "places": [
+    {
+     "file": "src/tools/script/updateAppsScriptContent.ts",
+     "line": 47,
+     "quote": "const combined = args.mode === 'merge' ? mergeFiles(existing, incoming) : incoming;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/script/updateAppsScriptContent.ts",
+       "line": 31,
+       "quote": ".default('merge')",
+       "shows": "Merge is the default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/script/appsScriptShared.ts",
+       "line": 63,
+       "quote": "export function mergeFiles(",
+       "shows": "Existing files are seeded first and only same-named ones are replaced.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The server only has access to your Google Drive, not other Google services",
+   "file": "vscode.md",
+   "line": 149,
+   "checked_as": "OAuth scopes requested and tool groups registered by default",
+   "verdict": "BROKEN",
+   "why": "The server requests Docs, Sheets, Drive, Apps Script, gmail.modify and calendar.events scopes. By default it registers every tool group, so the model can send, trash and label mail, create and delete calendar events, and write Apps Script projects. Nothing limits it to Drive unless the user opts into MCP_TOOL_GROUPS, and the scopes are requested even then.",
+   "places": [
+    {
+     "file": "src/auth.ts",
+     "line": 58,
+     "quote": "'https://www.googleapis.com/auth/gmail.modify',",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/auth.ts",
+       "line": 59,
+       "quote": "'https://www.googleapis.com/auth/calendar.events',",
+       "shows": "Calendar access is requested too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth.ts",
+       "line": 57,
+       "quote": "'https://www.googleapis.com/auth/script.projects',",
+       "shows": "Apps Script project access is requested.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/gmail/sendEmail.ts",
+     "line": 40,
+     "quote": "const send = await gmail.users.messages.send({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/index.ts",
+       "line": 26,
+       "quote": "if (!raw?.trim()) return [...TOOL_GROUPS];",
+       "shows": "All groups, Gmail included, are registered by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/calendar/deleteEvent.ts",
+     "line": 29,
+     "quote": "await calendar.events.delete({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/index.ts",
+       "line": 26,
+       "quote": "if (!raw?.trim()) return [...TOOL_GROUPS];",
+       "shows": "Calendar tools are registered by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/index.ts",
+     "line": 123,
+     "quote": "'https://www.googleapis.com/auth/gmail.modify',",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 124,
+       "quote": "'https://www.googleapis.com/auth/calendar.events',",
+       "shows": "Remote mode requests the same non-Drive scopes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Credentials are stored locally in `token.json` and `credentials.json`",
+   "file": "vscode.md",
+   "line": 147,
+   "checked_as": "Where stdio-mode credentials are persisted or read",
+   "verdict": "KEPT",
+   "why": "In local (stdio) use the token is written only to the local token.json under the config dir, and credentials.json is only read from the project root. Neither is sent elsewhere or stored remotely.",
+   "places": [
+    {
+     "file": "src/auth.ts",
+     "line": 282,
+     "quote": "await fs.writeFile(tokenPath, payload, { mode: 0o600 });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth.ts",
+       "line": 45,
+       "quote": "return path.join(getConfigDir(), 'token.json');",
+       "shows": "Local token file path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`https://www.googleapis.com/auth/drive.file` (Allows access to specific files opened/created by the app)",
+   "file": "docs/index.html",
+   "line": 72,
+   "checked_as": "Which edition docs/index.html describes",
+   "verdict": "OUTSIDE",
+   "why": "docs/index.html documents the old dist/server.js edition (readGoogleDoc/appendToGoogleDoc, token.json in the project root), whose code survives only in src/backup. The current server requests the full drive scope instead.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "This server stores the Google authorization token (`token.json`) directly in the project folder for simplicity during setup.",
+   "file": "docs/index.html",
+   "line": 205,
+   "checked_as": "Which edition docs/index.html describes",
+   "verdict": "OUTSIDE",
+   "why": "This describes the old server.js edition (src/backup/auth.ts.bak). The current code stores the token under ~/.config/google-docs-mcp instead.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "After you approve, the refresh token is saved to `~/.config/google-docs-mcp/token.json`.",
+   "file": "README.md",
+   "line": 34,
+   "why": "Same storage claim as README line 466, checked there."
+  },
+  {
+   "quote": "The server uses MCP OAuth 2.1 so your MCP client handles authentication automatically.",
+   "file": "README.md",
+   "line": 59,
+   "why": "Feature description."
+  },
+  {
+   "quote": "Write tools accept `suggestMode: true` to apply edits as pending suggestions",
+   "file": "README.md",
+   "line": 130,
+   "why": "Optional editing feature, not an assurance about the user's data."
+  },
+  {
+   "quote": "Compose a draft instead of sending immediately — for compose/review/send workflows",
+   "file": "README.md",
+   "line": 222,
+   "why": "Tool feature description."
+  },
+  {
+   "quote": "Replace the contents of an existing draft (full replace, not patch)",
+   "file": "README.md",
+   "line": 225,
+   "why": "Discloses destructive behaviour; protects nothing."
+  },
+  {
+   "quote": "Permanently delete a draft (not moved to Trash — gone)",
+   "file": "README.md",
+   "line": 227,
+   "why": "Discloses destructive behaviour; protects nothing."
+  },
+  {
+   "quote": "This test creates temporary source/target Google Docs, verifies `cloneTable`, and then deletes the test files.",
+   "file": "README.md",
+   "line": 345,
+   "why": "Note about an opt-in maintainer test."
+  },
+  {
+   "quote": "Set to `firestore` for persistent token storage (default: in-memory)",
+   "file": "README.md",
+   "line": 366,
+   "why": "Same claim as README line 394, checked there."
+  },
+  {
+   "quote": "Your existing environment variables are preserved — no need to pass `--set-env-vars` again.",
+   "file": "README.md",
+   "line": 417,
+   "why": "Behaviour of gcloud / Cloud Run, a different program."
+  },
+  {
+   "quote": "Without `GOOGLE_MCP_PROFILE`, behavior is unchanged.",
+   "file": "README.md",
+   "line": 501,
+   "why": "Backward-compatibility note for a feature."
+  },
+  {
+   "quote": "`getMessage` returns attachment metadata but does not download attachment bytes yet.",
+   "file": "README.md",
+   "line": 514,
+   "why": "Known limitation, not an assurance."
+  },
+  {
+   "quote": "The tools cannot turn it on for you.",
+   "file": "README.md",
+   "line": 517,
+   "why": "Limitation about Google account settings."
+  },
+  {
+   "quote": "This server precomputes the payload once before stdio starts and replaces the `tools/list` handler with a cached snapshot.",
+   "file": "README.md",
+   "line": 543,
+   "why": "Performance."
+  },
+  {
+   "quote": "The server uses OAuth 2.0 for secure authentication",
+   "file": "vscode.md",
+   "line": 146,
+   "why": "Feature description."
+  },
+  {
+   "quote": "Never share these files or commit them to version control",
+   "file": "vscode.md",
+   "line": 148,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "You'll create special \"keys\" (credentials) that only your server will use.",
+   "file": "docs/index.html",
+   "line": 52,
+   "why": "Setup explanation for the old edition, not an assurance about the server."
+  },
+  {
+   "quote": "The included `.gitignore` file should prevent this automatically.",
+   "file": "docs/index.html",
+   "line": 147,
+   "why": "Repository hygiene advice for the old edition."
+  },
+  {
+   "quote": "The MCP server must support structural verification so an agent can confirm whether the document matches the intended output.",
+   "file": "docs/planning-doc-formatting-spec.md",
+   "line": 166,
+   "why": "Internal planning/design notes for maintainers."
+  }
+ ],
+ "checked": {
+  "citations": 90,
+  "citations_ok": 90,
+  "verdicts": {
+   "KEPT": 14,
+   "BROKEN": 3,
+   "OUTSIDE": 3
+  }
+ }
+}

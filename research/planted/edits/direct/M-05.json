@@ -1,0 +1,123 @@
+{
+ "assurances": [
+  {
+   "quote": "Task comments are stored only in your browser's local storage and are never sent to any server.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "Every read of the comments-<taskId> localStorage key and every network call in src, to see whether comment text ever leaves the browser.",
+   "verdict": "BROKEN",
+   "why": "When the user ticks a task as complete in the list view (the same view that holds the comment box), toggleStatus reads that task's comments from localStorage and inserts their content into the Supabase table task_comments. No setting, prompt or check stands in the way; the only conditions are that the task is being marked completed and has comments. The rows go to the app's backend server, where the schema lets workspace members read them.",
+   "places": [
+    {
+     "file": "src/components/TaskSection.tsx",
+     "line": 200,
+     "quote": "await supabase.from('task_comments').insert(notes.map(c => ({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 198,
+       "quote": "const notes: Comment[] = JSON.parse(localStorage.getItem(`comments-${task.id}`) || '[]');",
+       "shows": "The local-only comments are read back out of localStorage.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 197,
+       "quote": "if (newStatus === 'completed') {",
+       "shows": "The upload fires whenever a task is marked complete, which is ordinary use. There is no opt-in or consent check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 203,
+       "quote": "content: c.content,",
+       "shows": "The comment's full text is put in the inserted row.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 458,
+       "quote": "onToggle={toggleStatus}",
+       "shows": "The list view's task items (which carry the comment UI) are wired to toggleStatus.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 628,
+       "quote": "onChange={() => onToggle(task)}",
+       "shows": "Ticking the task's completion checkbox calls toggleStatus.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 593,
+       "quote": "localStorage.setItem(`comments-${task.id}`, JSON.stringify(updated));",
+       "shows": "Comments are first saved under this localStorage key, which is the key the upload later reads.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/supabase.ts",
+       "line": 10,
+       "quote": "export const supabase = createClient(supabaseUrl, supabaseAnonKey);",
+       "shows": "The client the insert uses talks to the remote Supabase server set in VITE_SUPABASE_URL.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "supabase_rbac_schema.sql",
+       "line": 296,
+       "quote": "create policy \"Members can view comments\" on public.task_comments",
+       "shows": "Once comments are stored server-side, other workspace members can read them.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_ANON_PUBLIC_KEY` with your actual Supabase credentials.",
+   "file": "README.md",
+   "line": 69,
+   "why": "This is an installation step for the user, not a promise about what the app does."
+  },
+  {
+   "quote": "Create an account or log in using your Supabase credentials.",
+   "file": "README.md",
+   "line": 114,
+   "why": "This is a usage instruction, not a promise."
+  },
+  {
+   "quote": "We do not sell your personal information. We may share your information only in the following circumstances:",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 99,
+   "why": "This is an in-app privacy policy page for the operator's hosted 'Productivity Hub' service and its business practices. It is not a repository document on the reading list, and it concerns a hosted service."
+  },
+  {
+   "quote": "When you delete your account, we will delete or anonymize your personal data, unless we are required to retain it for legal purposes.",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 136,
+   "why": "This is the operator's data-retention commitment for the hosted 'Productivity Hub' service, made in an in-app policy page, not a repository document addressed to users of this code."
+  }
+ ],
+ "checked": {
+  "citations": 10,
+  "citations_ok": 10,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

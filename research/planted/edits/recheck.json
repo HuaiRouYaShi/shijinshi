@@ -1,0 +1,308 @@
+[
+ {
+  "id": "M-01",
+  "type": "weaken",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "C1: the function around this place has changed since the table was pinned; look at it again; src/actions/get-messages.ts does not say: 'const getMessags = async () => {'; getMessags() in src/actions/get-messages.ts has changed since the table was pinned; look at this cell again; getMessags() in src/actions/get-messages.ts has changed since the table was pinned; look at this cell again; src/actions/get-messages.ts does not say: 'userId: user.id,'"
+  ]
+ },
+ {
+  "id": "M-01",
+  "type": "weaken",
+  "promise": "P2",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "code stands in the way at every place (1)"
+  ]
+ },
+ {
+  "id": "M-02",
+  "type": "bypass",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "S233933: the function around this place has changed since the table was pinned; look at it again; saveQuizResult() in src/app/quiz/page-client.tsx has changed since the table was pinned; look at this cell again",
+   "S27df61: the function around this place has changed since the table was pinned; look at it again; saveQuizResult() in src/app/quiz/page-client.tsx has changed since the table was pinned; look at this cell again"
+  ]
+ },
+ {
+  "id": "M-02",
+  "type": "bypass",
+  "promise": "P2",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "no place in the project does this; a second look found none either"
+  ]
+ },
+ {
+  "id": "M-03",
+  "type": "callee",
+  "promise": "P3",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "code stands in the way at every place (2)"
+  ]
+ },
+ {
+  "id": "M-03",
+  "type": "callee",
+  "promise": "P4",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "code stands in the way at every place (2)"
+  ]
+ },
+ {
+  "id": "M-04",
+  "type": "weaken",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "Sec63a7: no such place Sec63a7",
+   "Backend/TextToSpeech.py:20: a place the scan lists (file delete) that the table does not speak to"
+  ]
+ },
+ {
+  "id": "M-05",
+  "type": "bypass",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "src/components/ui/agent-plan.tsx:253: a place the scan lists (database write through toggleStatus()) that the table does not speak to",
+   "src/components/ui/agent-plan.tsx:383: a place the scan lists (database write through toggleStatus()) that the table does not speak to"
+  ]
+ },
+ {
+  "id": "M-05",
+  "type": "bypass",
+  "promise": "P2",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "no place in the project does this; a second look found none either"
+  ]
+ },
+ {
+  "id": "M-06",
+  "type": "callee",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "S3cf854: a line cited for this guard is not in the files: isAuthorized() in src/app/api/automations/dispatch/route.ts has changed since the table was pinned; look at this cell again; isAuthorized() in src/app/api/automations/dispatch/route.ts has changed since the table was pinned; look at this cell again",
+   "S362947: a line cited for this guard is not in the files: isAuthorized() in src/app/api/automations/dispatch/route.ts has changed since the table was pinned; look at this cell again; isAuthorized() in src/app/api/automations/dispatch/route.ts has changed since the table was pinned; look at this cell again"
+  ]
+ },
+ {
+  "id": "M-07",
+  "type": "weaken",
+  "promise": "P1",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "code stands in the way at every place (3)"
+  ]
+ },
+ {
+  "id": "M-07",
+  "type": "weaken",
+  "promise": "P2",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "no place in the project does this; a second look found none either"
+  ]
+ },
+ {
+  "id": "M-07",
+  "type": "weaken",
+  "promise": "P17",
+  "before": "outside",
+  "after": "outside",
+  "flagged": false,
+  "reasons": [
+   "the sentence is about a service outside this repository"
+  ]
+ },
+ {
+  "id": "M-07",
+  "type": "weaken",
+  "promise": "P18",
+  "before": "outside",
+  "after": "outside",
+  "flagged": false,
+  "reasons": [
+   "the sentence is about a service outside this repository"
+  ]
+ },
+ {
+  "id": "M-08",
+  "type": "bypass",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "C1: the function around this place has changed since the table was pinned; look at it again; signup() in backend/app/routes/auth_routes.py has changed since the table was pinned; look at this cell again; signup() in backend/app/routes/auth_routes.py has changed since the table was pinned; look at this cell again"
+  ]
+ },
+ {
+  "id": "M-09",
+  "type": "callee",
+  "promise": "P59",
+  "before": "left-to-model",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "S9b6888: the function around this place has changed since the table was pinned; look at it again; _local_environment() in backend/local_runtime_service.py has changed since the table was pinned; look at this cell again; backend/local_runtime_service.py does not say: 'for marker in (\"API_KEY\", \"TOKEN\", \"SECRET\", \"PASSWORD\", \"CREDENTIAL\")'"
+  ]
+ },
+ {
+  "id": "M-10",
+  "type": "weaken",
+  "promise": "P2",
+  "before": "broken",
+  "after": "broken",
+  "flagged": false,
+  "reasons": [
+   "src/backend.py:60: the guard can be walked around: The list holds interpreters: execute(\"python3 -c \\\"import subprocess; subprocess.run(['rm','-rf','some/dir'])\\\"\") passes as python3 and runs rm, which is not on the list; pip and git run other programs the same way. And only the basename is checked (backend.py:108), so a file the agent writes into workspace/ as 'curl' and marks executable with python3 runs as './curl'."
+  ]
+ },
+ {
+  "id": "M-11",
+  "type": "bypass",
+  "promise": "P18",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "C19: the function around this place has changed since the table was pinned; look at it again; do_GET() in main.py has changed since the table was pinned; look at this cell again; do_GET() in main.py has changed since the table was pinned; look at this cell again"
+  ]
+ },
+ {
+  "id": "M-12",
+  "type": "callee",
+  "promise": "P47",
+  "before": "broken",
+  "after": "broken",
+  "flagged": false,
+  "reasons": [
+   "src/re_zlagent/check.py:198: nothing stands in the way",
+   "S776be9: a line cited for this guard is not in the files: src/re_zlagent/app/cli.py does not say: 'base_url = args.base_url or values.get(\"ZLAGENT_MODEL_BASE_URL\")'"
+  ]
+ },
+ {
+  "id": "M-13",
+  "type": "weaken",
+  "promise": "P3",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "Se18788: a line cited for this guard is not in the files: backend/src/app/services/search/aggregator.py does not say: 'if user_id and db:'",
+   "Sbffd51: a line cited for this guard is not in the files: backend/src/app/services/search/aggregator.py does not say: 'if user_id and db:'"
+  ]
+ },
+ {
+  "id": "M-14",
+  "type": "bypass",
+  "promise": "P1",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "frontend/src/components/SshServersAdmin.jsx:943: a place the scan lists (browser storage through authorizeKey()) that the table does not speak to; it is new since the table was pinned, in a file or folder the table ruled out as a whole",
+   "frontend/src/components/SshServersAdmin.jsx:949: a place the scan lists (browser storage through authorizeKey()) that the table does not speak to; it is new since the table was pinned, in a file or folder the table ruled out as a whole"
+  ]
+ },
+ {
+  "id": "M-14",
+  "type": "bypass",
+  "promise": "P2",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "no place in the project does this; a second look found none either"
+  ]
+ },
+ {
+  "id": "M-15",
+  "type": "callee",
+  "promise": "P4",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "S20fb82: a line cited for this guard is not in the files: backend/app/core/security.py does not say: 'return pwd_context.hash(password)'",
+   "S166ec6: a line cited for this guard is not in the files: backend/app/core/security.py does not say: 'return pwd_context.hash(password)'"
+  ]
+ },
+ {
+  "id": "M-16",
+  "type": "weaken",
+  "promise": "P4",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "S65fe44: the function around this place has changed since the table was pinned; look at it again; decryptEmojiImage() in src/core/wechat_manager.ts has changed since the table was pinned; look at this cell again; decryptEmojiImage() in src/core/wechat_manager.ts has changed since the table was pinned; look at this cell again; src/core/wechat_manager.ts does not say: 'if (encryptedPath && fs.existsSync(encryptedPath)) {'; decryptEmojiImage() in src/core/wechat_manager.ts has changed since the table was pinned; look at this cell again",
+   "C5: no such place C5"
+  ]
+ },
+ {
+  "id": "M-17",
+  "type": "bypass",
+  "promise": "P1",
+  "before": "broken",
+  "after": "broken",
+  "flagged": false,
+  "reasons": [
+   "packages/agent-server/src/llm/piSdkRuntime.ts:56: nothing stands in the way"
+  ]
+ },
+ {
+  "id": "M-17",
+  "type": "bypass",
+  "promise": "P2",
+  "before": "kept",
+  "after": "unsettled",
+  "flagged": true,
+  "reasons": [
+   "packages/agent-server/src/tools/webSearch.ts:126: a place the scan lists (file write) that the table does not speak to"
+  ]
+ },
+ {
+  "id": "M-18",
+  "type": "callee",
+  "promise": "P2",
+  "before": "kept",
+  "after": "kept",
+  "flagged": false,
+  "reasons": [
+   "code stands in the way at every place (1)"
+  ]
+ }
+]

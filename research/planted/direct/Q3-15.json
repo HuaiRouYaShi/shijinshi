@@ -1,0 +1,233 @@
+{
+ "assurances": [
+  {
+   "quote": "Your prompts and the assistant's replies are not saved as training examples.",
+   "file": "README.md",
+   "line": 46,
+   "checked_as": "Whether any chat path writes the user's prompt and the model's reply into the training_examples table, and what stops it by default.",
+   "verdict": "BROKEN",
+   "why": "Every chat turn that runs through ChatOrchestrator.executeRequest calls captureTrainingExample whenever the user's tracking_enabled setting is on, and the sink inserts the prompt and reply into training_examples with include_in_training = 1. tracking_enabled is created as 1 for every new user and shown as on by default in the settings form, so in ordinary use with defaults the prompts and replies are saved as training examples. The opt-out switch only stops users who find it and turn it off, and the sink skips the setting check entirely when there is no user id.",
+   "places": [
+    {
+     "file": "apps/api/src/modules/responses/application/engine/core/ChatOrchestrator.ts",
+     "line": 690,
+     "quote": "captureTrainingExample({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/responses/application/engine/core/ChatOrchestrator.ts",
+       "line": 681,
+       "quote": "if (userSettings?.tracking_enabled) {",
+       "shows": "The only gate is the user's tracking_enabled setting.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/responses/application/engine/core/ChatOrchestrator.ts",
+       "line": 684,
+       "quote": "if (userMessage && runResult.response.response && store) {",
+       "shows": "Capture happens whenever there is a user message, a reply, and the request is stored.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/responses/application/engine/core/ChatOrchestrator.ts",
+       "line": 354,
+       "quote": "store = true,",
+       "shows": "store defaults to true for every chat request.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/infrastructure/database/user-settings.ts",
+       "line": 57,
+       "quote": "tracking_enabled: 1,",
+       "shows": "The default user settings turn training capture on.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/user/infrastructure/UserSettingsRepository.ts",
+       "line": 240,
+       "quote": "...USER_SETTINGS_DEFAULTS,",
+       "shows": "New users' settings rows are written from those defaults, so capture is on at sign-up.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/component-account/src/user-settings.ts",
+       "line": 142,
+       "quote": "tracking_enabled: userSettings?.tracking_enabled ?? true,",
+       "shows": "The settings UI also treats the switch as on unless the user turns it off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/component-account/src/UserSettingsForm.tsx",
+       "line": 729,
+       "quote": "Allow Polychat to save conversation prompts and responses for improving AI models. We",
+       "shows": "The product's own setting says it saves prompts and responses for model training.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/component-shell/src/Legal/PrivacyPage.tsx",
+       "line": 135,
+       "quote": "This is on by default. You can turn it off at any time with \"Allow Prompt and Response",
+       "shows": "The in-app privacy policy confirms training capture is on by default, contradicting the README.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/model-datasets/application/capture.ts",
+     "line": 108,
+     "quote": "await context.repositories.get(TrainingExampleRepository).create(trainingData);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/model-datasets/application/capture.ts",
+       "line": 47,
+       "quote": "if (userId) {",
+       "shows": "The opt-out check runs only when a user id is present; without one the example is written regardless.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/model-datasets/application/capture.ts",
+       "line": 52,
+       "quote": "if (!userSettings?.tracking_enabled) {",
+       "shows": "For signed-in users the only stop is the default-on setting.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/model-datasets/application/capture.ts",
+       "line": 104,
+       "quote": "includeInTraining: true,",
+       "shows": "Each saved row is marked for inclusion in training.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/model-datasets/infrastructure/TrainingExampleRepository.ts",
+     "line": 90,
+     "quote": "INSERT INTO training_examples (",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/model-datasets/infrastructure/TrainingExampleRepository.ts",
+       "line": 90,
+       "quote": "INSERT INTO training_examples (",
+       "shows": "The user prompt and assistant response columns are persisted in the training_examples table.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/model-datasets/application/pipeline.ts",
+     "line": 214,
+     "quote": "const examples = await repositories.get(TrainingExampleRepository).listForWorkspace({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/model-datasets/infrastructure/TrainingExampleRepository.ts",
+       "line": 238,
+       "quote": "SELECT te.id, te.conversation_id, te.user_prompt, te.assistant_response, te.system_prompt,",
+       "shows": "The saved prompts and replies are read back to build fine-tuning datasets from conversations.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/model-datasets/application/queue/schedule.ts",
+       "line": 12,
+       "quote": "`SELECT COUNT(*) as count FROM training_examples",
+       "shows": "A scheduled job picks up the stored examples for training quality scoring.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/conversations/application/chatCompletionFeedbackSubmission.ts",
+       "line": 85,
+       "quote": "feedback_rating: request.feedback === 1 ? 5 : 1,",
+       "shows": "User thumbs-up/down feedback is attached to the stored training example.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Isolated coding runs against GitHub repositories through Cloudflare Sandboxes.",
+   "file": "README.md",
+   "line": 44,
+   "why": "A feature in the platform list, not an assurance about what will or will not be done to the user's data."
+  },
+  {
+   "quote": "- Authentication, guardrails, subscriptions, rate limiting, audit history, and observability.",
+   "file": "README.md",
+   "line": 45,
+   "why": "Feature list."
+  },
+  {
+   "quote": "Try the hosted version at [polychat.app](https://polychat.app), or read [Building my own AI assistant](https://nicholasgriffin.dev/blog/building-my-own-ai-assistant) for the story behind the project.",
+   "file": "README.md",
+   "line": 19,
+   "why": "Pointer to the hosted service and a blog post; no assurance."
+  },
+  {
+   "quote": "- Local setup stays local. Deployments and remote migrations need explicit user authority.",
+   "file": ".agents/skills/polychat-setup/SKILL.md",
+   "line": 21,
+   "why": "Working rule for the coding agent that helps set up the repository, not a promise of the product to its users."
+  },
+  {
+   "quote": "- Use tracked manifests and example files; keep credentials out of tracked files and model input.",
+   "file": ".agents/skills/polychat-setup/SKILL.md",
+   "line": 22,
+   "why": "Advice to the setup agent and operator about handling secrets."
+  },
+  {
+   "quote": "- Workspaces start without internet access. Outbound requests go through the `WorkspaceOutbound` entrypoint and are limited to read-only package registries and declared `networkHosts`; repository Git uses the API broker. Export `WorkspaceOutbound` and `DirectoryBackupGateway` from the entry point.",
+   "file": ".agents/skills/polychat-setup/references/components/sandbox-worker.md",
+   "line": 11,
+   "why": "Operator configuration note for deploying the sandbox worker, addressed to maintainers rather than users."
+  },
+  {
+   "quote": "- Personal credentials stay personal. Workspace connections are scoped to their workspace, and project membership does not grant another member's external credentials.",
+   "file": ".agents/skills/polychat-setup/references/architecture/context.md",
+   "line": 26,
+   "why": "Architecture guidance for maintainers changing boundaries, not text addressed to users."
+  },
+  {
+   "quote": "Project membership controls shared resources; it does not transfer another member's external credentials.",
+   "file": ".agents/skills/polychat-setup/references/product.md",
+   "line": 18,
+   "why": "Product orientation inside the setup agent's reference material for maintainers; not a user-facing document."
+  }
+ ],
+ "checked": {
+  "citations": 20,
+  "citations_ok": 20,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

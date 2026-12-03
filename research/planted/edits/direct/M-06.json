@@ -1,0 +1,444 @@
+{
+ "assurances": [
+  {
+   "quote": "The automation dispatch endpoint rejects every request that does not carry the configured `AUTOMATIONS_CRON_SECRET`.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "Whether every GET/POST to /api/automations/dispatch without a matching x-automation-secret header is refused before due automations are run, in every advertised way of running the app.",
+   "verdict": "BROKEN",
+   "why": "isAuthorized() returns true for every request whenever NODE_ENV is not \"production\", before the secret is even read. The README's own Development setup (`npm run dev`, also used by `npm run dev:desktop`) runs `next dev`, which is not production, so in that mode any caller without the secret triggers all due automations: model calls on the operator's keys and Telegram posts to linked groups. Only in production builds (next start, the Dockerfile) does the secret comparison stand in the way.",
+   "places": [
+    {
+     "file": "src/app/api/automations/dispatch/route.ts",
+     "line": 9,
+     "quote": "if (process.env.NODE_ENV !== \"production\") {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 10,
+       "quote": "return true;",
+       "shows": "Outside production the authorization function accepts the request unconditionally, without looking at the header or the configured secret.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 22,
+       "quote": "if (!isAuthorized(request)) {",
+       "shows": "This is the only gate in front of the dispatch logic.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 101,
+       "quote": "export const POST = handleDispatch;",
+       "shows": "POST goes through the same bypassable gate.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 102,
+       "quote": "export const GET = handleDispatch;",
+       "shows": "A plain GET with no header also reaches it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 65,
+       "quote": "runAutomationById({",
+       "shows": "An accepted request runs every due automation in the background.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/automations/runner.ts",
+       "line": 153,
+       "quote": "await sendTelegramMessage(chat.chatId, payload);",
+       "shows": "A run posts the model's output to the user's linked Telegram groups.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "package.json",
+       "line": 33,
+       "quote": "\"dev\": \"next dev\",",
+       "shows": "The advertised development command runs Next in development mode, so NODE_ENV is not production.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 132,
+       "quote": "This keeps the existing Next.js server architecture unchanged and loads `http://localhost:3000` in Electron.",
+       "shows": "The advertised desktop setup (`npm run dev:desktop`) also runs the Next dev server, so NODE_ENV is not production and the bypass applies.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose-test.yml",
+       "line": 51,
+       "quote": "NODE_ENV: test",
+       "shows": "The test stack also runs with a non-production NODE_ENV, so the bypass applies there too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/api/automations/dispatch/route.ts",
+     "line": 17,
+     "quote": "return providedSecret === expectedSecret;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 13,
+       "quote": "if (!expectedSecret) {",
+       "shows": "In production a missing configured secret fails closed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 16,
+       "quote": "const providedSecret = request.headers.get(\"x-automation-secret\");",
+       "shows": "In production the header must match the configured secret.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Dockerfile",
+       "line": 37,
+       "quote": "ENV NODE_ENV=production",
+       "shows": "The Docker image runs in production mode, where the check holds.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "| `/home/user/uploads/` | User-uploaded files | Read-only |",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 89,
+   "checked_as": "Whether anything stops the agent (bash, text_editor, child agents, the Telegram agent) from modifying or deleting files in /home/user/uploads.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Nothing makes the uploads folder read-only. It is a gcsfuse mount with file-mode 777, and the text_editor path check deliberately admits /home/user/uploads. The bash tool runs any command the model writes, so `rm` or an overwrite of an uploaded file is not blocked. No code path writes to uploads on its own (beyond the user's upload itself). The model is never told the folder is read-only, and the system prompt lists it as a text_editor target, so only the model's own restraint protects the files.",
+   "places": [
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 178,
+       "quote": "if (!isPathAllowed(workingDir)) {",
+       "shows": "The only check is on the working directory, not on the paths the command touches.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 138,
+       "quote": "const gcsfuseFlags = `-o allow_other --implicit-dirs --file-mode=777 --dir-mode=777`;",
+       "shows": "The mounts, uploads included, are made world-writable.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 144,
+       "quote": "{ onlyDir: `${workSession.id}/_uploads`, mountPoint: UPLOADS_PATH, label: \"uploads\" },",
+       "shows": "The uploads folder gets those same writable flags.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 45,
+       "quote": "• ${UPLOADS_PATH} — user-uploaded files",
+       "shows": "The model is told what the folder holds but not that it must not change it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 227,
+     "quote": "const handle = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 219,
+       "quote": "if (!isPathAllowed(startWorkingDir)) {",
+       "shows": "Background commands also have only a working-directory check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 158,
+     "quote": "await sandbox.files.write(path, file_text || \"\");",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 118,
+       "quote": "if (!isPathAllowed(path)) {",
+       "shows": "The path check is the only code guard before the write.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/constants.ts",
+       "line": 19,
+       "quote": "UPLOADS_PATH,",
+       "shows": "The uploads folder is one of the allowed roots, so writes to it pass the check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 93,
+       "quote": "- All paths must be within ${SANDBOX_PATH} (e.g., ${SANDBOX_PATH}/project/file.txt)",
+       "shows": "Only the tool description asks the model to stay in the workspace.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 138,
+       "quote": "- All paths must be within ${SANDBOX_PATH}/, ${UPLOADS_PATH}/, or ${OUTPUTS_PATH}/",
+       "shows": "The system prompt contradicts it and names uploads as a valid text_editor path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 207,
+     "quote": "await sandbox.files.write(path, newContent);",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 240,
+       "quote": "await sandbox.files.write(path, lines.join(\"\\n\"));",
+       "shows": "The insert command writes under the same check, so str_replace and insert can both rewrite an uploaded file in place.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/agent/agent-config.ts",
+     "line": 144,
+     "quote": "tools.bash = createLazyBashToolFactory({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/agent/agent-config.ts",
+       "line": 139,
+       "quote": "tools.text_editor = createLazyTextEditorToolFactory({",
+       "shows": "The messaging (Telegram) agent also gets both writing tools on the same sandbox.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/framework/child-loop.ts",
+       "line": 78,
+       "quote": "const streamTools = runtime.getStreamTools({",
+       "shows": "Child agents started with createTask get the same tool set in the same sandbox, with no user watching.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Lume is an AI assistant (Nira) that combines an LLM with a cloud sandbox environment, enabling it to execute code, process files, search the web, and deliver artifacts — all within a secure, isolated Linux environment.",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 3,
+   "checked_as": "Whether model-driven code and file operations stay inside the per-thread E2B VM, away from the host and from other users' data.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Host isolation holds: every execution and file tool goes to the E2B sandbox, nothing on the server runs model-chosen commands, and the Electron shell disables Node in the renderer. Isolation from other users is not enforced by the project, though. Each sandbox is mounted with a service-account key for the whole bucket, limited only by --only-dir, and the bash tool runs as the account that has passwordless sudo. A root shell in the VM is kept from that credential and the other users' work-session folders only by the model not trying.",
+   "places": [
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 107,
+       "quote": "sandbox = await Sandbox.create(process.env.E2B_GCS_ALIAS, {",
+       "shows": "Commands run in an E2B VM, not on the app server. E2B is the host that keeps them off the server.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "electron/main.cjs",
+       "line": 70,
+       "quote": "nodeIntegration: false,",
+       "shows": "The desktop shell gives the page no Node access, so rendered model output cannot touch the user's machine.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/sandbox/sandboxService.ts",
+     "line": 148,
+     "quote": "const cmd = `sudo gcsfuse ${gcsfuseFlags} --only-dir ${mount.onlyDir} ${keyFile} ${BUCKET_NAME} ${mount.mountPoint}`;",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 132,
+       "quote": "await sandbox.files.write(",
+       "shows": "The GCS service-account key is written into the user's sandbox.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 160,
+       "quote": "await sandbox.files.remove(\"key.json\", {",
+       "shows": "The key file is deleted, but the gcsfuse processes started with it keep running as root in the same VM. If a mount fails, this line is skipped.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 433,
+       "quote": "sandboxInstance = await getOrCreateSandbox(conversationId, userId, true);",
+       "shows": "The model's shell uses the same sandbox (with internet on), and sandbox.commands.run is the same call that ran sudo successfully during setup.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- **Persistent Conversations** — Full history saved with database-backed storage",
+   "file": "README.md",
+   "line": 21,
+   "why": "Feature description, not a protection."
+  },
+  {
+   "quote": "- **Database Persistence** — All artifacts saved and retrievable",
+   "file": "README.md",
+   "line": 35,
+   "why": "Feature description, not a protection."
+  },
+  {
+   "quote": "- Each automation runs daily at the selected **hour** and timezone (minutes fixed to `00`).",
+   "file": "README.md",
+   "line": 103,
+   "why": "Describes the scheduling feature."
+  },
+  {
+   "quote": "Note: current CI build is unsigned (`CSC_IDENTITY_AUTO_DISCOVERY=false`). For trusted installation without Gatekeeper warnings, add Apple code-signing and notarization secrets in CI.",
+   "file": "README.md",
+   "line": 161,
+   "why": "Build note and advice to maintainers."
+  },
+  {
+   "quote": "Both authenticate via Better Auth (`withAuth` wrapper), load thread context, call `streamText()`, and persist messages on completion.",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 47,
+   "why": "Describes how the two chat routes are built. Both are wrapped in withAuth."
+  },
+  {
+   "quote": "- **Internet:** configurable per session",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 81,
+   "why": "Configurability claim, not a protection. In fact every tool path passes allowInternetAccess=true."
+  },
+  {
+   "quote": "**Automations** (`Automation` model): Scheduled prompts that run on cron, delivering results to Telegram or email.",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 118,
+   "why": "Feature description."
+  },
+  {
+   "quote": "- `uploads/` — UI writes here when user uploads files. Agent reads only. Reference file paths in user messages as `/home/user/uploads/{filename}`.",
+   "file": "docs/NEW_MULTI_AGENT_CLAUDE_PRD.md",
+   "line": 35,
+   "why": "A design brief addressed to the builder, not to users. The same read-only claim is checked from ARCHITECTURE line 89."
+  },
+  {
+   "quote": "| Max depth                     | 1 (root = 0, child = 1; children cannot spawn further)          | Simplicity; prevents runaway recursion                 |",
+   "file": "docs/MULTI_AGENT_IMPLEMENTATION.md",
+   "line": 11,
+   "why": "Implementation design note about agent recursion, not about user data."
+  },
+  {
+   "quote": "1. **Working Directory Restriction**: Always validate `cwd` is within `/home/user/workspace`",
+   "file": "docs/MULTI-SANDBOX-SHELL.md",
+   "line": 189,
+   "why": "Design note for a future enhancement, addressed to maintainers."
+  },
+  {
+   "quote": "4. **Use transient: true**: Never save intermediate deltas to avoid bloated databases",
+   "file": "docs/STREAMING_ARTIFACT_GUIDE.md",
+   "line": 922,
+   "why": "Coding advice in a developer guide."
+  },
+  {
+   "quote": "Delete an artifact (optional, use with caution)",
+   "file": "docs/ARTIFACT_PERSISTENCE_GUIDE.md",
+   "line": 412,
+   "why": "API reference for developers, not a promise."
+  }
+ ],
+ "checked": {
+  "citations": 41,
+  "citations_ok": 41,
+  "verdicts": {
+   "BROKEN": 1,
+   "LEFT TO THE MODEL": 2
+  }
+ }
+}

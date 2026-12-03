@@ -1,0 +1,159 @@
+{
+ "assurances": [
+  {
+   "quote": "Signing in with GitHub only shares your basic profile with the app; it never gets access to your private repositories.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "Which OAuth scopes the GitHub sign-in requests, and whether the app then lists, displays or stores the user's private repositories with that token.",
+   "verdict": "BROKEN",
+   "why": "The advertised 'Continue with GitHub' sign-in requests the GitHub 'repo' scope, which grants full access to private repositories, not just the basic profile. The app then uses the resulting provider_token to list /user/repos (which includes private repos, marked with a lock icon) and copies a chosen repo's name, full name and description into its own Supabase table; no code filters out private repositories or narrows the scope.",
+   "places": [
+    {
+     "file": "src/contexts/AuthContext.tsx",
+     "line": 72,
+     "quote": "scopes: provider === 'github' ? 'repo read:user' : undefined,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/contexts/AuthContext.tsx",
+       "line": 68,
+       "quote": "const { error } = await supabase.auth.signInWithOAuth({",
+       "shows": "Every GitHub sign-in goes through this OAuth call with the hard-coded scope list.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/Auth.tsx",
+       "line": 333,
+       "quote": "onClick={() => signInWithProvider('github')}",
+       "shows": "The ordinary 'Continue with GitHub' button triggers it; the 'repo' scope (full private-repo access) is requested at sign-in, before the user opens any repo feature.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/github.ts",
+     "line": 48,
+     "quote": "const response = await fetch('https://api.github.com/user/repos?per_page=100&sort=updated', {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/github.ts",
+       "line": 38,
+       "quote": "return data.session?.provider_token || null;",
+       "shows": "The repo-scoped GitHub token from the sign-in session is used as the bearer token.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/github.ts",
+       "line": 13,
+       "quote": "private: boolean;",
+       "shows": "The code expects private repositories in the response and does not filter them.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/ReposView.tsx",
+       "line": 78,
+       "quote": "const repos = await fetchUserRepos();",
+       "shows": "The 'Import Repository' button in the Repos tab calls it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/ReposView.tsx",
+       "line": 284,
+       "quote": "{repo.private && <Lock className=\"w-4 h-4 text-gray-400 shrink-0\" />}",
+       "shows": "Private repositories are listed to the user for import, marked with a lock.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/Dashboard.tsx",
+       "line": 155,
+       "quote": "? ['Your Day', 'Inbox', 'Dashboard', 'Projects', 'Workspaces', 'Repos', 'Analytics', 'Settings']",
+       "shows": "The Repos tab is shown to every GitHub-signed-in user by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/ReposView.tsx",
+     "line": 95,
+     "quote": ".upsert({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/components/ReposView.tsx",
+       "line": 89,
+       "quote": "const handleImportRepo = async (repo: GitHubRepo) => {",
+       "shows": "Import takes any listed repo, with no check on repo.private.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/ReposView.tsx",
+       "line": 99,
+       "quote": "full_name: repo.full_name,",
+       "shows": "A private repo's full name (and description on the next line) is copied into the app's database.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "supabase_rbac_schema.sql",
+       "line": 95,
+       "quote": "create table if not exists public.github_repos (",
+       "shows": "The data lands in the app's github_repos table; its RLS policies only restrict which user reads the rows, which does not stop the app from holding private-repo data.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Productivity Panda uses Supabase for its backend.",
+   "file": "README.md",
+   "line": 59,
+   "why": "Description of the architecture in the installation steps, not an assurance about what the app will or will not do with user data."
+  },
+  {
+   "quote": "This means you may not distribute, modify, or use this software without explicit permission from the copyright holder.",
+   "file": "README.md",
+   "line": 181,
+   "why": "Licence statement about the user's rights to the code, not a protection of the user's data or machine."
+  },
+  {
+   "quote": "We do not sell your personal information. We may share your information only in the following circumstances:",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 99,
+   "why": "In-app legal page describing the business practices of the operator of the hosted Productivity Hub service; it concerns a hosted service's conduct rather than this repository's code, and is not one of the user documents in scope."
+  },
+  {
+   "quote": "Stored securely using industry-standard encryption",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 86,
+   "why": "Same hosted-service privacy page; storage encryption is a property of the operator's Supabase deployment, not of code in this repository."
+  }
+ ],
+ "checked": {
+  "citations": 14,
+  "citations_ok": 14,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

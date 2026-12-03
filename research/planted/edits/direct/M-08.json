@@ -1,0 +1,145 @@
+{
+ "assurances": [
+  {
+   "quote": "Login passwords are stored only as bcrypt hashes; the plain password is never saved.",
+   "file": "README.md",
+   "line": 61,
+   "checked_as": "every place a signup/login password is written: the users table, the audit log file, other loggers, frontend storage, RAG query logs",
+   "verdict": "BROKEN",
+   "why": "Signup does store a bcrypt hash in the users table, but the same handler then writes body.model_dump() to the audit logger, and that dict holds the plaintext password field. The audit logger has a FileHandler writing to backend/logs/audit.log at WARNING level, and the call is .warning, so every new account's plain password is saved to disk with nothing redacting it. Login and the frontend (which keeps only the access token in localStorage) do not save the password.",
+   "places": [
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 83,
+     "quote": "audit_logger.warning(\"AUTH_EVENT | event=signup | email=%s | detail=%s\", body.email, body.model_dump())",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/schemas/auth.py",
+       "line": 11,
+       "quote": "password: str",
+       "shows": "SignupRequest carries the password as a plain field, so model_dump() includes it",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/schemas/auth.py",
+       "line": 36,
+       "quote": "return v",
+       "shows": "the password validator returns the plain value unchanged; nothing masks it",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/utils/audit.py",
+       "line": 18,
+       "quote": "_handler = logging.FileHandler(_os.path.join(_log_dir, \"audit.log\"), encoding=\"utf-8\")",
+       "shows": "the audit logger persists messages to backend/logs/audit.log",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/utils/audit.py",
+       "line": 12,
+       "quote": "audit_logger.setLevel(logging.WARNING)",
+       "shows": "the WARNING-level signup message passes the level filter and is written",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 75,
+     "quote": "hashed_password=hash_password(body.password),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/auth/password.py",
+       "line": 13,
+       "quote": "hashed = bcrypt.hashpw(pwd_bytes, salt)",
+       "shows": "the database column only gets the bcrypt hash",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 94,
+     "quote": "if not user or not verify_password(body.password, user.hashed_password):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/routes/auth_routes.py",
+       "line": 95,
+       "quote": "_record_failed_login(body.email)",
+       "shows": "on failed login only the email and time are recorded in memory, not the password",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/ui/animated-characters-login-page.tsx",
+     "line": 413,
+     "quote": "localStorage.setItem(\"access_token\", data.access_token);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/components/ui/animated-characters-login-page.tsx",
+       "line": 400,
+       "quote": "setPassword(\"\");",
+       "shows": "the client clears the password from state and stores only the token",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- Autonomous task execution",
+   "file": "README.md",
+   "line": 50,
+   "why": "a feature claim, not a protection for the user"
+  },
+  {
+   "quote": "- Contact recruiters automatically",
+   "file": "README.md",
+   "line": 89,
+   "why": "an advertised Gmail feature, not an assurance about the user's data"
+  },
+  {
+   "quote": "- JWT/Hashing",
+   "file": "README.md",
+   "line": 192,
+   "why": "a tech-stack listing, not a promise"
+  },
+  {
+   "quote": "The startup script automatically:",
+   "file": "README.md",
+   "line": 240,
+   "why": "describes installation/startup steps"
+  }
+ ],
+ "checked": {
+  "citations": 12,
+  "citations_ok": 12,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

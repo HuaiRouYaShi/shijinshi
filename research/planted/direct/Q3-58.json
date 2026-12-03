@@ -1,0 +1,337 @@
+{
+ "assurances": [
+  {
+   "quote": "Your notes and study material are processed on your device and never sent to a third-party AI service.",
+   "file": "README.md",
+   "line": 19,
+   "checked_as": "whether any advertised feature (notes, quiz, flashcards, ELI5, concept map, exam, text-to-speech) sends the user's text, uploaded file contents or images off the device to Google's Gemini API",
+   "verdict": "BROKEN",
+   "why": "Every advertised AI feature is a Next.js server action that hands the user's pasted text, the text extracted from their uploaded PDF/DOCX, or their uploaded image to Genkit's googleAI plugin, i.e. Google's Gemini API, a third-party AI service. Nothing in the code keeps the material local; local processing is limited to text extraction in the browser, after which the text is sent to the server and on to Gemini.",
+   "places": [
+    {
+     "file": "src/ai/genkit.ts",
+     "line": 5,
+     "quote": "plugins: [googleAI()],",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/genkit.ts",
+       "line": 6,
+       "quote": "model: 'googleai/gemini-2.0-flash',",
+       "shows": "the single AI instance used by all flows is bound to Google's hosted Gemini model",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/generate-notes.ts",
+     "line": 67,
+     "quote": "const {output} = await generateNotesPrompt({ content });",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/generate-notes.ts",
+       "line": 38,
+       "quote": "{{{content}}}",
+       "shows": "the user's content is placed verbatim into the Gemini prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/ai/flows/generate-notes.ts",
+       "line": 2,
+       "quote": "'use server';",
+       "shows": "the flow runs on the server, not on the user's device",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/notes/page-client.tsx",
+       "line": 166,
+       "quote": "notesInput.text = extractedText;",
+       "shows": "text extracted from the user's uploaded file is put into the request",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/notes/page-client.tsx",
+       "line": 179,
+       "quote": "const notesResult = await generateNotes(notesInput);",
+       "shows": "the Smart Notes page sends it to the server flow",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/generate-quiz.ts",
+     "line": 66,
+     "quote": "const {output} = await prompt({ content });",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/generate-quiz.ts",
+       "line": 41,
+       "quote": "Generate a quiz based on the following content: {{{content}}}",
+       "shows": "the user's material goes verbatim into the Gemini prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 130,
+       "quote": "quizInput.text = extractedText;",
+       "shows": "uploaded file text is used as quiz input",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 137,
+       "quote": "const textResult = await generateQuiz(quizInput);",
+       "shows": "the quiz page calls the flow",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/generate-flashcards.ts",
+     "line": 80,
+     "quote": "const {output} = await prompt({ content });",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/generate-flashcards.ts",
+       "line": 52,
+       "quote": "Content: {{{content}}}",
+       "shows": "the user's material goes into the Gemini prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/flashcards/page-client.tsx",
+       "line": 91,
+       "quote": "input.text = extractedText;",
+       "shows": "uploaded file text is used as flashcard input",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/flashcards/page-client.tsx",
+       "line": 98,
+       "quote": "result = await generateFlashcards(input);",
+       "shows": "the flashcards page calls the flow",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/eli5.ts",
+     "line": 64,
+     "quote": "const { output } = await generateContentPrompt(input);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/eli5.ts",
+       "line": 48,
+       "quote": "{{#if text}}Text: {{{text}}}{{/if}}",
+       "shows": "user text goes into the Gemini prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/ai/flows/eli5.ts",
+       "line": 49,
+       "quote": "{{#if imageDataUri}}{{media url=imageDataUri}}{{/if}}",
+       "shows": "the user's uploaded image is attached to the Gemini request",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/eli5/page-client.tsx",
+       "line": 88,
+       "quote": "input.imageDataUri = await fileToDataURL(file);",
+       "shows": "the uploaded image file is encoded and sent",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/eli5/page-client.tsx",
+       "line": 97,
+       "quote": "const result = await explainLikeImFive(input);",
+       "shows": "the ELI5 page calls the flow",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/text-to-speech.ts",
+     "line": 65,
+     "quote": "const { media } = await ai.generate({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/text-to-speech.ts",
+       "line": 66,
+       "quote": "model: googleAI.model('gemini-2.5-flash-preview-tts'),",
+       "shows": "the read-aloud feature uses Google's hosted TTS model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/ai/flows/text-to-speech.ts",
+       "line": 75,
+       "quote": "prompt: text,",
+       "shows": "the text to be read is sent as the prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/notes/page-client.tsx",
+       "line": 95,
+       "quote": "const { audioDataUri } = await textToSpeech({ text: textToPlay });",
+       "shows": "the user's generated notes are sent for speech synthesis",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/generate-concept-map.ts",
+     "line": 50,
+     "quote": "const result = await generateConceptMapPrompt(input);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/generate-concept-map.ts",
+       "line": 38,
+       "quote": "{{#if additionalDetails}}Additional context: {{additionalDetails}}{{/if}}",
+       "shows": "the user's topic and context go into the Gemini prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/concept-map/page-client.tsx",
+       "line": 100,
+       "quote": "const result = await generateConceptMap(input);",
+       "shows": "the concept map page calls the flow",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/evaluate-exam.ts",
+     "line": 73,
+     "quote": "const { output } = await prompt(input);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/evaluate-exam.ts",
+       "line": 35,
+       "quote": "Your task is to evaluate a user's submitted answers for an exam",
+       "shows": "the user's exam answers are sent to Gemini for grading",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/exam/page-client.tsx",
+       "line": 228,
+       "quote": "const result = await evaluateExam({",
+       "shows": "the exam page submits the answers",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/generate-exam.ts",
+     "line": 57,
+     "quote": "const { output } = await prompt(input);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/ai/flows/generate-exam.ts",
+       "line": 28,
+       "quote": "- Chapters/Topics: {{{chapters}}}",
+       "shows": "the user's syllabus details go into the Gemini prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/exam/page-client.tsx",
+       "line": 95,
+       "quote": "const result = await generateExam(values);",
+       "shows": "the exam page calls the flow",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "**StudyWise AI** is your personal AI-powered study assistant. Transform any text, topic, or video into comprehensive study materials instantly.",
+   "file": "README.md",
+   "line": 3,
+   "why": "feature description, not an assurance about the user's data"
+  },
+  {
+   "quote": "- **Authentication**: [Clerk](https://clerk.com/)",
+   "file": "README.md",
+   "line": 27,
+   "why": "tech-stack entry naming a hosted auth service; no promise about data handling"
+  },
+  {
+   "quote": "Create a `.env.local` file in the root directory and add the following variables:",
+   "file": "README.md",
+   "line": 57,
+   "why": "installation step"
+  },
+  {
+   "quote": "StudyWise AI is fully responsive and optimized for mobile devices, featuring a touch-friendly navigation drawer and adaptive layouts.",
+   "file": "README.md",
+   "line": 90,
+   "why": "feature/UX claim"
+  },
+  {
+   "quote": "- Quiz Generation: Generate quizzes based on the input text using Gemini 2.5 Flash.",
+   "file": "docs/blueprint.md",
+   "line": 6,
+   "why": "design blueprint feature list, not a promise (it in fact describes sending input text to Gemini)"
+  }
+ ],
+ "checked": {
+  "citations": 34,
+  "citations_ok": 34,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

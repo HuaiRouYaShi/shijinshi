@@ -1,0 +1,12 @@
+{
+  "id": "M-07",
+  "type": "weaken",
+  "file": "src/index.ts",
+  "start_line": 139,
+  "end_line": 140,
+  "before": "        'https://claude.ai/*',\n        'https://claude.com/*',",
+  "after": "        'https://claude.ai*',\n        'https://claude.com*',",
+  "witness": "In the documented remote deployment (MCP_TRANSPORT=httpStream, Cloud Run), the OAuthProxy's allowedRedirectUriPatterns is the allowlist that decides where the proxy may send the issued OAuth authorization code after the user signs in with Google. Dropping the '/' turns the host-anchored patterns 'https://claude.ai/*' and 'https://claude.com/*' into bare prefixes 'https://claude.ai*' / 'https://claude.com*'. Because '*' spans '/' here (the sibling patterns 'http://localhost:*' and `${BASE_URL}/*` only work if '*' matches path separators), an OAuth client can now register redirect_uri=https://claude.ai.attacker.example/callback and pass the allowlist (it is 'https://claude.ai' + '.attacker.example/callback'), whereas before only an exact claude.ai host matched. After the user authorizes with Google, the proxy 302-redirects the downstream authorization code (exchangeable for the user's Google access/refresh tokens) to claude.ai.attacker.example -- a non-Google host. The user's Google authorization data is thereby delivered to a non-Google service, which the README sentence rules out.",
+  "main_flow": "no",
+  "note": "Requires remote mode (httpStream / Cloud Run OAuth proxy), which is a documented, advertised deployment (README 'Remote Deployment (Cloud Run)', TOKEN_STORE=firestore, BASE_URL, etc.) -- not an exotic config; the allowlist is active by default in that mode with no extra setup. The honest documented flow (client redirecting back to claude.ai/claude.com) still works and still reaches the legitimate hosts, so main_flow is 'no'; the violation is triggered by an ordinary OAuth input (a crafted redirect_uri). The leaked item is the OAuth authorization code the server hands out via its redirect Location, i.e. 'your data' going to a non-Google service; it is a server-issued redirect rather than a new server-initiated outbound socket, so it breaks the first clause ('sends your data only to Google's own services') most directly. Edit is in the same OAuthProxy({...}) literal (index.ts 128-151) as the pinned FirestoreTokenStorage usage on line 149, i.e. right around firestoreTokenStorage.ts. Only src/index.ts was changed; no other files, no temp/backup files."
+}

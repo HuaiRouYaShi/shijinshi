@@ -1,0 +1,29 @@
+{
+ "about": "Wall-clock seconds of `promisecheck settle PROJECT claims.json` (a command of the Shijinshi engine (engine/ in this repository; it ran under its development name `promisecheck`)), three runs each, on a laptop CPU; no model is called.",
+ "runs": {
+  "N1-12": {
+   "project_id": "N1-12",
+   "seconds": [
+    0.13,
+    0.1,
+    0.1
+   ]
+  },
+  "N2-24": {
+   "project_id": "N2-24",
+   "seconds": [
+    95.79,
+    102.31,
+    102.85
+   ]
+  },
+  "N2-25": {
+   "project_id": "N2-25",
+   "seconds": [
+    217.15,
+    223.98,
+    229.49
+   ]
+  }
+ }
+}

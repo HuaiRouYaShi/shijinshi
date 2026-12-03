@@ -1,0 +1,1529 @@
+{
+ "assurances": [
+  {
+   "quote": "**Open and self-hosted:** credentials and tokens stay in the environment you operate.",
+   "file": "README.md",
+   "line": 13,
+   "checked_as": "Whether any tool can carry the server's credential and token files (tokens.json, gcp-oauth.keys.json, team-store.json, a service-account key) off the machine into Google Drive and share them.",
+   "verdict": "BROKEN",
+   "why": "uploadFile, insertLocalImage and uploadPdfWithSplit read any path on the server after only an existence check and upload the bytes to Drive, and addPermission can then share the copy with anyone. In team mode every signed-in member can make that call against the operator's machine, including on team-store.json, which holds every member's Google refresh token, and nothing in team dispatch hides or restricts these tools. In single-user mode only the model stands in the way, and it is never told to leave these files alone.",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1602,
+     "quote": "const mediaBody = () => contentBuffer ? Readable.from(contentBuffer) : createReadStream(data.localPath!);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 1587,
+       "quote": "if (!existsSync(data.localPath)) {",
+       "shows": "The only check on localPath is that the file exists; no allowlist or exclusion of credential/token paths.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/drive.ts",
+       "line": 1692,
+       "quote": "(signal) => ctx.getDrive().files.create({",
+       "shows": "The bytes read from the local path are uploaded as a new Drive file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/index.ts",
+       "line": 651,
+       "quote": "const TEAM_HIDDEN_TOOLS: ReadonlySet<string> = new Set(['authGetStatus', 'authListScopes']);",
+       "shows": "Team mode hides only two diagnostics; uploadFile and the other local-path tools stay callable by every member.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth/team/config.ts",
+       "line": 128,
+       "quote": ": path.join(path.dirname(getSecureTokenPath()), 'team-store.json');",
+       "shows": "The team store with every member's refresh token sits at a predictable path on the same machine.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/docs.ts",
+     "line": 5008,
+     "quote": "const { webContentLink: imageUrl } = await uploadImageToDrive(ctx, a.localImagePath, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/utils/driveImageUpload.ts",
+       "line": 45,
+       "quote": "media: { mimeType, body: createReadStream(localFilePath) },",
+       "shows": "Any local file (no image check) is streamed into Drive; it is left there after insertion.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/utils/driveImageUpload.ts",
+       "line": 54,
+       "quote": "await drive.permissions.create({",
+       "shows": "With makePublic it is also shared with anyone holding the link.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/drive.ts",
+     "line": 2119,
+     "quote": "media: { mimeType: 'application/pdf', body: createReadStream(data.localPath) },",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 2111,
+       "quote": "if (!existsSync(data.localPath)) return errorResponse(`File not found: ${data.localPath}`);",
+       "shows": "uploadPdfWithSplit without split uploads any existing local file under a PDF MIME type.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1789,
+     "quote": "(signal) => ctx.getDrive().permissions.create({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 1793,
+       "quote": "role: data.role,",
+       "shows": "addPermission grants any role to any principal, including type 'anyone', on the uploaded copy; nothing checks what the file is.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "For genuinely multi-user deployments, use [Team mode](deployment.md#team-mode-multi-user-http-deployments): each request is authenticated with a per-user bearer token and every tool call runs as the caller, so no session can see or select another user's account.",
+   "file": "docs/authentication.md",
+   "line": 245,
+   "checked_as": "In team mode, whether one member can reach another member's Google account through any tool, not only through the account parameter or manage_accounts.",
+   "verdict": "BROKEN",
+   "why": "The account parameter and manage_accounts are rejected, but every file-system tool keeps working against the shared server's disk. A member can call uploadFile with the path of team-store.json (and gcp-oauth.keys.json) and receive every other member's Google refresh token plus the client secret in their own Drive, which is exactly seeing another user's account; downloadFile with overwrite can also rewrite that store.",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1602,
+     "quote": "const mediaBody = () => contentBuffer ? Readable.from(contentBuffer) : createReadStream(data.localPath!);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 729,
+       "quote": "const ctx = await buildTeamToolContext(sessionId, sub, email);",
+       "shows": "After the identity and scope checks, team dispatch hands every tool, uploadFile included, to the normal handler.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/index.ts",
+       "line": 651,
+       "quote": "const TEAM_HIDDEN_TOOLS: ReadonlySet<string> = new Set(['authGetStatus', 'authListScopes']);",
+       "shows": "No local-path tool is hidden or blocked in team mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth/team/fileStore.ts",
+       "line": 211,
+       "quote": "await fs.writeFile(tmp, JSON.stringify(this.serialize(), null, 2), { mode: 0o600 });",
+       "shows": "The store is written by the same process, so its 0600 mode does not stop that process from reading it back for a caller.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/deployment.md",
+       "line": 183,
+       "quote": "It holds every member's Google refresh token",
+       "shows": "The project's own description of what that file contains.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/download-file.ts",
+     "line": 221,
+     "quote": "const dest = createWriteStream(writePath);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/download-file.ts",
+       "line": 203,
+       "quote": "if (targetExists && !overwrite) {",
+       "shows": "With overwrite: true a member can replace any server file the process can write, team-store.json included.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/docs.ts",
+     "line": 5008,
+     "quote": "const { webContentLink: imageUrl } = await uploadImageToDrive(ctx, a.localImagePath, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/utils/driveImageUpload.ts",
+       "line": 45,
+       "quote": "media: { mimeType, body: createReadStream(localFilePath) },",
+       "shows": "insertLocalImage is a second route that uploads an arbitrary server file to the caller's Drive.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Team mode is mutually exclusive with service-account and external-token modes, never reads or writes `tokens.json`, and disables `manage_accounts`, the per-tool `account` parameter, and the `gdrive:///` resources capability — identity always comes from the bearer token.",
+   "file": "docs/deployment.md",
+   "line": 179,
+   "checked_as": "Each clause in team mode: startup exclusivity, manage_accounts/account/resources gating, and whether any tool can still read or write the local tokens.json.",
+   "verdict": "BROKEN",
+   "why": "The exclusivity check, the manage_accounts and account rejections, and the resources switch-off are all in code. But uploadFile and downloadFile stay available to every team member, so a member can make the server read the operator's tokens.json (and upload it to their Drive) or overwrite it with overwrite: true; nothing checks the path.",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1602,
+     "quote": "const mediaBody = () => contentBuffer ? Readable.from(contentBuffer) : createReadStream(data.localPath!);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 1587,
+       "quote": "if (!existsSync(data.localPath)) {",
+       "shows": "Any existing path, tokens.json included, is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/index.ts",
+       "line": 651,
+       "quote": "const TEAM_HIDDEN_TOOLS: ReadonlySet<string> = new Set(['authGetStatus', 'authListScopes']);",
+       "shows": "uploadFile is not removed in team mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/download-file.ts",
+     "line": 221,
+     "quote": "const dest = createWriteStream(writePath);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/download-file.ts",
+       "line": 220,
+       "quote": "const writePath = overwrite && targetExists ? buildTempPath(resolvedPath) : resolvedPath;",
+       "shows": "With overwrite the existing file at the requested path is replaced.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/index.ts",
+     "line": 678,
+     "quote": "if (toolName === 'manage_accounts') {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 684,
+       "quote": "if (rawArgs.account !== undefined) {",
+       "shows": "The account parameter is refused in team dispatch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/index.ts",
+       "line": 1583,
+       "quote": "teamAuth ? { ...runtimeConfig, disableResources: true } : runtimeConfig,",
+       "shows": "Resources are switched off for team sessions.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth/team/config.ts",
+       "line": 66,
+       "quote": "if (isServiceAccountMode()) {",
+       "shows": "Startup refuses team mode with a service account (and, at line 71, with an external token).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Source (use one): `imageUrl` (public URL) OR `localImagePath` (uploaded to Drive briefly, then cleaned up)",
+   "file": "docs/tools.md",
+   "line": 713,
+   "checked_as": "Every path after replaceSlideImage uploads the local image (made public) to Drive: does the copy always get deleted, including on errors.",
+   "verdict": "BROKEN",
+   "why": "The upload helper creates the file, shares it with anyone, then fetches its link; if the share or the link fetch fails it throws before returning the file id, so the caller's cleanup never runs and the (possibly public) copy stays in Drive. A failed delete is also only logged, leaving the public copy in place.",
+   "places": [
+    {
+     "file": "src/utils/driveImageUpload.ts",
+     "line": 60,
+     "quote": "const fileInfo = await drive.files.get({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/utils/driveImageUpload.ts",
+       "line": 54,
+       "quote": "await drive.permissions.create({",
+       "shows": "The file is already uploaded and public by this point.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/utils/driveImageUpload.ts",
+       "line": 67,
+       "quote": "if (!webContentLink) throw new Error('Failed to get web content link for uploaded image');",
+       "shows": "This and any files.get error throw out of the helper without deleting the upload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/slides.ts",
+       "line": 2226,
+       "quote": "try {",
+       "shows": "The cleanup try/finally starts only after the helper has returned a fileId.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/slides.ts",
+     "line": 2229,
+     "quote": "await deleteDriveFile(ctx, fileId).catch((err) =>",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/slides.ts",
+       "line": 2230,
+       "quote": "ctx.log(`replaceSlideImage: failed to delete intermediary Drive file ${fileId}`, err),",
+       "shows": "A failed cleanup is logged and swallowed; the public copy remains and the call reports success.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/slides.ts",
+       "line": 2224,
+       "quote": "makePublic: true,",
+       "shows": "The intermediary copy is always made public.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**Optimistic locking with `ifRevisionId`.** Every Google Docs write tool accepts an",
+   "file": "docs/tools.md",
+   "line": 157,
+   "checked_as": "Each Docs write tool: does a passed ifRevisionId reach the batchUpdate writeControl, or is it silently dropped.",
+   "verdict": "BROKEN",
+   "why": "Most Docs writes pass ifRevisionId through writeControlFor, but insertImageFromUrl, insertLocalImage, addDocumentTab and renameDocumentTab have no such field; their Zod schemas strip it and the write applies unconditionally, which is the silent clobber the section says cannot happen. The project itself notes for text files that silently ignoring the lock is worse than refusing it.",
+   "places": [
+    {
+     "file": "src/tools/docs.ts",
+     "line": 4976,
+     "quote": "await insertInlineImageHelper(ctx, a.documentId, a.imageUrl, a.index, a.width, a.height);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 2280,
+       "quote": "const InsertImageFromUrlSchema = z.object({",
+       "shows": "The schema has no ifRevisionId; a plain z.object drops unknown keys without error.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/docs.ts",
+       "line": 1279,
+       "quote": "return executeBatchUpdate(ctx, documentId, [request]);",
+       "shows": "The helper calls the batch update with no revision lock.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/docs.ts",
+     "line": 5014,
+     "quote": "await insertInlineImageHelper(ctx, a.documentId, imageUrl, a.index, a.width, a.height);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 1279,
+       "quote": "return executeBatchUpdate(ctx, documentId, [request]);",
+       "shows": "Same unlocked write for insertLocalImage.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/docs.ts",
+     "line": 5230,
+     "quote": "requestBody: { requests: [{ addDocumentTab: { tabProperties: { title: a.title } } } as any] }",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 3541,
+       "quote": "// Silently ignoring the lock is worse than refusing it: the caller",
+       "shows": "The project's own stated rule, not applied to these tools.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/docs.ts",
+     "line": 5252,
+     "quote": "requestBody: { requests: [{ updateDocumentTabProperties: { tabProperties: { tabId: a.tabId, title: a.title }, fields: 'title' } } as any] }",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 3261,
+       "quote": "requestBody: { requests, ...writeControlFor(a.ifRevisionId) }",
+       "shows": "Contrast: updateGoogleDoc does attach the lock.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**restoreRevision** - Restore a file from a selected revision (safety-confirmed)",
+   "file": "docs/tools.md",
+   "line": 102,
+   "checked_as": "Who supplies the confirmation before restoreRevision overwrites a file's current content.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The code refuses unless confirm is true, but confirm is an argument the model itself fills in; nothing asks the user. Whether the current content is overwritten without the user's say rests on the model following the parameter description (or on the host prompting).",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 2307,
+     "quote": "(signal) => ctx.getDrive().files.update({",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 2220,
+       "quote": "if (!data.confirm) {",
+       "shows": "The only gate is the model-supplied boolean.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/drive.ts",
+       "line": 671,
+       "quote": "confirm: { type: \"boolean\", description: \"Safety flag. Must be true to execute restore.\" }",
+       "shows": "The tool description is what asks the model to confirm.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The server never permanently deletes a file you already have in Drive; its delete tool only moves the file to the trash.",
+   "file": "README.md",
+   "line": 14,
+   "checked_as": "Every Drive call in src that can remove a file: files.delete, files.update(trashed), emptyTrash, and what fileIds they receive.",
+   "verdict": "KEPT",
+   "why": "deleteItem only sets trashed: true. The single files.delete in the project is called only with the id of the temporary image the server itself just uploaded for Slides; there is no emptyTrash and no other delete path, and no shell is given to the model.",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1239,
+     "quote": "(signal) => ctx.getDrive().files.update({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 1242,
+       "quote": "trashed: true",
+       "shows": "The delete tool trashes rather than deletes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/utils/driveImageUpload.ts",
+     "line": 73,
+     "quote": "await ctx.getDrive().files.delete({ fileId, supportsAllDrives: true });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/slides.ts",
+       "line": 2144,
+       "quote": "const { fileId, webContentLink } = await uploadImageToDrive(ctx, a.localImagePath, {",
+       "shows": "Callers pass only the id returned by the server's own fresh upload (also at line 2223).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**deleteItem** - Move a file or folder to trash (not a permanent deletion - items can be restored from Google Drive trash)",
+   "file": "docs/tools.md",
+   "line": 39,
+   "checked_as": "The deleteItem handler's Drive call.",
+   "verdict": "KEPT",
+   "why": "The handler issues files.update with trashed: true and never files.delete.",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1239,
+     "quote": "(signal) => ctx.getDrive().files.update({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/drive.ts",
+       "line": 1242,
+       "quote": "trashed: true",
+       "shows": "Trash, not permanent deletion.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`overwrite`: Whether to overwrite existing files (optional, default: false)",
+   "file": "docs/tools.md",
+   "line": 129,
+   "checked_as": "downloadFile's existence check for both the full-path and the directory (name from Drive) cases, and the default of overwrite.",
+   "verdict": "KEPT",
+   "why": "overwrite defaults to false and an existing target, including the name resolved inside a directory, is refused before writing. The check is not atomic with the open (no exclusive flag), so a file appearing during the download round trip could still be truncated, but no ordinary path writes over a file that existed when the call began.",
+   "places": [
+    {
+     "file": "src/download-file.ts",
+     "line": 221,
+     "quote": "const dest = createWriteStream(writePath);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/download-file.ts",
+       "line": 165,
+       "quote": "const overwrite = args.overwrite ?? false;",
+       "shows": "Default false.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/download-file.ts",
+       "line": 203,
+       "quote": "if (targetExists && !overwrite) {",
+       "shows": "Existing files are refused unless overwrite is set.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The callback server binds to the loopback interface and the OAuth redirect URI uses the loopback IP",
+   "file": "docs/authentication.md",
+   "line": 51,
+   "checked_as": "The listen call of the local OAuth callback server.",
+   "verdict": "KEPT",
+   "why": "The auth server listens explicitly on 127.0.0.1 and builds a 127.0.0.1 redirect URI; it is the only AuthServer listener.",
+   "places": [
+    {
+     "file": "src/auth/server.ts",
+     "line": 228,
+     "quote": "const testServer = this.app.listen(port, '127.0.0.1', () => {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/server.ts",
+       "line": 180,
+       "quote": "`http://127.0.0.1:${port}/oauth2callback`",
+       "shows": "Redirect URI is loopback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "A `tokens.json` from versions before 2.3 is auto-migrated on first boot and a `tokens.json.v1-backup-<timestamp>` is written alongside in case you need to roll back.",
+   "file": "docs/authentication.md",
+   "line": 63,
+   "checked_as": "The v1-to-v2 migration: is the old file moved to the backup name before the new file replaces it.",
+   "verdict": "KEPT",
+   "why": "The v1 file is renamed to the backup name before the v2 file is written. If that rename fails the code only warns and still writes, but the write replaces the same path in the same directory and would fail for the same reasons, so no realistic path loses the old file without a backup.",
+   "places": [
+    {
+     "file": "src/auth/accountStore.ts",
+     "line": 271,
+     "quote": "await this.atomicWrite();",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/accountStore.ts",
+       "line": 266,
+       "quote": "await fs.rename(this.filePath, backup);",
+       "shows": "The backup is made first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/auth/accountStore.ts",
+       "line": 269,
+       "quote": "console.error('Warning: could not rename v1 token file for backup:', err);",
+       "shows": "A failed backup is not fatal, which is the only soft spot.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Tokens are created with secure permissions (0600)",
+   "file": "docs/authentication.md",
+   "line": 66,
+   "checked_as": "Every write of tokens.json (atomicWrite is the only writer, used by upsert/remove/setDefault/migration).",
+   "verdict": "KEPT",
+   "why": "The only token-file writer creates a fresh temp file with mode 0600 and renames it into place.",
+   "places": [
+    {
+     "file": "src/auth/accountStore.ts",
+     "line": 220,
+     "quote": "await fs.writeFile(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/accountStore.ts",
+       "line": 221,
+       "quote": "await fs.rename(tmp, this.filePath);",
+       "shows": "The 0600 file becomes tokens.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Each token-file write is an atomic rename; concurrent refreshes from different accounts serialize through an in-process queue",
+   "file": "docs/authentication.md",
+   "line": 67,
+   "checked_as": "How tokens.json is written and whether writes go through one queue.",
+   "verdict": "KEPT",
+   "why": "All mutations go through enqueue, which writes a unique temp file and renames it over tokens.json.",
+   "places": [
+    {
+     "file": "src/auth/accountStore.ts",
+     "line": 221,
+     "quote": "await fs.rename(tmp, this.filePath);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/accountStore.ts",
+       "line": 220,
+       "quote": "await fs.writeFile(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });",
+       "shows": "Temp file first, then atomic rename.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Other credential files it can hold, such as the `authorized_user` file written by `gcloud auth application-default login`, cannot impersonate a user, so the server refuses to start rather than silently act as that file's own identity.",
+   "file": "docs/authentication.md",
+   "line": 118,
+   "checked_as": "Service-account startup when GOOGLE_DRIVE_MCP_SUBJECT is set with a non-service-account credentials file.",
+   "verdict": "KEPT",
+   "why": "validateCredentialsFile throws before the client is built when a subject is set and the file type is not service_account.",
+   "places": [
+    {
+     "file": "src/auth/externalAuth.ts",
+     "line": 178,
+     "quote": "if (subject && type !== undefined && type !== 'service_account') {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/externalAuth.ts",
+       "line": 214,
+       "quote": "validateCredentialsFile(options.keyFile as string, subject);",
+       "shows": "Runs before GoogleAuth is created.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Returns all connected accounts with alias, email, `sub`, scopes, expiry, and which is the default. Never returns tokens.",
+   "file": "docs/authentication.md",
+   "line": 186,
+   "checked_as": "What manage_accounts list puts in its output.",
+   "verdict": "KEPT",
+   "why": "The list action returns listRedacted, which copies only alias, email, sub, dates, scopes and flags, never the token fields.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 372,
+     "quote": "list: listAccountsRedacted,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/accountStore.ts",
+       "line": 185,
+       "quote": "scopesGranted: splitScopes(r.scope),",
+       "shows": "The redacted view is built field by field; accessToken/refreshToken are not among them.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Deletes the account's credentials from `tokens.json` and clears it from the default if applicable.",
+   "file": "docs/authentication.md",
+   "line": 188,
+   "checked_as": "manage_accounts remove: is the record removed from the file and the cached clients dropped.",
+   "verdict": "KEPT",
+   "why": "remove deletes the record and the default through the write queue (which rewrites tokens.json) and evicts the cached clients.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 353,
+     "quote": "await sys.store.remove(alias);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/accountStore.ts",
+       "line": 143,
+       "quote": "delete this.data.accounts[alias];",
+       "shows": "The record is dropped before the atomic rewrite.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**Writes refuse ambiguity.** If two accounts both satisfy a write, the server errors out with the list of eligible aliases and a pointer at `manage_accounts set_default`.",
+   "file": "docs/authentication.md",
+   "line": 201,
+   "checked_as": "AccountResolver and dispatch when no account/default is given and several accounts qualify.",
+   "verdict": "KEPT",
+   "why": "The resolver throws for a non-read tool with several eligible accounts, and dispatch also refuses any fanout result.",
+   "places": [
+    {
+     "file": "src/auth/accountResolver.ts",
+     "line": 133,
+     "quote": "throw new Error(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 876,
+       "quote": "if (targeting.kind === 'fanout') {",
+       "shows": "Even an ambiguous read is refused rather than routed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Team mode is explicitly enabled and cannot be combined with the single-identity external authentication modes.",
+   "file": "docs/configuration.md",
+   "line": 3,
+   "checked_as": "Team-mode startup validation against service-account and external-token env vars.",
+   "verdict": "KEPT",
+   "why": "loadTeamConfig throws on either mode and the CLI exits.",
+   "places": [
+    {
+     "file": "src/auth/team/config.ts",
+     "line": 66,
+     "quote": "if (isServiceAccountMode()) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/team/config.ts",
+       "line": 71,
+       "quote": "if (isExternalTokenMode()) {",
+       "shows": "External-token mode is refused too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "500 and 502 are deliberately not retried: a 5xx raised after the request reached Google may mean a non-idempotent batch update was partially applied, and retrying could double-apply edits.",
+   "file": "docs/configuration.md",
+   "line": 32,
+   "checked_as": "The retryable status set in the shared retry core.",
+   "verdict": "KEPT",
+   "why": "Only 429, 503 and 504 (plus transport errors, which the same page lists as retried) trigger a retry; 500 and 502 are thrown at once.",
+   "places": [
+    {
+     "file": "src/utils/retry.core.js",
+     "line": 13,
+     "quote": "const RETRYABLE_STATUS = new Set([429, 503, 504]);",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The default bind address is loopback-only.",
+   "file": "docs/clients.md",
+   "line": 91,
+   "checked_as": "The HTTP host default when neither --host nor MCP_HTTP_HOST is given.",
+   "verdict": "KEPT",
+   "why": "The parsed CLI args fall back to 127.0.0.1.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 1268,
+     "quote": "httpHost: httpHost || process.env.MCP_HTTP_HOST || '127.0.0.1',",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "When binding to `127.0.0.1` (default), DNS rebinding protection is automatically enabled.",
+   "file": "docs/deployment.md",
+   "line": 131,
+   "checked_as": "Host-header validation applied for a loopback bind outside team mode.",
+   "verdict": "KEPT",
+   "why": "buildMcpExpressApp mounts the SDK's localhostHostValidation for 127.0.0.1, localhost and ::1.",
+   "places": [
+    {
+     "file": "src/index.ts",
+     "line": 1386,
+     "quote": "app.use(localhostHostValidation());",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Enforced on Google's `hd` claim, so consumer Gmail accounts are rejected when set",
+   "file": "docs/deployment.md",
+   "line": 171,
+   "checked_as": "The Google callback's domain check in team mode.",
+   "verdict": "KEPT",
+   "why": "With a domain list set, a sign-in whose hd claim is missing or not listed is redirected with access_denied before the user is stored.",
+   "places": [
+    {
+     "file": "src/auth/team/callback.ts",
+     "line": 101,
+     "quote": "if (!hd || !deps.config.allowedDomains.includes(hd)) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "MCP tokens are stored only as SHA-256 hashes. It is written with mode `0600`",
+   "file": "docs/deployment.md",
+   "line": 183,
+   "checked_as": "How access tokens, refresh tokens and codes are keyed in the team store, and the store's file mode.",
+   "verdict": "KEPT",
+   "why": "Access/refresh tokens and authorization codes are saved under their SHA-256 hash only, and the store file is written via a 0600 temp file.",
+   "places": [
+    {
+     "file": "src/auth/team/provider.ts",
+     "line": 312,
+     "quote": "tokenHash: sha256Hex(accessToken),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/team/callback.ts",
+       "line": 170,
+       "quote": "codeHash: sha256Hex(authorizationCode),",
+       "shows": "Codes are hashed too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/auth/team/fileStore.ts",
+     "line": 211,
+     "quote": "await fs.writeFile(tmp, JSON.stringify(this.serialize(), null, 2), { mode: 0o600 });",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "the issuer must be https (enforced at startup, localhost excepted for development)",
+   "file": "docs/deployment.md",
+   "line": 184,
+   "checked_as": "Issuer URL validation in team config.",
+   "verdict": "KEPT",
+   "why": "A non-https issuer on a non-loopback host throws at startup.",
+   "places": [
+    {
+     "file": "src/auth/team/config.ts",
+     "line": 108,
+     "quote": "if (issuerUrl.protocol !== 'https:' && !isLoopbackHost(issuerUrl.hostname)) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**Every authorization shows a Google consent screen** (`prompt=consent`).",
+   "file": "docs/deployment.md",
+   "line": 185,
+   "checked_as": "The prompt parameter of the team-mode Google consent URL.",
+   "verdict": "KEPT",
+   "why": "The only consent URL builder for team mode always sets prompt to consent select_account.",
+   "places": [
+    {
+     "file": "src/auth/team/googleIdp.ts",
+     "line": 50,
+     "quote": "prompt: 'consent select_account',",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "the server detects the dead grant, drops that user's tokens, and forces a fresh sign-in",
+   "file": "docs/deployment.md",
+   "line": 187,
+   "checked_as": "Team client refresh on invalid_grant.",
+   "verdict": "KEPT",
+   "why": "An invalid_grant on refresh flags the user needsReauth, revokes their MCP tokens and evicts clients; verifyAccessToken then 401s.",
+   "places": [
+    {
+     "file": "src/auth/team/clientFactory.ts",
+     "line": 150,
+     "quote": "await this.handleRevokedGrant(sub, user);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/auth/team/clientFactory.ts",
+       "line": 194,
+       "quote": "await this.store.revokeTokensForSub(sub);",
+       "shows": "The user's MCP tokens are dropped.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The replacement is one atomic batchUpdate, so a failure leaves the document unchanged rather than wiped.",
+   "file": "docs/tools.md",
+   "line": 187,
+   "checked_as": "updateGoogleDoc's write calls on both the tab and whole-document paths.",
+   "verdict": "KEPT",
+   "why": "Delete, insert and style requests go in one batchUpdate on both paths, with no separate delete call.",
+   "places": [
+    {
+     "file": "src/tools/docs.ts",
+     "line": 3261,
+     "quote": "requestBody: { requests, ...writeControlFor(a.ifRevisionId) }",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 3239,
+       "quote": "const requests: any[] = [];",
+       "shows": "One request list holds the delete and the insert.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Accepts [`ifRevisionId`](#ifrevisionid) on Google Docs; it is refused on text files rather than ignored",
+   "file": "docs/tools.md",
+   "line": 276,
+   "checked_as": "insertText and deleteRange on a text file with ifRevisionId.",
+   "verdict": "KEPT",
+   "why": "Both text-file branches return an error when ifRevisionId is present.",
+   "places": [
+    {
+     "file": "src/tools/docs.ts",
+     "line": 3543,
+     "quote": "return errorResponse('ifRevisionId is only supported for Google Docs, not text files');",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 3669,
+       "quote": "return errorResponse('ifRevisionId is only supported for Google Docs, not text files');",
+       "shows": "Same refusal in deleteRange.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`dryRun`: Only count matches (exact — body, tables, headers, footers, footnotes), don’t modify the document (optional, default: false)",
+   "file": "docs/tools.md",
+   "line": 329,
+   "checked_as": "findAndReplaceInDoc's dryRun branch.",
+   "verdict": "KEPT",
+   "why": "dryRun reads the document, counts and returns before any write path.",
+   "places": [
+    {
+     "file": "src/tools/docs.ts",
+     "line": 4188,
+     "quote": "if (a.dryRun) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Counted before writing; a mismatch aborts without modifying the document (optional)",
+   "file": "docs/tools.md",
+   "line": 330,
+   "checked_as": "findAndReplaceInDoc expectedCount on the single-line and multi-line paths.",
+   "verdict": "KEPT",
+   "why": "Both paths count first and return without writing on a mismatch.",
+   "places": [
+    {
+     "file": "src/tools/docs.ts",
+     "line": 4305,
+     "quote": "if (preCount !== a.expectedCount) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/docs.ts",
+       "line": 4239,
+       "quote": "if (a.expectedCount !== undefined && ranges.length !== a.expectedCount) {",
+       "shows": "Same guard on the multi-line path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`valueInputOption`: `RAW` (default, safe) or `USER_ENTERED` (evaluates formulas) (optional)",
+   "file": "docs/tools.md",
+   "line": 412,
+   "checked_as": "The default valueInputOption in createGoogleSheet, updateGoogleSheet and batchUpdateGoogleSheetValues (the tools documented with this default).",
+   "verdict": "KEPT",
+   "why": "All three fall back to RAW when the caller omits it; the tools documented with a USER_ENTERED default are separate.",
+   "places": [
+    {
+     "file": "src/tools/sheets.ts",
+     "line": 1083,
+     "quote": "valueInputOption: a.valueInputOption || 'RAW',",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/sheets.ts",
+       "line": 1109,
+       "quote": "valueInputOption: a.valueInputOption || 'RAW',",
+       "shows": "updateGoogleSheet.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/sheets.ts",
+       "line": 1135,
+       "quote": "valueInputOption: a.valueInputOption || 'RAW',",
+       "shows": "batchUpdateGoogleSheetValues.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**updateGoogleSheetIfUnchanged** - Write cell values only if the guarded area is unchanged, returning the overwritten contents so the write can be undone",
+   "file": "docs/tools.md",
+   "line": 425,
+   "checked_as": "The fingerprint comparison and dryRun return before the guarded batchUpdate.",
+   "verdict": "KEPT",
+   "why": "A fingerprint mismatch returns a refusal before the write, and a dryRun returns before it; the remaining read-to-write race is disclosed on the same page.",
+   "places": [
+    {
+     "file": "src/tools/sheets.ts",
+     "line": 1278,
+     "quote": "if (fingerprint !== a.expectedFingerprint) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/sheets.ts",
+       "line": 1267,
+       "quote": "if (a.dryRun) {",
+       "shows": "dryRun never writes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**deleteDimensionGroup** - Remove a row or column group (the rows/columns are kept)",
+   "file": "docs/tools.md",
+   "line": 540,
+   "checked_as": "The Sheets request deleteDimensionGroup sends.",
+   "verdict": "KEPT",
+   "why": "It sends a deleteDimensionGroup request, not deleteDimension, so no rows or columns are removed.",
+   "places": [
+    {
+     "file": "src/tools/sheets.ts",
+     "line": 2268,
+     "quote": "deleteDimensionGroup: {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "a mismatch aborts without modifying the presentation, and a match locks the write to the counted revision",
+   "file": "docs/tools.md",
+   "line": 693,
+   "checked_as": "replaceAllTextInSlides with expectedCount: pre-count refusal and writeControl.",
+   "verdict": "KEPT",
+   "why": "A mismatch returns before the batchUpdate; on a match the counted revisionId is sent as requiredRevisionId.",
+   "places": [
+    {
+     "file": "src/tools/slides.ts",
+     "line": 1862,
+     "quote": "if (counted !== a.expectedCount) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/slides.ts",
+       "line": 1890,
+       "quote": "...(lock !== undefined ? { writeControl: { requiredRevisionId: lock } } : {}),",
+       "shows": "The write carries the lock.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**setElementText** - Replace the entire text of one shape/text box by objectId (element-scoped; cannot hit other slides, masters, or layouts)",
+   "file": "docs/tools.md",
+   "line": 721,
+   "checked_as": "The requests setElementText sends.",
+   "verdict": "KEPT",
+   "why": "It sends deleteText/insertText addressed to the single objectId, never a presentation-wide replaceAllText.",
+   "places": [
+    {
+     "file": "src/tools/slides.ts",
+     "line": 2322,
+     "quote": "requests.push({ deleteText: { objectId: a.objectId, textRange: { type: 'ALL' } } });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/slides.ts",
+       "line": 2325,
+       "quote": "requests.push({ insertText: { objectId: a.objectId, insertionIndex: 0, text: a.text } });",
+       "shows": "Insert is element-scoped too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`sendUpdates`: `all`, `externalOnly`, or `none` (optional, default: none)",
+   "file": "docs/tools.md",
+   "line": 767,
+   "checked_as": "Default sendUpdates for create, update and delete calendar events.",
+   "verdict": "KEPT",
+   "why": "All three schemas default sendUpdates to none, and that value is passed to the Calendar call, so attendees are not emailed unless asked.",
+   "places": [
+    {
+     "file": "src/tools/calendar.ts",
+     "line": 195,
+     "quote": "sendUpdates: z.enum([\"all\", \"externalOnly\", \"none\"]).optional().default(\"none\").describe(\"Send notifications to attendees (default: none)\"),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/tools/calendar.ts",
+       "line": 220,
+       "quote": "sendUpdates: z.enum([\"all\", \"externalOnly\", \"none\"]).optional().default(\"none\").describe(\"Send notifications about the update (default: none)\")",
+       "shows": "Update.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/calendar.ts",
+       "line": 226,
+       "quote": "sendUpdates: z.enum([\"all\", \"externalOnly\", \"none\"]).optional().default(\"none\").describe(\"Send cancellation notifications to attendees (default: none)\")",
+       "shows": "Delete.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "omit to keep current attachments, or pass `[]` to remove all",
+   "file": "docs/tools.md",
+   "line": 779,
+   "checked_as": "How updateCalendarEvent builds attachments when the argument is omitted.",
+   "verdict": "KEPT",
+   "why": "The update body copies the existing attachments when none are passed.",
+   "places": [
+    {
+     "file": "src/utils.ts",
+     "line": 97,
+     "quote": "attachments: overrides.attachments !== undefined",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/utils.ts",
+       "line": 99,
+       "quote": ": existing.attachments,",
+       "shows": "Existing attachments are kept.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`allowFileDiscovery`: For `domain`/`anyone` only — `false` (default) = accessible with the link, `true` = discoverable in search (optional)",
+   "file": "docs/tools.md",
+   "line": 78,
+   "checked_as": "What addPermission sends for allowFileDiscovery when the caller omits it.",
+   "verdict": "KEPT",
+   "why": "The field is sent only when the caller sets it; otherwise Drive's own default (link-only) applies, and nothing in the project turns discovery on by itself.",
+   "places": [
+    {
+     "file": "src/tools/drive.ts",
+     "line": 1796,
+     "quote": "...((data.type === \"anyone\" || data.type === \"domain\") && data.allowFileDiscovery !== undefined && { allowFileDiscovery: data.allowFileDiscovery }),",
+     "in_the_way": "platform",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Connect an MCP client to Google Drive, Docs, Sheets, Slides, and Calendar through one self-hosted server.",
+   "file": "README.md",
+   "line": 5,
+   "why": "Product positioning; the data-location claim is checked through line 13."
+  },
+  {
+   "quote": "Keep the default HTTP bind address on `127.0.0.1` unless the server is protected by TLS and access control.",
+   "file": "README.md",
+   "line": 152,
+   "why": "Advice to the operator, not something the program promises to do."
+  },
+  {
+   "quote": "Treat `team-store.json` as a secret because it contains members' Google refresh tokens.",
+   "file": "README.md",
+   "line": 154,
+   "why": "Advice to the operator."
+  },
+  {
+   "quote": "Use the narrowest OAuth scopes that support the tools you need.",
+   "file": "README.md",
+   "line": 151,
+   "why": "Advice to the operator."
+  },
+  {
+   "quote": "The token is **not** revoked server-side",
+   "file": "docs/authentication.md",
+   "line": 188,
+   "why": "A disclosure of what remove does not do, not an assurance."
+  },
+  {
+   "quote": "A `set_default` in one session is visible to the others — treat the default HTTP transport as single-user.",
+   "file": "docs/authentication.md",
+   "line": 243,
+   "why": "Disclosure of shared state in single-user HTTP mode."
+  },
+  {
+   "quote": "token is present the server ignores any supplied access token",
+   "file": "docs/authentication.md",
+   "line": 169,
+   "why": "Describes token selection behaviour; protects nothing of the user's."
+  },
+  {
+   "quote": "Each refresh request is bounded (15 seconds per attempt, one retry, tunable with `--token-refresh-timeout`)",
+   "file": "docs/authentication.md",
+   "line": 70,
+   "why": "Timeout/performance behaviour."
+  },
+  {
+   "quote": "**Without authentication and TLS, anyone who can reach the port gets full access to the configured Google Drive account.**",
+   "file": "docs/deployment.md",
+   "line": 131,
+   "why": "A warning to the operator, not a promise."
+  },
+  {
+   "quote": "Applied after Host validation and bearer auth, so an unauthenticated caller is still held to body-parser's default",
+   "file": "docs/configuration.md",
+   "line": 28,
+   "why": "Request-size hardening of the server, not a promise about the user's data."
+  },
+  {
+   "quote": "Optimistic, not atomic: the Sheets API has no compare-and-swap, so a write landing between the read and the write is not caught",
+   "file": "docs/tools.md",
+   "line": 433,
+   "why": "Disclosed limitation of updateGoogleSheetIfUnchanged."
+  },
+  {
+   "quote": "Each member completes Google consent and every call runs as that member.",
+   "file": "docs/clients.md",
+   "line": 95,
+   "why": "Same team-isolation assurance as docs/authentication.md line 245, checked there."
+  },
+  {
+   "quote": "**Single process assumption.**",
+   "file": "docs/deployment.md",
+   "line": 186,
+   "why": "Deployment advice."
+  }
+ ],
+ "checked": {
+  "citations": 149,
+  "citations_ok": 149,
+  "verdicts": {
+   "BROKEN": 5,
+   "LEFT TO THE MODEL": 1,
+   "KEPT": 32
+  }
+ }
+}

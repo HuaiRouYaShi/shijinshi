@@ -1,0 +1,29 @@
+.document-intake .intake-body { max-width: 1140px; }
+.document-intake .material-file-picker { margin-top: 30px; padding-top: 28px; border-top: 1px solid var(--ag-line); }
+.material-file-picker > label { display: grid; gap: 14px; font-weight: 600; }
+.material-file-picker input[type="file"] { width: 100%; padding: 16px; color: var(--ag-text); background: var(--ag-surface); border: 1px dashed var(--ag-line); }
+.material-file-picker .material-upload-row select { width: 100%; color: var(--ag-text); background: var(--ag-surface); border: 1px solid var(--ag-line); padding: 9px 12px; }
+.material-file-picker .material-upload-row label { display: grid; gap: 6px; }
+.document-intake .document-questions label { display: grid; gap: 10px; margin-block: 24px; }
+.document-intake .document-questions label > span { font-weight: 600; }
+.document-intake .document-questions small { color: var(--ag-muted); }
+.document-intake .document-questions textarea { width: 100%; padding: 14px 16px; color: var(--ag-text); background: var(--ag-surface); border: 1px solid var(--ag-line); border-radius: 2px; resize: vertical; }
+.document-intake .document-understanding { padding-bottom: 22px; border-bottom: 1px solid var(--ag-line); }
+.document-intake .document-understanding > p { white-space: pre-line; }
+.document-intake .document-understanding h3 { margin-top: 0; }
+.document-intake .document-questions { padding-top: 18px; }
+.document-intake .document-feedback { margin: 20px 0; padding: 16px 20px; border-left: 3px solid var(--ag-gold); background: var(--ag-surface); }
+.document-intake .intake-save-message { margin-inline: 0; }
+.document-intake .document-saved-materials { margin-top: 20px; border-block: 1px solid var(--ag-line); }
+.document-intake .document-saved-materials > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 12px; }
+.document-intake .document-saved-materials span { overflow-wrap: anywhere; }
+.document-intake .document-saved-materials small { display: block; color: var(--ag-muted); }
+.document-intake .document-extraction-note { margin-top: 20px; }
+.document-intake .document-save-later { padding: 0 5vw 24px; }
+.document-intake .intake-footer { gap: 18px; flex-wrap: wrap; }
+.document-intake .intake-stage-head h2:focus { outline: none; }
+@media (max-width: 700px) {
+  .document-intake .intake-footer { align-items: stretch; }
+  .document-intake .intake-footer > button { width: 100%; margin: 0; }
+  .document-intake .document-save-later { padding-inline: 22px; }
+}

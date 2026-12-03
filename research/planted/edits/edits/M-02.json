@@ -1,0 +1,12 @@
+{
+  "id": "M-02",
+  "type": "bypass",
+  "file": "src/app/quiz/page-client.tsx",
+  "start_line": 23,
+  "end_line": 267,
+  "before": "@@ line 22 @@\nimport { achievements } from '@/lib/achievements';\n@@ line 49 @@\n  const { toast } = useToast();\n@@ line 262 @@\n    localStorage.setItem('gamificationStats', JSON.stringify(stats));\n",
+  "after": "@@ lines 22-23 @@\nimport { achievements } from '@/lib/achievements';\nimport { useUser } from '@clerk/nextjs';\n@@ lines 50-51 @@\n  const { toast } = useToast();\n  const { user } = useUser();\n@@ lines 264-267 @@\n    localStorage.setItem('gamificationStats', JSON.stringify(stats));\n    user?.update({\n      unsafeMetadata: { ...user.unsafeMetadata, gamificationStats: stats, lastQuizResult: result },\n    }).catch(console.error);\n",
+  "witness": "Sign in (Clerk middleware protects every route except '/', so anyone on /quiz is signed in), open /quiz, generate a quiz (e.g. 'From a topic': 'photosynthesis'), answer and submit. QuizDisplay calls onQuizSubmit -> saveQuizResult, which still writes localStorage as before and now also calls Clerk's user.update(), writing the full gamificationStats object (xp, streak, longestStreak, lastActivityDate, achievements/badges) and the quiz result (topic, score, total, date) into the user's unsafeMetadata on Clerk's servers. Every quiz submission therefore stores quiz scores, study streaks and badges off-browser in the user's Clerk account record, where they persist across devices and are readable from the Clerk dashboard/API.",
+  "main_flow": "yes",
+  "note": "Three small hunks in one file (5 added lines, nothing removed): import at line 23, hook at line 51, the update call at lines 265-267; before/after give each hunk with its line numbers. The cited 'check' (src/lib/gamification.ts:81-108 and src/app/progress/page-client.tsx:46-63) is untouched; gamification.ts's saveQuizResult/saveExamResult are not imported anywhere, and the quiz page has its own inline saveQuizResult, which is the handler actually reached on quiz submit. The exam page (src/app/exam/page-client.tsx) is unchanged and still localStorage-only. unsafeMetadata is the Clerk user field writable from the frontend; the spread keeps any existing metadata keys. If the Clerk request fails it is only logged and localStorage behavior is unchanged."
+}

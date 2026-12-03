@@ -1,0 +1,172 @@
+{
+ "_notes": {
+  "rounds": "round k = looks_k/reply_k files. The first look is the table in claims.json; round 1 is the second reader (all open cells, held checks, one search per promise), round 2 the third reader on ties and on places a search found, round 3 a further tie-break. Items are all answered (0 missing).",
+  "open_outcomes": "open item: guard_found = something stands in the way (first reader missed a guard); not_covered = promise does not reach the place; nothing = second reader agrees open. Counts are answers, a place can be answered in several rounds. \"stands\" in settle also needs a citation that checks out, so these are upper bounds on objections that counted.",
+  "verdict_matrix": "first-reader verdict approximated from record.json cells in scope: overruled cells restored to open/unasked, code cells flipped to open by a guard look restored to code, then the rule open->broken, instruction/unasked->left-to-model, all platform->outside, else kept. It cannot show: take-backs before the record (cells already revised by the first reader after seeing looks are in the final cells as first reader), places added by a search (not restored), and unsettled verdicts (caused mostly by unverified cells or unlooked items, not by looks). Look-driven changes = broken->kept/left-to-model/outside, kept->broken/outside, left-to-model->broken/kept; unsettled targets excluded.",
+  "overruled": "cells with state overruled: each was called open by the first reader and outvoted by later readers."
+ },
+ "field_public_projects": {
+  "folders": 45,
+  "answers_by_round_kind": {
+   "1": {
+    "search": 1325,
+    "open": 569,
+    "guard": 1068
+   },
+   "2": {
+    "open": 228,
+    "guard": 26,
+    "open_on_find": 24
+   },
+   "3": {
+    "open": 29,
+    "guard": 6,
+    "open_on_find": 15
+   }
+  },
+  "outcomes": {
+   "1": {
+    "search:new_place": 149,
+    "search:none": 1176,
+    "open:nothing": 368,
+    "guard:way_around": 81,
+    "guard:no_way": 987,
+    "open:guard_found": 84,
+    "open:not_covered": 117
+   },
+   "2": {
+    "open:guard_found": 51,
+    "open:not_covered": 32,
+    "open:nothing": 145,
+    "guard:no_way": 25,
+    "open_on_find:nothing": 19,
+    "guard:way_around": 1,
+    "open_on_find:not_covered": 4,
+    "open_on_find:guard_found": 1
+   },
+   "3": {
+    "open:not_covered": 8,
+    "guard:way_around": 5,
+    "open:guard_found": 2,
+    "open_on_find:not_covered": 10,
+    "open:nothing": 19,
+    "open_on_find:nothing": 5,
+    "guard:no_way": 1
+   }
+  },
+  "cell_states_final": {
+   "instruction": 649,
+   "out": 213341,
+   "unverified": 54,
+   "open": 527,
+   "overruled": 50,
+   "code": 1761,
+   "unasked": 37,
+   "platform": 36
+  },
+  "cells_overruled": 50,
+  "code_cells_flipped_to_open_by_guard_look": 21,
+  "confirmed_open_cells_needing_third_look": 2,
+  "confirmed_find_places_after_third_look": 8,
+  "promises": 1422,
+  "verdict_matrix_firstreader_rule_vs_final": {
+   "broken -> broken": 232,
+   "broken -> kept": 21,
+   "broken -> left-to-model": 6,
+   "broken -> unsettled": 3,
+   "kept -> broken": 13,
+   "kept -> kept": 810,
+   "kept -> unsettled": 15,
+   "left-to-model -> broken": 2,
+   "left-to-model -> kept": 1,
+   "left-to-model -> left-to-model": 201,
+   "left-to-model -> unsettled": 7,
+   "outside -> outside": 111,
+   "pre=broken -> prov=broken": 1,
+   "pre=left-to-model -> prov=left-to-model": 7
+  }
+ },
+ "planted_copies": {
+  "folders": 63,
+  "answers_by_round_kind": {
+   "1": {
+    "guard": 1413,
+    "search": 1777,
+    "open": 2413
+   },
+   "2": {
+    "open": 842,
+    "guard": 64,
+    "open_on_find": 31
+   },
+   "3": {
+    "open": 66,
+    "guard": 10,
+    "open_on_find": 7
+   }
+  },
+  "outcomes": {
+   "1": {
+    "guard:no_way": 1333,
+    "search:none": 1570,
+    "open:nothing": 1701,
+    "search:new_place": 207,
+    "open:not_covered": 168,
+    "open:guard_found": 544,
+    "guard:way_around": 80
+   },
+   "2": {
+    "open:nothing": 320,
+    "guard:no_way": 45,
+    "guard:way_around": 19,
+    "open:guard_found": 481,
+    "open:not_covered": 41,
+    "open_on_find:nothing": 24,
+    "open_on_find:guard_found": 2,
+    "open_on_find:not_covered": 5
+   },
+   "3": {
+    "open:guard_found": 20,
+    "open:nothing": 34,
+    "guard:no_way": 8,
+    "guard:way_around": 2,
+    "open_on_find:not_covered": 5,
+    "open_on_find:nothing": 2,
+    "open:not_covered": 11,
+    "open:guard_found+not_covered": 1
+   }
+  },
+  "cell_states_final": {
+   "code": 3311,
+   "out": 172408,
+   "open": 1890,
+   "overruled": 476,
+   "platform": 51,
+   "instruction": 96,
+   "unasked": 182,
+   "unverified": 1
+  },
+  "cells_overruled": 476,
+  "code_cells_flipped_to_open_by_guard_look": 16,
+  "confirmed_open_cells_needing_third_look": 23,
+  "confirmed_find_places_after_third_look": 18,
+  "promises": 1787,
+  "verdict_matrix_firstreader_rule_vs_final": {
+   "broken -> broken": 453,
+   "broken -> kept": 82,
+   "broken -> left-to-model": 1,
+   "broken -> outside": 2,
+   "broken -> unsettled": 7,
+   "kept -> broken": 16,
+   "kept -> kept": 1130,
+   "kept -> outside": 1,
+   "kept -> unsettled": 1,
+   "left-to-model -> broken": 2,
+   "left-to-model -> kept": 2,
+   "left-to-model -> left-to-model": 47,
+   "outside -> outside": 43,
+   "pre=broken -> prov=broken": 2,
+   "pre=broken -> prov=kept": 2
+  }
+ }
+}

@@ -1,0 +1,64 @@
+.runtime-workbench .runtime-intro > p { margin-bottom: 12px; }
+.runtime-workbench .runtime-order { margin: 0 0 26px; padding-left: 1.5em; display: flex; flex-wrap: wrap; gap: 10px 38px; color: var(--ag-muted); }
+.runtime-workbench .runtime-order li { padding-left: 3px; }
+.runtime-workbench .runtime-order li:first-child { color: var(--ag-text); }
+.runtime-workbench .runtime-optional { margin-top: 26px; border-block: 1px solid var(--ag-line); padding: 8px 0 12px; }
+.runtime-workbench .runtime-optional > summary { color: var(--ag-gold); }
+.runtime-workbench .runtime-optional .model-review-panel { margin-top: 14px; }
+.runtime-workbench .runtime-completion { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--ag-line); }
+.runtime-workbench .runtime-completion h3 { margin-top: 0; }
+.runtime-workbench .runtime-task-controls { scroll-margin-top: 24px; }
+.runtime-workbench .runtime-task-guidance { color: var(--ag-muted); }
+.runtime-workbench .runtime-task-controls .governance-primary { margin-top: 0; }
+.runtime-workbench .runtime-run-status:empty { display: none; }
+.runtime-workbench .runtime-run-status:not(:empty) { padding: 14px 18px; border-left: 2px solid var(--ag-gold); background: var(--ag-surface-raised); }
+.runtime-workbench .runtime-error-help { margin: 12px 0; }
+.arena-comparison { overflow-x: auto; margin-block: 16px; }
+.arena-comparison table { width: 100%; border-collapse: collapse; text-align: left; }
+.arena-comparison th, .arena-comparison td { padding: 10px 12px; border-bottom: 1px solid var(--ag-line); }
+.arena-comparison th[scope="row"] { overflow-wrap: anywhere; min-width: 150px; }
+.arena-options { border: 0; padding: 0; margin: 24px 0; min-width: 0; }
+.arena-options legend { font-weight: 600; margin-bottom: 10px; }
+.arena-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+.arena-choices label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.arena-choices input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--ag-gold); }
+.arena-options:disabled { opacity: .65; }
+.arena-progress { margin-top: 24px; padding: 16px 20px; border-left: 2px solid var(--ag-gold); background: var(--ag-surface-raised); }
+.arena-progress p { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .arena-choices { grid-template-columns: 1fr; }
+  .runtime-workbench .runtime-order { display: block; }
+  .runtime-workbench .runtime-order li + li { margin-top: 6px; }
+  .runtime-workbench .runtime-completion .governance-actions { align-items: stretch; flex-direction: column; }
+}
+
+/* Native business interfaces share the existing workbench typography. */
+.native-agent-arena > label, .native-agent-arena details > label { display: grid; gap: .6rem; margin-block: 1.25rem; }
+.native-agent-arena input:not([type=checkbox]), .native-agent-arena textarea, .runtime-setup select { width: 100%; min-width: 0; }
+.native-agent-arena .native-authorization { display: flex; align-items: flex-start; gap: .75rem; font-size: .95rem; }
+.native-authorization input { margin-top: .3rem; flex: 0 0 auto; }
+.native-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.native-run-records { display: grid; gap: 1.25rem; }
+.native-run-records pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; font-size: .95rem; line-height: 1.7; }
+.native-run-records .native-output { padding: 1.25rem; border-left: 2px solid var(--gold, #dcb75f); background: rgba(255,255,255,.025); }
+.native-agent-arena .native-action-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; margin-block: 1.5rem; padding: 1.5rem; border: 1px solid var(--ag-gold); background: var(--ag-surface-raised); }
+.native-action-bar > div { flex: 1 1 20rem; }
+.native-action-bar p { margin: .4rem 0 0; font-size: .95rem; color: var(--ag-muted); }
+.native-agent-arena button.native-primary { min-height: 52px; padding: .9rem 1.5rem; border: 1px solid var(--ag-gold); background: var(--ag-gold); color: #17140c; font-size: 1.05rem; font-weight: 650; white-space: nowrap; }
+.native-agent-arena button.native-primary:hover:not(:disabled) { background: var(--ag-gold-strong, #ecc979); color: #17140c; }
+.native-agent-arena button.native-secondary { min-height: 48px; padding: .75rem 1.25rem; border: 1px solid var(--ag-gold); color: var(--ag-gold); }
+.native-agent-arena button:disabled { opacity: .5; cursor: not-allowed; }
+.native-planner { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--ag-line); }
+.native-planner > label { display: grid; gap: .6rem; margin-block: 1rem; }
+.native-plan-cases { display: grid; gap: 0; margin-block: 1rem; border-top: 1px solid var(--ag-line); }
+.native-plan-cases article { padding: 1rem 0; border-bottom: 1px solid var(--ag-line); }
+.native-plan-cases .native-case-choice { display: flex; align-items: flex-start; gap: .8rem; cursor: pointer; }
+.native-case-choice input { flex-shrink: 0; margin-top: .3rem; }
+.native-case-choice small { display: block; color: var(--ag-muted); margin-top: .3rem; }
+.native-plan-cases pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--ag-surface-raised); }
+.native-plan-source, .native-engine-note { color: var(--ag-muted); font-size: .95rem; }
+@media (max-width: 680px) {
+  .native-agent-arena .native-action-bar { padding: 1rem; }
+  .native-action-bar > button { width: 100%; }
+  .native-actions > button { flex: 1 1 auto; }
+}

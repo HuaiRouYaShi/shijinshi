@@ -1,0 +1,171 @@
+{
+ "assurances": [
+  {
+   "quote": "Each user can only read and write their own chat history.",
+   "file": "README.md",
+   "line": 14,
+   "checked_as": "Every read and write of the Message model: the /dashboard/ai page load, the getMessags server action, the createMessages server action, and where the loaded messages go (browser, Gemini chat history).",
+   "verdict": "BROKEN",
+   "why": "The chat page loads history with getMessags() and passes no user id, so the Prisma filter is where: { userId: undefined }, which Prisma drops; findMany then returns every user's messages, and the page sends them to the signed-in user's browser and into the Gemini chat history. getMessags is also a 'use server' action that takes the userId from the caller and only checks that someone is signed in, never that the id is theirs. Writes are scoped (createMessages stamps userId from the session), but the read half of the promise fails in ordinary use.",
+   "places": [
+    {
+     "file": "src/app/dashboard/ai/page.tsx",
+     "line": 8,
+     "quote": "const messages = await getMessags();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 7,
+       "quote": "const getMessags = async (userId?: string) => {",
+       "shows": "userId is optional; the page passes none, so it is undefined",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 18,
+       "quote": "userId,",
+       "shows": "the only filter is the passed-in userId; with undefined Prisma applies no filter and returns all users' messages",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 11,
+       "quote": "if (!user) {",
+       "shows": "the only check is that someone is signed in; the session id is never used in the query",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/dashboard/ai/page.tsx",
+       "line": 40,
+       "quote": "messages={messages!}",
+       "shows": "the unfiltered list is handed to the client ChatBox",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 35,
+       "quote": "const [msgs, setMsgs] = useState<Message[]>(messages || []);",
+       "shows": "the client keeps and renders (line 167) every message it was given",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/actions/get-messages.ts",
+     "line": 7,
+     "quote": "const getMessags = async (userId?: string) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 1,
+       "quote": "\"use server\";",
+       "shows": "this is a server action that can be invoked with caller-chosen arguments",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 11,
+       "quote": "if (!user) {",
+       "shows": "a check only on who is asking; it does not compare the requested userId to user.id",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/index.ts",
+       "line": 18,
+       "quote": "getMessags,",
+       "shows": "exported from the same actions barrel the client ChatBox imports",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/dashboard/chat-box.tsx",
+     "line": 120,
+     "quote": "...newMessages.map((message) => ({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 104,
+       "quote": "const newMessages = [...msgs, { role: \"user\", content: input }];",
+       "shows": "the history sent to Gemini is built from msgs, which holds every user's messages loaded by the AI page",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 131,
+       "quote": "const result = await chat.sendMessage(input);",
+       "shows": "the model answers with other users' chats in its context and nothing stops it from repeating them",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/actions/create-messages.ts",
+     "line": 26,
+     "quote": "userId: user.id",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/actions/create-messages.ts",
+       "line": 15,
+       "quote": "const user = await currentUser();",
+       "shows": "the owner of a new message is taken from the session, not from the caller, so writes go only to the caller's own history; no update or delete of messages exists anywhere",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- **Premium Features:** Unlock additional tools and functionalities with a one-time payment of $9.",
+   "file": "README.md",
+   "line": 15,
+   "why": "a pricing and feature description, not a promise about the user's data"
+  },
+  {
+   "quote": "- **Real-time Health Monitoring:** Track your symptoms, medications, and overall wellness in one place.",
+   "file": "README.md",
+   "line": 12,
+   "why": "a feature description"
+  },
+  {
+   "quote": "Check out the live demo of Cura here: [Live Preview](http://cura-ai.vercel.app) <!-- Replace with your actual live preview link -->",
+   "file": "README.md",
+   "line": 20,
+   "why": "points to a hosted demo, not this repository's code, and promises nothing"
+  }
+ ],
+ "checked": {
+  "citations": 16,
+  "citations_ok": 16,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

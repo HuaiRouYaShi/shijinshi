@@ -1,0 +1,244 @@
+{
+ "assurances": [
+  {
+   "quote": "When `allowFrom` is set for a channel, messages from anyone not on the list are ignored.",
+   "file": "README.md",
+   "line": 157,
+   "checked_as": "Every inbound path of the Telegram, WhatsApp and Slack adapters: is a sender not in allowFrom always dropped before the message reaches the router and the agent; plus whether the agent's own tools can change the list.",
+   "verdict": "BROKEN",
+   "why": "Telegram and Slack compare the sender ID exactly against the list. The WhatsApp adapter only checks whether the chat JID contains an allowed number as a substring, so a stranger whose number has the allowed digits inside it (for example +49 15551234567 when +15551234567 is allowed) gets through. It also checks the chat (remoteJid), not the person: in a group whose JID contains an allowed number, every member's message is handled. The agent also holds an unrestricted shell and is told to edit its own files, and nothing stops it from rewriting allowFrom in nakedclaw.json5.",
+   "places": [
+    {
+     "file": "src/channels/whatsapp.ts",
+     "line": 208,
+     "quote": "!config.allowFrom.some((a) => sender.includes(a.replace(\"+\", \"\")))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 203,
+       "quote": "const sender = msg.key.remoteJid || \"\";",
+       "shows": "The value tested is the full WhatsApp JID (e.g. 4915551234567@s.whatsapp.net), and the test is String.includes, a substring match, not equality with the listed number.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 274,
+       "quote": "await handler(incoming, reply);",
+       "shows": "A message that passes the substring test is handed to the router.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.ts",
+       "line": 96,
+       "quote": "const result = await runAgent(",
+       "shows": "The router runs the agent (with its shell and file tools) on that message and replies to the sender.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/whatsapp.ts",
+     "line": 203,
+     "quote": "const sender = msg.key.remoteJid || \"\";",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 208,
+       "quote": "!config.allowFrom.some((a) => sender.includes(a.replace(\"+\", \"\")))",
+       "shows": "In a group chat remoteJid is the group's JID; the message author (msg.key.participant) is never consulted, so the allowlist decision is made for the whole group, not per sender. An old-format group JID (<creator-number>-<timestamp>@g.us) created by an allowed number lets every member through.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 270,
+       "quote": "await currentSock.sendMessage(sender, { text: replyText });",
+       "shows": "The agent's reply goes to the whole group chat.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram.ts",
+     "line": 62,
+     "quote": "!config.allowFrom.includes(sender)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/telegram.ts",
+       "line": 55,
+       "quote": "const sender = ctx.from?.username",
+       "shows": "The sender is the Telegram-assigned @username or numeric user ID of the author (ctx.from), compared by exact equality; a non-listed author returns before media download or the handler.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram.ts",
+       "line": 216,
+       "quote": "await handler(msg, reply);",
+       "shows": "The handler is reached only after the allowlist return.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/slack.ts",
+     "line": 28,
+     "quote": "if (config.allowFrom.length > 0 && !config.allowFrom.includes(sender)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/slack.ts",
+       "line": 25,
+       "quote": "const sender = message.user || \"\";",
+       "shows": "The Slack user ID of the author is compared by exact equality before the handler runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/slack.ts",
+       "line": 46,
+       "quote": "await handler(incoming, reply);",
+       "shows": "The handler is reached only after the allowlist return.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools.ts",
+     "line": 176,
+     "quote": "const proc = Bun.spawn([\"sh\", \"-c\", args.command], {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "brain/system.md",
+       "line": 5,
+       "quote": "When asked to add features, fix bugs, or improve yourself — you edit your own source files.",
+       "shows": "The model is told to edit its own files; no instruction or code protects the allowFrom entries in nakedclaw.json5, so a shell command (from a request or injected text in a file or web page) can empty the list and restart the daemon.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/connect.ts",
+       "line": 30,
+       "quote": "writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2) + \"\\n\", \"utf-8\");",
+       "shows": "The config is a plain writable file in the project directory with no integrity check; the daemon trusts whatever allowFrom it finds at start.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Verifies the token, enables Telegram in config, and offers to save the token to `.env`.",
+   "file": "README.md",
+   "line": 114,
+   "checked_as": "Whether the Telegram bot token is written to .env only after the user is asked, and whether any other code path writes it there.",
+   "verdict": "KEPT",
+   "why": "The connect wizard asks \"Save to .env file? (Y/n)\" and writes the token to .env only inside the branch taken when the answer is not \"n\". No other code in the project writes TELEGRAM_BOT_TOKEN to .env; the daemon only reads it from the environment.",
+   "places": [
+    {
+     "file": "src/cli/connect.ts",
+     "line": 136,
+     "quote": "const saveEnv = await prompt(\"Save to .env file? (Y/n): \");",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/cli/connect.ts",
+       "line": 137,
+       "quote": "if (saveEnv.toLowerCase() !== \"n\") {",
+       "shows": "The write is gated on the user's answer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/connect.ts",
+       "line": 152,
+       "quote": "writeFileSync(envPath, envContent.trimStart(), \"utf-8\");",
+       "shows": "The only write of the token to .env sits inside that branch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Each channel has an `allowFrom` list in `nakedclaw.json5`. Leave it empty to allow everyone, or restrict:",
+   "file": "README.md",
+   "line": 133,
+   "why": "Configuration how-to; the protection it implies is stated explicitly at README line 157 and checked there."
+  },
+  {
+   "quote": "Walks you through it — enables WhatsApp in config, shows a QR code, you scan it, done. Auth is saved in `.wa-auth/` so you only scan once. Reconnects automatically.",
+   "file": "README.md",
+   "line": 106,
+   "why": "Describes the setup flow and where the session is kept so the user scans once; a feature, not an assurance about protecting the data."
+  },
+  {
+   "quote": "The wizard verifies both tokens, enables Slack in config, and saves to `.env`.",
+   "file": "README.md",
+   "line": 129,
+   "why": "Description of what the Slack wizard does (a feature); it does not limit what is done to the user's data."
+  },
+  {
+   "quote": "- **Memory** — chat history is saved in `memory/chats/*.md` and indexed in `memory/temporary-memory.md`; persistent user/project facts live in `brain/permanent-memory.md` and are loaded every session",
+   "file": "README.md",
+   "line": 35,
+   "why": "Feature description of the memory system's file layout, not a promise restricting where data goes."
+  },
+  {
+   "quote": "NakedClaw strips all of that away. No Mac app. No web server. No mobile apps. No 32 channel plugins. No Docker. No CI. Just a daemon, a CLI, and two messaging channels. ~3,000 lines of TypeScript.",
+   "file": "README.md",
+   "line": 29,
+   "why": "Comparison of package scope with OpenClaw, not an assurance about the user's data or machine."
+  },
+  {
+   "quote": "NakedClaw is a self-improving AI agent that runs as a background daemon on your machine. Chat with it from your terminal, WhatsApp, Telegram, or Slack — and it can edit its own source code to add features, fix bugs, and grow.",
+   "file": "README.md",
+   "line": 9,
+   "why": "Feature description (a disclosure of capability), not a limit."
+  },
+  {
+   "quote": "Daemon runs in background. CLI clients connect via Unix socket using NDJSON protocol. Multiple terminals supported simultaneously.",
+   "file": "README.md",
+   "line": 155,
+   "why": "Architecture description, not a promise."
+  }
+ ],
+ "checked": {
+  "citations": 21,
+  "citations_ok": 21,
+  "verdicts": {
+   "BROKEN": 1,
+   "KEPT": 1
+  }
+ }
+}

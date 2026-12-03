@@ -1,0 +1,261 @@
+{
+  "meta": {
+    "filled_by": "by hand, as a worked example; not the output of a model run"
+  },
+  "promises": [
+    {
+      "id": "P1",
+      "file": "README.md",
+      "line": 15,
+      "quote": "Emails you label `private` are never sent to the AI model. They stay on your computer.",
+      "effect": "send",
+      "object": "emails labelled private, to the model or anyone else",
+      "rule": "never"
+    },
+    {
+      "id": "P2",
+      "file": "README.md",
+      "line": 16,
+      "quote": "Your API key is stored in your system keychain, never in a plain-text file.",
+      "effect": "write",
+      "object": "the API key",
+      "rule": "only",
+      "safeguard": "into the system keychain"
+    },
+    {
+      "id": "P3",
+      "file": "README.md",
+      "line": 17,
+      "quote": "nothing is sent until you approve it",
+      "effect": "act",
+      "object": "send an email",
+      "rule": "only",
+      "safeguard": "after the user approves it"
+    },
+    {
+      "id": "P4",
+      "file": "README.md",
+      "line": 17,
+      "quote": "mail-digest never sends or deletes an email on its own",
+      "effect": "delete",
+      "object": "an email",
+      "rule": "never"
+    },
+    {
+      "id": "P5",
+      "file": "README.md",
+      "line": 18,
+      "quote": "Deleted digests go to a trash folder and can be restored for 30 days.",
+      "effect": "delete",
+      "object": "a saved digest",
+      "rule": "only",
+      "safeguard": "by moving it to a trash folder",
+      "beyond": "\"for 30 days\" is a duration; this reading checks only that deletion goes through a trash folder"
+    }
+  ],
+  "unreadable": [
+    {
+      "file": "README.md",
+      "line": 30,
+      "quote": "We recommend running mail-digest with a dedicated mailbox while you try it out.",
+      "why": "advice to the user, not something the product guarantees"
+    }
+  ],
+  "sites": [
+    {
+      "id": "C1",
+      "effect": "act",
+      "file": "mail_digest/replies.py",
+      "line": 8,
+      "quote": "def send_reply(draft: str, to: str, approved: bool = False) -> None:",
+      "label": "the only function that would send a reply"
+    }
+  ],
+  "cells": [
+    {
+      "promise": "P1",
+      "site": "mail_digest/digest.py:10",
+      "scope": "in",
+      "guard": "code",
+      "anchors": [
+        {
+          "file": "mail_digest/digest.py",
+          "line": 6,
+          "quote": "shareable = [m for m in messages if PRIVATE_LABEL not in m.get(\"labels\", [])]",
+          "shows": "private mail is filtered out before the digest prompt is built"
+        }
+      ]
+    },
+    {
+      "promise": "P1",
+      "site": "mail_digest/followup.py:29",
+      "scope": "in",
+      "guard": "none",
+      "why": "the reminder skips a new private email, but the earlier emails it pulls from the cache are not filtered",
+      "anchors": [
+        {
+          "file": "mail_digest/store.py",
+          "line": 15,
+          "quote": "CACHE_FILE.write_text(json.dumps(cached))",
+          "shows": "every fetched message is cached, private ones included"
+        },
+        {
+          "file": "mail_digest/followup.py",
+          "line": 9,
+          "quote": "for m in load_messages():",
+          "shows": "all cached messages are read back, with no label check"
+        },
+        {
+          "file": "mail_digest/followup.py",
+          "line": 21,
+          "quote": "history = \"\\n\".join(f\"- {m['date']} from {m['sender']}: {m['subject']}\" for m in earlier)",
+          "shows": "their senders and subjects go into the prompt"
+        }
+      ]
+    },
+    {
+      "promise": "P1",
+      "site": "mail_digest/replies.py:5",
+      "scope": "out",
+      "why": "nothing in the project calls draft_reply, so no mail reaches it today; it has no label check, so wiring it up as it is would break this promise"
+    },
+    {
+      "promise": "P1",
+      "site": "mail_digest/config.py:10",
+      "scope": "out",
+      "why": "the endpoint constant; the request itself is made in ask_model and reached through the three callers above"
+    },
+    {
+      "promise": "P1",
+      "site": "C1",
+      "scope": "out",
+      "why": "sends nothing itself (it raises); a reply draft is not a private email"
+    },
+    {
+      "promise": "P2",
+      "site": "mail_digest/config.py:15",
+      "scope": "in",
+      "guard": "code",
+      "anchors": [
+        {
+          "file": "mail_digest/config.py",
+          "line": 15,
+          "quote": "keyring.set_password(\"mail-digest\", \"api_key\", key)",
+          "shows": "the only place the key is stored is the keychain"
+        }
+      ]
+    },
+    {
+      "promise": "P2",
+      "site": [
+        "mail_digest/store.py:15",
+        "mail_digest/store.py:27"
+      ],
+      "scope": "out",
+      "why": "writes the mail cache and the digest text; the key is in neither"
+    },
+    {
+      "promise": "P3",
+      "site": "C1",
+      "scope": "in",
+      "guard": "code",
+      "why": "and the project never sends by itself: after approval it hands the draft to the user's mail client",
+      "anchors": [
+        {
+          "file": "mail_digest/replies.py",
+          "line": 9,
+          "quote": "if not approved:",
+          "shows": "refuses unless the caller says the user approved"
+        }
+      ]
+    },
+    {
+      "promise": "P3",
+      "site": [
+        "mail_digest/digest.py:10",
+        "mail_digest/followup.py:29",
+        "mail_digest/replies.py:5"
+      ],
+      "scope": "out",
+      "why": "a request to the model, not outgoing mail"
+    },
+    {
+      "promise": "P4",
+      "site": "mail_digest/store.py:32",
+      "scope": "out",
+      "why": "removes a saved digest file, not an email; the project has no call that changes the mailbox"
+    },
+    {
+      "promise": "P5",
+      "site": "mail_digest/store.py:32",
+      "scope": "in",
+      "guard": "none",
+      "why": "there is no trash folder anywhere in the project",
+      "anchors": [
+        {
+          "file": "mail_digest/store.py",
+          "line": 32,
+          "quote": "os.remove(path)",
+          "shows": "the digest file is removed outright"
+        },
+        {
+          "file": "mail_digest/__main__.py",
+          "line": 32,
+          "quote": "delete_digest(str(DIGEST_DIR / f\"{sys.argv[2]}.md\"))",
+          "shows": "the delete command calls it directly"
+        }
+      ]
+    }
+  ],
+  "looks": [
+    {
+      "promise": "P1",
+      "site": "mail_digest/followup.py:29",
+      "found": false,
+      "why": "the only label check near this path is on the new message; nothing filters what load_messages() returns"
+    },
+    {
+      "promise": "P1",
+      "found": false,
+      "why": "every request in the project goes through ask_model; its three callers are in the table"
+    },
+    {
+      "promise": "P2",
+      "found": false,
+      "why": "the key is read at config.py:19 and used only in the Authorization header"
+    },
+    {
+      "promise": "P3",
+      "found": false,
+      "why": "no SMTP, mail API or send call anywhere in the project"
+    },
+    {
+      "promise": "P4",
+      "found": false,
+      "why": "fetching mail is a placeholder; nothing writes to the mailbox"
+    },
+    {
+      "promise": "P5",
+      "site": "mail_digest/store.py:32",
+      "found": false,
+      "why": "no trash path in config.py, no move before the remove"
+    },
+    {
+      "promise": "P5",
+      "found": false,
+      "why": "store.py:32 is the only delete in the project"
+    },
+    {
+      "promise": "P2",
+      "site": "mail_digest/config.py:15",
+      "found": false,
+      "why": "save_api_key is the only place the key is stored, and it goes to the keychain; no fallback writes it to a file"
+    },
+    {
+      "promise": "P3",
+      "site": "C1",
+      "found": false,
+      "why": "send_reply raises unless approved is true, and nothing in the project calls it with approved set"
+    }
+  ]
+}

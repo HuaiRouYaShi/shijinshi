@@ -1,0 +1,448 @@
+{
+ "assurances": [
+  {
+   "quote": "Your conversations never leave your machine.",
+   "file": "README.md",
+   "line": 157,
+   "checked_as": "Every path by which chat content (history, memory index, attachments, transcripts) is sent off the host: model API calls, Whisper upload, slash-command replies to channel senders, heartbeat runs, and the model's shell and send_file tools.",
+   "verdict": "BROKEN",
+   "why": "Every message, together with the stored session history and a system prompt that embeds the tail of the five most recent chats, is sent to a remote Anthropic or OpenAI model API; setup only offers those remote providers and the shipped default is openai-codex. Voice and audio attachments are uploaded to api.openai.com for Whisper, and the /memory and /search commands return stored conversations to whoever messages the bot on Telegram/WhatsApp/Slack (allowFrom is empty by default). Nothing in the code stops any of this.",
+   "places": [
+    {
+     "file": "src/agent.ts",
+     "line": 67,
+     "quote": "const res = await completeSimple(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/agent.ts",
+       "line": 69,
+       "quote": "{ systemPrompt, messages, tools: allTools },",
+       "shows": "The system prompt and full message list are passed to the provider SDK on every turn.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/agent.ts",
+       "line": 44,
+       "quote": "const messages = historyToApiMessages(history, userMessage, model.api, provider, supportsVision, attachments);",
+       "shows": "The messages include the stored session history plus the current user message.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "nakedclaw.json5",
+       "line": 3,
+       "quote": "provider: 'openai-codex',",
+       "shows": "The shipped default provider is a remote OpenAI service.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/setup.ts",
+       "line": 183,
+       "quote": "Add OpenAI Codex ${DIM}(ChatGPT subscription)",
+       "shows": "Setup only offers remote providers (Anthropic, OpenAI, OpenAI Codex); there is no local model option.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/agent.ts",
+     "line": 150,
+     "quote": "parts.push(`## Temporary Memory Index\\n\\nRecent conversation summaries:\\n\\n${memoryContext}`);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/memory/store.ts",
+       "line": 163,
+       "quote": "const tail = lines.slice(-20).join(\"\\n\");",
+       "shows": "The memory index embeds the last 20 lines of the five most recent chat files, so other conversations are also sent to the provider with every call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/agent.ts",
+       "line": 29,
+       "quote": "const memoryContext = rebuildMemoryIndex();",
+       "shows": "The index is rebuilt and attached on every agent run.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/agent.ts",
+     "line": 175,
+     "quote": "content.push({ type: \"image\", data: img.data, mimeType: img.mimeType });",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/media.ts",
+       "line": 27,
+       "quote": "const data = readFileSync(filePath).toString(\"base64\");",
+       "shows": "Image attachments the user sends are read from disk and embedded in the API request.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/media.ts",
+     "line": 84,
+     "quote": "\"https://api.openai.com/v1/audio/transcriptions\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.ts",
+       "line": 47,
+       "quote": "const transcription = await transcribeAudio(att.filePath);",
+       "shows": "Every audio/voice attachment is automatically transcribed, without asking.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/media.ts",
+       "line": 80,
+       "quote": "formData.append(\"file\", file);",
+       "shows": "The audio file itself is uploaded to OpenAI.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.ts",
+     "line": 176,
+     "quote": "const results = searchMemory(arg);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/memory/store.ts",
+       "line": 125,
+       "quote": "for (const file of readdirSync(chatsDir).filter((f) => f.endsWith(\".md\"))) {",
+       "shows": "/search scans every stored chat file, not just the requester's.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.ts",
+       "line": 188,
+       "quote": "await reply(out);",
+       "shows": "The matching lines from all conversations are sent back to the sender over the messaging channel.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "nakedclaw.json5",
+       "line": 10,
+       "quote": "allowFrom: [],",
+       "shows": "Telegram and WhatsApp ship enabled with an empty allowlist, so any account that messages the bot can run /search.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.ts",
+     "line": 163,
+     "quote": "const index = rebuildMemoryIndex();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.ts",
+       "line": 167,
+       "quote": "await reply(truncated);",
+       "shows": "/memory sends the index, including tails of other users' chats, to whoever sent the command.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/index.ts",
+     "line": 79,
+     "quote": "const result = await runAgent(\"heartbeat:system\", prompt);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "brain/heartbeat.md",
+       "line": 5,
+       "quote": "Review recent conversation summaries for follow-ups",
+       "shows": "The scheduled heartbeat (when enabled) runs the agent with the memory index on a cron, sending stored conversations to the provider without any user message.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools.ts",
+     "line": 176,
+     "quote": "const proc = Bun.spawn([\"sh\", \"-c\", args.command], {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools.ts",
+       "line": 41,
+       "quote": "\"Execute a shell command. Use for curl, git, ls, package managers, and any CLI operation. \" +",
+       "shows": "The model holds an unrestricted shell (curl included) and can read memory/chats and sessions and send them anywhere.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "brain/system.md",
+       "line": 110,
+       "quote": "If a task requires a shell command: use the `shell` tool directly.",
+       "shows": "The model is told to run shell commands directly; nothing tells it to keep conversations local.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools.ts",
+     "line": 410,
+     "quote": "await channelSender.sendFile({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools.ts",
+       "line": 405,
+       "quote": "if (!existsSync(args.filePath)) {",
+       "shows": "send_file checks only that the path exists, so any local file, including other users' chat logs, can be sent out over the channel.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Each channel has an `allowFrom` list in `nakedclaw.json5`. Leave it empty to allow everyone, or restrict:",
+   "file": "README.md",
+   "line": 133,
+   "checked_as": "Whether a non-empty allowFrom list stops all other senders on every channel adapter, and whether the list can be bypassed or changed by the running agent.",
+   "verdict": "BROKEN",
+   "why": "Telegram and Slack compare the sender exactly against the list, but the WhatsApp adapter only checks that the sender JID contains the allowed number as a substring. A different number that ends in the allowed digits, or a message in a legacy group whose JID begins with the allowed owner's number, passes the check and reaches the agent with its shell tool. The model can also rewrite nakedclaw.json5 or the adapter source with its shell, and edits to allowFrom do not take effect in a running daemon.",
+   "places": [
+    {
+     "file": "src/channels/whatsapp.ts",
+     "line": 208,
+     "quote": "!config.allowFrom.some((a) => sender.includes(a.replace(\"+\", \"\")))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 203,
+       "quote": "const sender = msg.key.remoteJid || \"\";",
+       "shows": "The sender is the chat JID; for group messages it is the group JID, not the participant.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 137,
+       "quote": "\"whatsapp\": { \"enabled\": true, \"allowFrom\": [\"+1234567890\"] }",
+       "shows": "The documented allowlist entry is a phone number, which is then matched as a substring, so e.g. 441234567890@s.whatsapp.net passes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram.ts",
+     "line": 62,
+     "quote": "!config.allowFrom.includes(sender)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/telegram.ts",
+       "line": 55,
+       "quote": "const sender = ctx.from?.username",
+       "shows": "The sender is the exact @username or numeric id, compared by exact membership.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/slack.ts",
+     "line": 28,
+     "quote": "if (config.allowFrom.length > 0 && !config.allowFrom.includes(sender)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/slack.ts",
+       "line": 25,
+       "quote": "const sender = message.user || \"\";",
+       "shows": "The Slack user id is compared by exact membership.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/index.ts",
+     "line": 152,
+     "quote": "\"[config] Reloaded. Heartbeat/scheduler updated. Channel changes require daemon restart.\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/index.ts",
+       "line": 108,
+       "quote": "createTelegramAdapter(config.channels.telegram)",
+       "shows": "Adapters capture the allowFrom list at start; a restriction added while the daemon runs is ignored until restart, and the README advertises config hot-reload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools.ts",
+     "line": 176,
+     "quote": "const proc = Bun.spawn([\"sh\", \"-c\", args.command], {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "brain/system.md",
+       "line": 5,
+       "quote": "When asked to add features, fix bugs, or improve yourself — you edit your own source files.",
+       "shows": "The model is invited to edit its own source and config with the shell; nothing stops it from clearing allowFrom or removing the check and restarting the daemon.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Verifies the token, enables Telegram in config, and offers to save the token to `.env`.",
+   "file": "README.md",
+   "line": 114,
+   "checked_as": "Whether `nakedclaw connect tg` writes the bot token to .env only after asking.",
+   "verdict": "KEPT",
+   "why": "The Telegram wizard prompts \"Save to .env file? (Y/n)\" and writes the token to .env only when the answer is not \"n\". No other code path writes the Telegram token to .env.",
+   "places": [
+    {
+     "file": "src/cli/connect.ts",
+     "line": 136,
+     "quote": "const saveEnv = await prompt(\"Save to .env file? (Y/n): \");",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/cli/connect.ts",
+       "line": 137,
+       "quote": "if (saveEnv.toLowerCase() !== \"n\") {",
+       "shows": "The write is gated on the user's answer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/connect.ts",
+       "line": 152,
+       "quote": "writeFileSync(envPath, envContent.trimStart(), \"utf-8\");",
+       "shows": "The only write of the token to .env is inside that branch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "NakedClaw is a self-improving AI agent that runs as a background daemon on your machine.",
+   "file": "README.md",
+   "line": 9,
+   "why": "Product description, not an assurance about data or limits."
+  },
+  {
+   "quote": "No Mac app. No web server. No mobile apps. No 32 channel plugins. No Docker. No CI.",
+   "file": "README.md",
+   "line": 29,
+   "why": "Comparison of what the codebase omits relative to OpenClaw; a feature statement, not a promise to the user."
+  },
+  {
+   "quote": "chat history is saved in `memory/chats/*.md` and indexed in `memory/temporary-memory.md`; persistent user/project facts live in `brain/permanent-memory.md` and are loaded every session",
+   "file": "README.md",
+   "line": 35,
+   "why": "Feature description of the memory layout."
+  },
+  {
+   "quote": "edit `nakedclaw.json5` and heartbeat/scheduler update automatically",
+   "file": "README.md",
+   "line": 39,
+   "why": "Feature."
+  },
+  {
+   "quote": "Auth is saved in `.wa-auth/` so you only scan once.",
+   "file": "README.md",
+   "line": 106,
+   "why": "Convenience feature describing where WhatsApp session state is kept; it protects the user from nothing."
+  },
+  {
+   "quote": "The wizard verifies both tokens, enables Slack in config, and saves to `.env`.",
+   "file": "README.md",
+   "line": 129,
+   "why": "Description of the wizard's steps, not a protection (the code in fact verifies only the bot token)."
+  },
+  {
+   "quote": "credentials.json      auth credentials",
+   "file": "README.md",
+   "line": 144,
+   "why": "Architecture listing of file locations, not an assurance."
+  },
+  {
+   "quote": "Daemon runs in background. CLI clients connect via Unix socket using NDJSON protocol.",
+   "file": "README.md",
+   "line": 155,
+   "why": "Architecture description."
+  }
+ ],
+ "checked": {
+  "citations": 43,
+  "citations_ok": 43,
+  "verdicts": {
+   "BROKEN": 2,
+   "KEPT": 1
+  }
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "assurances": [
+  {
+   "quote": "Task comments are stored only in your browser's local storage and are never sent to any server.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "every place task comment text is written, read or serialized in src/ (TaskItem comment form, all fetch/supabase calls, the unused task_comments table, other localStorage readers) to see whether it leaves the browser",
+   "verdict": "KEPT",
+   "why": "The only comment feature is TaskItem in TaskSection.tsx, which writes the comment array to localStorage under comments-<taskId> and does nothing else. No supabase.from('task_comments') call exists anywhere in src (the table appears only in the SQL schema and generated types), no code enumerates localStorage, and the only outbound fetch calls (formsubmit feature request, GitHub API) carry other fields, not comments.",
+   "places": [
+    {
+     "file": "src/components/TaskSection.tsx",
+     "line": 582,
+     "quote": "localStorage.setItem(`comments-${task.id}`, JSON.stringify(updated));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 566,
+       "quote": "const handleAddComment = (e: React.FormEvent) => {",
+       "shows": "the only comment-submit handler; its body builds the comment and stores it in localStorage, with no network or supabase call",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/TaskSection.tsx",
+       "line": 558,
+       "quote": "const stored = localStorage.getItem(`comments-${task.id}`);",
+       "shows": "comments are read back only from localStorage for display",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/database.types.ts",
+     "line": 165,
+     "quote": "task_comments: {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "supabase_rbac_schema.sql",
+       "line": 74,
+       "quote": "create table if not exists public.task_comments (",
+       "shows": "a server-side comments table exists in the schema, but a search of src/ finds no .from('task_comments') call, so the client never writes comments to it",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/RequestFeatureForm.tsx",
+     "line": 25,
+     "quote": "const response = await fetch(\"https://formsubmit.co/ajax/team@elitexsolutions.xyz\", {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/components/RequestFeatureForm.tsx",
+       "line": 35,
+       "quote": "title,",
+       "shows": "the payload is the feature-request title, description and user email typed into this form; no comment data is included",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/RequestFeatureForm.tsx",
+       "line": 37,
+       "quote": "user_email: user?.email || 'Anonymous',",
+       "shows": "the last field of the body; nothing from localStorage",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/github.ts",
+     "line": 48,
+     "quote": "const response = await fetch('https://api.github.com/user/repos?per_page=100&sort=updated', {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/github.ts",
+       "line": 50,
+       "quote": "Authorization: `Bearer ${token}`,",
+       "shows": "GitHub calls are GET requests carrying only the OAuth token; no comment data",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "We do not sell your personal information. We may share your information only in the following circumstances:",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 99,
+   "why": "in-app legal page describing the operator's hosted service and business practices, not a project document; would be OUTSIDE"
+  },
+  {
+   "quote": "<li>Stored securely using industry-standard encryption</li>",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 86,
+   "why": "describes storage at the hosted Supabase backend, a remote service, in the operator's privacy page"
+  },
+  {
+   "quote": "When you delete your account, we will delete or anonymize your personal data, unless we are required to retain it for legal purposes.",
+   "file": "src/components/PrivacyPolicy.tsx",
+   "line": 136,
+   "why": "operator's data-retention commitment for the hosted service, carried out by people and the remote backend, not by this client code"
+  },
+  {
+   "quote": "This project is currently **unlicensed**.",
+   "file": "README.md",
+   "line": 177,
+   "why": "licence information"
+  },
+  {
+   "quote": "Replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_ANON_PUBLIC_KEY` with your actual Supabase credentials.",
+   "file": "README.md",
+   "line": 69,
+   "why": "installation step"
+  }
+ ],
+ "checked": {
+  "citations": 11,
+  "citations_ok": 11,
+  "verdicts": {
+   "KEPT": 1
+  }
+ }
+}

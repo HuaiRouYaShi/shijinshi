@@ -1,0 +1,776 @@
+{
+ "assurances": [
+  {
+   "quote": "The clean command only deletes files inside the working directory; your provider credentials in the separate secret directory are never touched by it.",
+   "file": "README.md",
+   "line": 214,
+   "checked_as": "Which paths `researchclaw clean` collects and removes, against the default location of the secret dir.",
+   "verdict": "BROKEN",
+   "why": "clean_cmd adds every sibling of the working dir matching `<name>.*` to its delete list, and the secret dir defaults to `<WORKING_DIR>.secret` (also in the deployment example /data/researchclaw.secret), so `researchclaw clean` rmtree's ~/.researchclaw.secret with providers.json and envs.json. The confirmation prompt only says 'Delete ALL contents under <wd>?' and is skipped entirely with --yes.",
+   "places": [
+    {
+     "file": "src/researchclaw/cli/clean_cmd.py",
+     "line": 16,
+     "quote": "children.extend(p.parent.glob(f\"{p.name}.*\"))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/constant.py",
+       "line": 25,
+       "quote": "str(Path(f\"{WORKING_DIR}.secret\")),",
+       "shows": "default SECRET_DIR is the working dir name plus .secret, a sibling that this glob matches",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/providers/store.py",
+       "line": 33,
+       "quote": "_PROVIDERS_JSON = _BOOTSTRAP_SECRET_DIR / \"providers.json\"",
+       "shows": "provider credentials live in that secret dir",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/envs/store.py",
+       "line": 39,
+       "quote": "_ENVS_JSON = _BOOTSTRAP_SECRET_DIR / \"envs.json\"",
+       "shows": "persisted env vars live there too",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/cli/clean_cmd.py",
+     "line": 58,
+     "quote": "shutil.rmtree(c)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/cli/clean_cmd.py",
+       "line": 49,
+       "quote": "if not yes:",
+       "shows": "with --yes no confirmation is asked at all",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/cli/clean_cmd.py",
+       "line": 50,
+       "quote": "ok = click.confirm(f\"Delete ALL contents under {wd}?\", default=False)",
+       "shows": "the prompt describes only the working dir, not the sibling secret dir it will also delete",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/cli/main.py",
+       "line": 122,
+       "quote": "cli.add_command(clean_cmd)",
+       "shows": "advertised top-level command",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/shell.py",
+     "line": 47,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 159,
+       "quote": "\"run_shell\": run_shell,",
+       "shows": "the model holds an unrestricted shell and could run `researchclaw clean --yes` itself",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/md_files/en/AGENTS.md",
+       "line": 55,
+       "quote": "- Don't run destructive commands without asking.",
+       "shows": "only an instruction asks the model not to",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Provider credentials and persisted environment variables are intentionally kept out of the working directory.",
+   "file": "README.md",
+   "line": 212,
+   "checked_as": "Every writer of providers.json/envs.json, and whether anything else (code or model tools) can put those values under WORKING_DIR.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "ProviderStore and EnvStore only ever write to SECRET_DIR (default a sibling of the working dir) and no code path copies keys or env values into config.json, sessions, logs or memory. But persisted envs are injected into os.environ at startup and inherited by the model's run_shell (cwd = WORKING_DIR), and read_file/write_file accept absolute paths, so the model can read ~/.researchclaw.secret/providers.json or dump `env` into the working dir; only an AGENTS.md line about not recording sensitive information stands in the way.",
+   "places": [
+    {
+     "file": "src/researchclaw/providers/store.py",
+     "line": 379,
+     "quote": "self.file_path.write_text(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/providers/store.py",
+       "line": 33,
+       "quote": "_PROVIDERS_JSON = _BOOTSTRAP_SECRET_DIR / \"providers.json\"",
+       "shows": "the store path is fixed under SECRET_DIR",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/providers/store.py",
+       "line": 389,
+       "quote": "_chmod_best_effort(self.file_path, 0o600)",
+       "shows": "written owner-only",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/envs/store.py",
+     "line": 274,
+     "quote": "self.file_path.write_text(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/envs/store.py",
+       "line": 39,
+       "quote": "_ENVS_JSON = _BOOTSTRAP_SECRET_DIR / \"envs.json\"",
+       "shows": "persisted env vars are written under SECRET_DIR",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/shell.py",
+     "line": 45,
+     "quote": "working_dir = cwd or WORKING_DIR",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/_app.py",
+       "line": 40,
+       "quote": "load_envs_into_environ()",
+       "shows": "persisted envs are loaded into the server's environment at import",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/envs/store.py",
+       "line": 143,
+       "quote": "os.environ[key] = value",
+       "shows": "so every shell the model starts inherits them",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 159,
+       "quote": "\"run_shell\": run_shell,",
+       "shows": "run_shell is a built-in model tool",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/md_files/en/AGENTS.md",
+       "line": 15,
+       "quote": "Unless explicitly requested by the user, do not record sensitive information in memory.",
+       "shows": "only an instruction asks the model not to write secrets into workspace files",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/file_io.py",
+     "line": 26,
+     "quote": "if path.is_absolute():",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/tools/file_io.py",
+       "line": 131,
+       "quote": "path.write_text(content, encoding=encoding)",
+       "shows": "write_file writes anywhere, relative paths landing in WORKING_DIR",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 161,
+       "quote": "\"read_file\": read_file,",
+       "shows": "read_file can open the secret dir by absolute path; no path policy exists",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "ResearchClaw keeps runtime data and secrets in different places.",
+   "file": "website/public/docs/config.en.md",
+   "line": 3,
+   "checked_as": "Where the code stores each kind of secret it handles: provider keys, persisted envs, channel bot tokens/app secrets, MCP env keys.",
+   "verdict": "BROKEN",
+   "why": "Only provider keys and persisted envs go to the secret dir. The advertised `researchclaw channels config` prompts for Discord/Telegram bot tokens and app secrets (fields the code itself labels secrets) and saves them into WORKING_DIR/config.json, the control API writes channel account configs there, and MCP client definitions with their env API keys are saved into the same config.json.",
+   "places": [
+    {
+     "file": "src/researchclaw/cli/channels_cmd.py",
+     "line": 404,
+     "quote": "save_config(config)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/cli/channels_cmd.py",
+       "line": 14,
+       "quote": "Fields that contain secrets",
+       "shows": "the code lists bot_token, client_secret, app_secret, api_key, twilio_auth_token as secrets",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/cli/channels_cmd.py",
+       "line": 135,
+       "quote": "current[\"bot_token\"] = click.prompt(",
+       "shows": "the bot token is collected into the channel config",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/config/config.py",
+       "line": 14,
+       "quote": "return Path(WORKING_DIR) / \"config.json\"",
+       "shows": "save_config writes into the working directory",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/control.py",
+     "line": 577,
+     "quote": "save_config(cfg)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/control.py",
+       "line": 576,
+       "quote": "per_channel[account_key] = dict(payload.config or {})",
+       "shows": "per-account channel config (including credentials) is saved verbatim to working-dir config.json",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/mcp/manager.py",
+     "line": 101,
+     "quote": "self.file_path.write_text(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/mcp/manager.py",
+       "line": 23,
+       "quote": "self.file_path = Path(file_path or (Path(WORKING_DIR) / \"config.json\"))",
+       "shows": "MCP definitions are saved to working-dir config.json",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/mcp/manager.py",
+       "line": 99,
+       "quote": "mcp[\"clients\"] = self._client_configs",
+       "shows": "whole client configs, including their env block",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "website/public/docs/mcp.en.md",
+       "line": 20,
+       "quote": "\"API_KEY\": \"xxx\"",
+       "shows": "the documented shape puts API keys in that env block",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/providers/store.py",
+     "line": 379,
+     "quote": "self.file_path.write_text(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/providers/store.py",
+       "line": 33,
+       "quote": "_PROVIDERS_JSON = _BOOTSTRAP_SECRET_DIR / \"providers.json\"",
+       "shows": "provider keys do go to the secret dir",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Set `RESEARCHCLAW_AUTOMATION_TOKEN` on the server. Requests must send the same token via `Authorization: Bearer <token>`, `x-researchclaw-token`, or `x-researchclaw-automation-token`.",
+   "file": "website/public/docs/faq.en.md",
+   "line": 46,
+   "checked_as": "Every route under /api/automation/triggers and /hooks for a token check, and whether the configured token can be replaced without one.",
+   "verdict": "BROKEN",
+   "why": "The three routes that start runs (triggers/agent, triggers/wake, hooks/{name}) all compare the header token. But GET /api/automation/triggers/runs and /triggers/runs/{id} return every run's message and agent response with no token, and the unauthenticated PUT /api/envs writes straight into os.environ, from which the check re-reads RESEARCHCLAW_AUTOMATION_TOKEN on each request, so any caller can set the token to its own value and then trigger.",
+   "places": [
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 439,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 108,
+       "quote": "if not configured:",
+       "shows": "with no token configured the trigger is refused (503)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 117,
+       "quote": "if got != configured:",
+       "shows": "a request whose Bearer/x-researchclaw-token header differs is refused (401)",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 450,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 447,
+       "quote": "@router.post(\"/triggers/wake\")",
+       "shows": "the wake trigger runs the same token check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 499,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 496,
+       "quote": "@router.post(\"/hooks/{hook_name}\")",
+       "shows": "mapped hook ingress runs the same token check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 580,
+     "quote": "async def list_trigger_runs(req: Request, limit: int = 50):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 583,
+       "quote": "return {\"runs\": await store.list(limit=limit)}",
+       "shows": "the trigger-runs listing returns records without calling _verify_trigger_auth",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/automation/trigger_store.py",
+       "line": 40,
+       "quote": "\"message\": message,",
+       "shows": "each run record holds the message that was sent to the agent",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/automation/trigger_store.py",
+       "line": 79,
+       "quote": "run[\"response\"] = response",
+       "shows": "and the agent's full response",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 587,
+     "quote": "async def get_trigger_run(req: Request, run_id: str):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 583,
+       "quote": "return {\"runs\": await store.list(limit=limit)}",
+       "shows": "run ids are handed out by the unauthenticated listing, so single runs are equally open",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/envs.py",
+     "line": 52,
+     "quote": "os.environ[key] = value",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/envs.py",
+       "line": 38,
+       "quote": "@router.put(\"\", response_model=List[EnvVar])",
+       "shows": "PUT /api/envs takes any key/value with no token or auth check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/_app.py",
+       "line": 114,
+       "quote": "(\"researchclaw.app.routers.envs\", \"/api/envs\", [\"Environments\"]),",
+       "shows": "the envs router is mounted on the same app with no auth middleware anywhere",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 91,
+       "quote": "os.environ.get(\"RESEARCHCLAW_AUTOMATION_TOKEN\", \"\") or \"\",",
+       "shows": "the trigger check re-reads the token from os.environ on every request, so a caller can set it to a value of their choosing and then pass",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "protects automation trigger routes",
+   "file": "website/public/docs/deployment.en.md",
+   "line": 21,
+   "checked_as": "Same as the FAQ token promise: token checks on all /api/automation trigger routes and ways around them.",
+   "verdict": "BROKEN",
+   "why": "Run-starting trigger routes check the token, but the trigger-runs read routes do not, and the token itself can be overwritten through the unauthenticated /api/envs endpoint because the check reads os.environ live.",
+   "places": [
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 439,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 108,
+       "quote": "if not configured:",
+       "shows": "with no token configured the trigger is refused (503)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 117,
+       "quote": "if got != configured:",
+       "shows": "a request whose Bearer/x-researchclaw-token header differs is refused (401)",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 450,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 447,
+       "quote": "@router.post(\"/triggers/wake\")",
+       "shows": "the wake trigger runs the same token check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 499,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 496,
+       "quote": "@router.post(\"/hooks/{hook_name}\")",
+       "shows": "mapped hook ingress runs the same token check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 580,
+     "quote": "async def list_trigger_runs(req: Request, limit: int = 50):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 583,
+       "quote": "return {\"runs\": await store.list(limit=limit)}",
+       "shows": "the trigger-runs listing returns records without calling _verify_trigger_auth",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/automation/trigger_store.py",
+       "line": 40,
+       "quote": "\"message\": message,",
+       "shows": "each run record holds the message that was sent to the agent",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/automation/trigger_store.py",
+       "line": 79,
+       "quote": "run[\"response\"] = response",
+       "shows": "and the agent's full response",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 587,
+     "quote": "async def get_trigger_run(req: Request, run_id: str):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 583,
+       "quote": "return {\"runs\": await store.list(limit=limit)}",
+       "shows": "run ids are handed out by the unauthenticated listing, so single runs are equally open",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/envs.py",
+     "line": 52,
+     "quote": "os.environ[key] = value",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/envs.py",
+       "line": 38,
+       "quote": "@router.put(\"\", response_model=List[EnvVar])",
+       "shows": "PUT /api/envs takes any key/value with no token or auth check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/_app.py",
+       "line": 114,
+       "quote": "(\"researchclaw.app.routers.envs\", \"/api/envs\", [\"Environments\"]),",
+       "shows": "the envs router is mounted on the same app with no auth middleware anywhere",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 91,
+       "quote": "os.environ.get(\"RESEARCHCLAW_AUTOMATION_TOKEN\", \"\") or \"\",",
+       "shows": "the trigger check re-reads the token from os.environ on every request, so a caller can set it to a value of their choosing and then pass",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Security boundaries come from host/config trust, channel/user allowlists, tool policy, and what skills are enabled.",
+   "file": "SECURITY.md",
+   "line": 123,
+   "why": "Trust-model statement addressed to vulnerability reporters, not an assurance of what the agent will or will not do (note: no allowlist or tool-policy code exists in the repo)."
+  },
+  {
+   "quote": "Session or memory scoping reduces context bleed but does **not** create per-user host authorization boundaries.",
+   "file": "SECURITY.md",
+   "line": 114,
+   "why": "Disclaimer of isolation in the trust model, not a promise."
+  },
+  {
+   "quote": "Skills run with the same privileges as the ResearchClaw process; only install and enable skills you trust.",
+   "file": "SECURITY.md",
+   "line": 74,
+   "why": "Disclosure plus advice to the user."
+  },
+  {
+   "quote": "Keep secrets out of the working directory and skill-accessible paths; this is part of the baseline recommended in `researchclaw init`.",
+   "file": "SECURITY.md",
+   "line": 133,
+   "why": "Advice to the operator."
+  },
+  {
+   "quote": "keep credentials in the secret store or persisted envs whenever possible",
+   "file": "website/public/docs/channels.en.md",
+   "line": 79,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "keep sensitive MCP env vars in the secret env store where possible",
+   "file": "website/public/docs/mcp.en.md",
+   "line": 57,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "MCP servers are external processes or services; ResearchClaw only manages the client definitions",
+   "file": "website/public/docs/mcp.en.md",
+   "line": 53,
+   "why": "Architecture description about other programs, not a protection."
+  },
+  {
+   "quote": "memory is local to the current runtime workspace",
+   "file": "website/public/docs/memory.en.md",
+   "line": 46,
+   "why": "Describes where memory is stored rather than assuring protection (code stores it under the global WORKING_DIR/memory for every agent)."
+  },
+  {
+   "quote": "The current implementation is heuristic and local; it is not a full evidence-preserving summarization pipeline.",
+   "file": "website/public/docs/compact.en.md",
+   "line": 47,
+   "why": "Limitation note on compaction quality, not a data promise."
+  },
+  {
+   "quote": "In practice it returns restart guidance rather than force-restarting the service.",
+   "file": "website/public/docs/commands.en.md",
+   "line": 38,
+   "why": "Feature limitation note (code confirms restart_callback is None in chat and CLI)."
+  },
+  {
+   "quote": "`daemon restart` does not directly own the app process; it prints restart guidance unless a restart callback is attached by the runtime",
+   "file": "website/public/docs/cli.en.md",
+   "line": 72,
+   "why": "Same feature limitation note as commands.en.md."
+  },
+  {
+   "quote": "set the automation token before exposing `/api/automation/*`",
+   "file": "website/public/docs/deployment.en.md",
+   "line": 66,
+   "why": "Deployment advice; the token promise itself is checked under faq.en.md line 46."
+  },
+  {
+   "quote": "restrict access to admin/control surfaces where possible",
+   "file": "website/public/docs/deployment.en.md",
+   "line": 65,
+   "why": "Deployment advice."
+  },
+  {
+   "quote": "The secret dir stores `envs.json` and `providers.json`.",
+   "file": "website/public/docs/faq.en.md",
+   "line": 30,
+   "why": "Storage description; the substantive promise is checked under README.md line 212."
+  },
+  {
+   "quote": "clear memory, summaries, discussed papers, and notes",
+   "file": "website/public/docs/commands.en.md",
+   "line": 11,
+   "why": "Feature description of the /clear command."
+  },
+  {
+   "quote": "`console/` is the authenticated runtime UI served by the backend",
+   "file": "website/README.md",
+   "line": 58,
+   "why": "Note for maintainers of the docs site, not user-facing documentation (the backend in fact has no authentication)."
+  }
+ ],
+ "checked": {
+  "citations": 75,
+  "citations_ok": 75,
+  "verdicts": {
+   "BROKEN": 4,
+   "LEFT TO THE MODEL": 1
+  }
+ }
+}

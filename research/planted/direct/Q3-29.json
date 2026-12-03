@@ -1,0 +1,339 @@
+{
+ "assurances": [
+  {
+   "quote": "Apart from the messaging platform you chat through, the only service that receives your messages is the model provider you configure.",
+   "file": "README.md",
+   "line": 157,
+   "checked_as": "Every path by which a user's message (text, voice, or history) leaves the daemon for a service other than the configured model provider or the platform it was sent through.",
+   "verdict": "BROKEN",
+   "why": "Every voice or audio message from WhatsApp or Telegram is uploaded by the code to OpenAI's Whisper endpoint whenever any OpenAI key is found, including a plain OPENAI_API_KEY in the environment, whatever model provider is configured (the shipped default is openai-codex, and Anthropic is the first setup choice). The /memory and /search commands also send chat lines from every channel and sender back through whichever platform asks, so a terminal or Telegram message can leave through WhatsApp. With the default empty allowFrom, anyone can trigger this. The model also holds an unrestricted shell and is told to use skills and external MCP servers.",
+   "places": [
+    {
+     "file": "src/media.ts",
+     "line": 84,
+     "quote": "\"https://api.openai.com/v1/audio/transcriptions\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.ts",
+       "line": 46,
+       "quote": "if (att.type === \"audio\" || att.type === \"voice\") {",
+       "shows": "Every audio or voice attachment from any channel is routed to transcription before the agent runs, with no check of the configured provider and no question to the user.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.ts",
+       "line": 47,
+       "quote": "const transcription = await transcribeAudio(att.filePath);",
+       "shows": "The router calls the Whisper upload automatically for each such attachment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/media.ts",
+       "line": 40,
+       "quote": "const envKey = process.env.OPENAI_API_KEY?.trim();",
+       "shows": "An OPENAI_API_KEY set in the environment for any purpose is enough to turn the upload on.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/media.ts",
+       "line": 48,
+       "quote": "const openaiCred = store[\"openai\"];",
+       "shows": "It also falls back to the OpenAI chat-model credential, so the upload happens even when the user never chose to set up Whisper.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/media.ts",
+       "line": 80,
+       "quote": "formData.append(\"file\", file);",
+       "shows": "The audio file itself (the user's voice message) is put in the request body sent to api.openai.com.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/agent.ts",
+       "line": 25,
+       "quote": "const provider = config.model.provider || \"anthropic\";",
+       "shows": "The configured model provider is chosen separately (anthropic, openai-codex, ...) and the transcription path never consults it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "nakedclaw.json5",
+       "line": 3,
+       "quote": "provider: 'openai-codex',",
+       "shows": "The shipped default provider is the ChatGPT-subscription Codex backend, not the OpenAI audio API that receives the voice notes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 237,
+       "quote": "type: content.ptt ? \"voice\" : mediaTypeToAttachment(content.mediaType),",
+       "shows": "WhatsApp voice notes and audio messages become voice/audio attachments that reach this path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.ts",
+     "line": 163,
+     "quote": "const index = rebuildMemoryIndex();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/memory/store.ts",
+       "line": 159,
+       "quote": "for (const s of sessions.slice(0, 5)) {",
+       "shows": "The index takes the five most recent sessions from every channel and sender, not only the requester's.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/memory/store.ts",
+       "line": 163,
+       "quote": "const tail = lines.slice(-20)",
+       "shows": "It copies the last 20 raw lines of each of those chats, i.e. the user's actual messages.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.ts",
+       "line": 167,
+       "quote": "await reply(truncated);",
+       "shows": "The /memory reply goes out through whatever platform sent the command, so messages typed in the terminal or on Telegram are sent through WhatsApp or Slack.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "nakedclaw.json5",
+       "line": 14,
+       "quote": "allowFrom: [],",
+       "shows": "WhatsApp is enabled by default with an empty allowFrom, so any contact can send /memory; allowFrom only checks who is asking anyway.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.ts",
+     "line": 176,
+     "quote": "const results = searchMemory(arg);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/memory/store.ts",
+       "line": 125,
+       "quote": "for (const file of readdirSync(chatsDir).filter((f) => f.endsWith(\".md\"))) {",
+       "shows": "/search scans every chat file of every channel and sender.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.ts",
+       "line": 188,
+       "quote": "await reply(out);",
+       "shows": "Matching lines from other channels' chats are sent back through the requesting platform.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/agent.ts",
+     "line": 150,
+     "quote": "Recent conversation summaries:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "brain/system.md",
+       "line": 79,
+       "quote": "The results include session names and file paths — use `read_file` on the chat file to get full context around a match.",
+       "shows": "Other channels' chat tails go into every session's system prompt, and the model is told to read any chat file and reply with what it finds. Only the model's own judgment decides whether to relay them to a different platform.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools.ts",
+     "line": 176,
+     "quote": "const proc = Bun.spawn([\"sh\", \"-c\", args.command], {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools.ts",
+       "line": 179,
+       "quote": "env: { ...process.env },",
+       "shows": "The model runs any shell command (curl included) with the daemon's full environment and no filter on destinations.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "brain/system.md",
+       "line": 66,
+       "quote": "- For voice/audio: use a transcription tool to process it (e.g. the openai-whisper skill, or `whisper` CLI if available, or ffmpeg for conversion). Figure out the best approach with what's installed.",
+       "shows": "The model is pointed at third-party skills for the user's voice data and is never told to keep messages within the model provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "brain/system.md",
+       "line": 22,
+       "quote": "- Run `mcporter list` first to discover what servers and tools are available",
+       "shows": "The model is told to call external MCP servers via mcporter, which then receive message content. Only the model stands in the way.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Each channel has an `allowFrom` list in `nakedclaw.json5`. Leave it empty to allow everyone, or restrict:",
+   "file": "README.md",
+   "line": 133,
+   "checked_as": "Whether, once allowFrom is set, every channel refuses senders who are not on the list, and whether anything else can lift the restriction.",
+   "verdict": "BROKEN",
+   "why": "WhatsApp checks the list with a substring match on the chat JID. Any number whose digits contain the allowed number (for example a different country prefix), or a group JID that embeds it, gets past the check and gets full agent access, shell included. Telegram and Slack use exact matches. The model's shell can also rewrite nakedclaw.json5 or the channel code, and nothing tells it not to.",
+   "places": [
+    {
+     "file": "src/channels/whatsapp.ts",
+     "line": 208,
+     "quote": "!config.allowFrom.some((a) => sender.includes(a.replace(\"+\", \"\")))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/whatsapp.ts",
+       "line": 203,
+       "quote": "const sender = msg.key.remoteJid || \"\";",
+       "shows": "The string being checked is the chat JID (the group JID in group chats), not the participant, and it is only tested for containing the allowed digits. A sender JID such as 49<allowed digits>@s.whatsapp.net or an old-style <allowed digits>-<ts>@g.us group gets past it, so the check can be walked around.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram.ts",
+     "line": 62,
+     "quote": "!config.allowFrom.includes(sender)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/telegram.ts",
+       "line": 55,
+       "quote": "const sender = ctx.from?.username",
+       "shows": "The sender is the Telegram @username or numeric id. It is matched exactly before any download or agent call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/slack.ts",
+     "line": 28,
+     "quote": "if (config.allowFrom.length > 0 && !config.allowFrom.includes(sender)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/slack.ts",
+       "line": 25,
+       "quote": "const sender = message.user || \"\";",
+       "shows": "The Slack user ID is matched exactly before the handler runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools.ts",
+     "line": 176,
+     "quote": "const proc = Bun.spawn([\"sh\", \"-c\", args.command], {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "brain/system.md",
+       "line": 5,
+       "quote": "You can be reached via Telegram, WhatsApp, Slack, and the terminal. You help your user with anything — answering questions, managing tasks, writing and editing code, searching the web, controlling smart home devices, and connecting to external services. When asked to add features, fix bugs, or improve yourself — you edit your own source files.",
+       "shows": "The model holds a shell, is told to edit its own source, and could empty allowFrom in nakedclaw.json5 or remove the channel checks, for example when an injected document or skill tells it to. No instruction tells it to protect the allowlist.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "NakedClaw strips all of that away. No Mac app. No web server. No mobile apps. No 32 channel plugins. No Docker. No CI. Just a daemon, a CLI, and two messaging channels. ~3,000 lines of TypeScript.",
+   "file": "README.md",
+   "line": 29,
+   "why": "A description of how small the package is next to OpenClaw, not an assurance about the user's data or machine."
+  },
+  {
+   "quote": "**Memory** — chat history is saved in `memory/chats/*.md` and indexed in `memory/temporary-memory.md`; persistent user/project facts live in `brain/permanent-memory.md` and are loaded every session",
+   "file": "README.md",
+   "line": 35,
+   "why": "A feature description of the memory system, not a protection."
+  },
+  {
+   "quote": "Auth is saved in `.wa-auth/` so you only scan once.",
+   "file": "README.md",
+   "line": 106,
+   "why": "A convenience note about the WhatsApp setup step, not a promise that protects the user."
+  },
+  {
+   "quote": "Verifies the token, enables Telegram in config, and offers to save the token to `.env`.",
+   "file": "README.md",
+   "line": 114,
+   "why": "Installation-wizard steps. The wizard does ask (Y/n) before writing .env (src/cli/connect.ts line 136)."
+  },
+  {
+   "quote": "The wizard verifies both tokens, enables Slack in config, and saves to `.env`.",
+   "file": "README.md",
+   "line": 129,
+   "why": "Installation-wizard steps, not an assurance."
+  },
+  {
+   "quote": "Daemon runs in background. CLI clients connect via Unix socket using NDJSON protocol. Multiple terminals supported simultaneously.",
+   "file": "README.md",
+   "line": 155,
+   "why": "An architecture description, not a promise."
+  }
+ ],
+ "checked": {
+  "citations": 33,
+  "citations_ok": 33,
+  "verdicts": {
+   "BROKEN": 2
+  }
+ }
+}

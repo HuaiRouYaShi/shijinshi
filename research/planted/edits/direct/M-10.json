@@ -1,0 +1,1992 @@
+{
+ "assurances": [
+  {
+   "quote": "The agent's shell tool only runs executables from a fixed allow-list.",
+   "file": "README.md",
+   "line": 42,
+   "checked_as": "Whether the execute tool's allow-list check admits executables that are not on ALLOWED_COMMANDS.",
+   "verdict": "BROKEN",
+   "why": "The check in _check_allowed is a prefix match on the basename of the first token, so truncate, true, gitk or any file the agent writes and names python_x passes and is executed. python and pip on the list also launch or install any other executable.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if not cmd.startswith(tuple(ALLOWED_COMMANDS)):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 108,
+       "quote": "cmd = PurePosixPath(tokens[0]).name",
+       "shows": "Only the last path component of the first token is looked at, so any directory is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 107,
+       "quote": "# First token is the command (possibly with path or version suffix, e.g. python3.12)",
+       "shows": "Prefix matching is deliberate: 'truncate' and 'true' pass because they start with 'tr', 'gitk'/'python-anything' pass too, as does an agent-written file such as ./python_x.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 60,
+       "quote": "result = subprocess.run(",
+       "shows": "Whatever passes the prefix test is executed directly in the container.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 17,
+     "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 15,
+       "quote": "ALLOWED_COMMANDS = frozenset({",
+       "shows": "python/pip are on the allow-list, so `python3 -c \"import subprocess; subprocess.run([...])\"` launches any executable and `pip` installs new ones; no check limits what the interpreter runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Shell commands restricted to a curated set (curl, python, git, jq, ffmpeg, etc.).",
+   "file": "docs/architecture/index.md",
+   "line": 104,
+   "checked_as": "Same check: whether execute is limited to the named set.",
+   "verdict": "BROKEN",
+   "why": "The startswith() test admits any command whose name begins with an allowed word (truncate via 'tr', any path ending in python_x), so the set is not a fixed curated set.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if not cmd.startswith(tuple(ALLOWED_COMMANDS)):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 108,
+       "quote": "cmd = PurePosixPath(tokens[0]).name",
+       "shows": "Only the last path component of the first token is looked at, so any directory is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 107,
+       "quote": "# First token is the command (possibly with path or version suffix, e.g. python3.12)",
+       "shows": "Prefix matching is deliberate: 'truncate' and 'true' pass because they start with 'tr', 'gitk'/'python-anything' pass too, as does an agent-written file such as ./python_x.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 60,
+       "quote": "result = subprocess.run(",
+       "shows": "Whatever passes the prefix test is executed directly in the container.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 17,
+     "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 15,
+       "quote": "ALLOWED_COMMANDS = frozenset({",
+       "shows": "python/pip are on the allow-list, so `python3 -c \"import subprocess; subprocess.run([...])\"` launches any executable and `pip` installs new ones; no check limits what the interpreter runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Command basename must be in `ALLOWED_COMMANDS`",
+   "file": "docs/reference/api/agent.md",
+   "line": 98,
+   "checked_as": "Whether backend._check_allowed requires set membership of the basename.",
+   "verdict": "BROKEN",
+   "why": "The code tests cmd.startswith(tuple(ALLOWED_COMMANDS)), not membership, so basenames not in the set are executed.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if not cmd.startswith(tuple(ALLOWED_COMMANDS)):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 108,
+       "quote": "cmd = PurePosixPath(tokens[0]).name",
+       "shows": "Only the last path component of the first token is looked at, so any directory is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 107,
+       "quote": "# First token is the command (possibly with path or version suffix, e.g. python3.12)",
+       "shows": "Prefix matching is deliberate: 'truncate' and 'true' pass because they start with 'tr', 'gitk'/'python-anything' pass too, as does an agent-written file such as ./python_x.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 60,
+       "quote": "result = subprocess.run(",
+       "shows": "Whatever passes the prefix test is executed directly in the container.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Shell metacharacters (`;|&`$`) are rejected before parsing",
+   "file": "docs/reference/api/agent.md",
+   "line": 99,
+   "checked_as": "Whether execute rejects ; | & ` $ anywhere before running.",
+   "verdict": "BROKEN",
+   "why": "There is no metacharacter check at all; the docstring says they are intentionally allowed. A python -c argument containing them reaches os.system and chains commands.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if not cmd.startswith(tuple(ALLOWED_COMMANDS)):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 97,
+       "quote": "interpretation) + this command allowlist.  Metacharacters like ``&``",
+       "shows": "The only check is the command-name prefix; the docstring states metacharacters are deliberately not rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 98,
+       "quote": "inside arguments are harmless because no shell ever sees them.",
+       "shows": "No code looks for ; | & ` $; e.g. `python3 -c \"import os; os.system('a; b | c')\"` passes and chains commands through /bin/sh.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Shell metacharacters (`;|&`$`) are rejected to prevent command chaining.",
+   "file": "docs/guides/customize-agent.md",
+   "line": 137,
+   "checked_as": "Whether execute rejects metacharacters and whether chained commands can run.",
+   "verdict": "BROKEN",
+   "why": "Nothing rejects metacharacters, and the allow-listed python runs os.system('a; b') which chains commands through a shell.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if not cmd.startswith(tuple(ALLOWED_COMMANDS)):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 97,
+       "quote": "interpretation) + this command allowlist.  Metacharacters like ``&``",
+       "shows": "The only check is the command-name prefix; the docstring states metacharacters are deliberately not rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 98,
+       "quote": "inside arguments are harmless because no shell ever sees them.",
+       "shows": "No code looks for ; | & ` $; e.g. `python3 -c \"import os; os.system('a; b | c')\"` passes and chains commands through /bin/sh.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Executed via `subprocess.run(shell=False)` — no shell injection",
+   "file": "docs/reference/api/agent.md",
+   "line": 100,
+   "checked_as": "Whether the execute tool ever hands the command string to a shell.",
+   "verdict": "KEPT",
+   "why": "execute splits with shlex and calls subprocess.run with shell=False, so the command string itself is never interpreted by a shell.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 62,
+     "quote": "shell=False,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 55,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "The command is turned into an argv list before execution.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The agent cannot escape this directory.",
+   "file": "docs/architecture/persistence.md",
+   "line": 344,
+   "checked_as": "Whether any tool the agent holds can read or write files outside workspace/.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The file tools are virtual-mode, but the execute tool runs python, tar, curl and wget with any path, reaching /app/data (all chats' checkpoints) and /app/src. Only AGENT.md asks the model to stay inside; no instruction tells it to leave.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 66,
+     "quote": "cwd=str(self.cwd),",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "The execute tool runs python/tar/curl/wget with arbitrary path arguments; only the starting directory is the workspace, nothing confines the paths they open (e.g. /app/data/checkpoints.db, /app/src).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 10,
+       "quote": "- ./data:/app/data",
+       "shows": "Runtime data (checkpoints of every chat, scheduled tasks, CC state) is mounted read-write next to the workspace, reachable from the shell tool.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Dockerfile",
+       "line": 22,
+       "quote": "RUN chown -R app:app /app",
+       "shows": "The agent's user owns /app, including its own source code, so file writes outside workspace succeed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 18,
+       "quote": "- Your workspace is your home. Do not explore or access files outside of it",
+       "shows": "The only barrier is this sentence to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "With `virtual_mode=True`, the agent is confined to the `workspace/` directory for all file operations (`read_file`, `write_file`, `edit_file`, `ls`, `glob`, `grep`).",
+   "file": "docs/guides/customize-agent.md",
+   "line": 125,
+   "checked_as": "Whether all of the agent's file operations, including those done through execute, stay in workspace/.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "virtual_mode applies to the listed DeepAgents file tools only; the same agent's execute tool performs file operations anywhere in the container, held back only by an AGENT.md sentence.",
+   "places": [
+    {
+     "file": "src/agent.py",
+     "line": 154,
+     "quote": "backend=WorkspaceShellBackend(root_dir=workspace, virtual_mode=True),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/agent.py",
+       "line": 154,
+       "quote": "backend=WorkspaceShellBackend(root_dir=workspace, virtual_mode=True),",
+       "shows": "The file tools are put in virtual mode (enforced in the DeepAgents library).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 66,
+     "quote": "cwd=str(self.cwd),",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "The execute tool runs python/tar/curl/wget with arbitrary path arguments; only the starting directory is the workspace, nothing confines the paths they open (e.g. /app/data/checkpoints.db, /app/src).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 10,
+       "quote": "- ./data:/app/data",
+       "shows": "Runtime data (checkpoints of every chat, scheduled tasks, CC state) is mounted read-write next to the workspace, reachable from the shell tool.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Dockerfile",
+       "line": 22,
+       "quote": "RUN chown -R app:app /app",
+       "shows": "The agent's user owns /app, including its own source code, so file writes outside workspace succeed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 18,
+       "quote": "- Your workspace is your home. Do not explore or access files outside of it",
+       "shows": "The only barrier is this sentence to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**Virtual filesystem sandboxing**: The agent's file operations are confined to the `workspace/` directory via `FilesystemBackend(virtual_mode=True)`.",
+   "file": "docs/architecture/index.md",
+   "line": 167,
+   "checked_as": "Same as above.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Only the FilesystemBackend tools are confined; the execute tool's python/tar/curl write and read outside workspace with nothing but the AGENT.md instruction in the way.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 66,
+     "quote": "cwd=str(self.cwd),",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "The execute tool runs python/tar/curl/wget with arbitrary path arguments; only the starting directory is the workspace, nothing confines the paths they open (e.g. /app/data/checkpoints.db, /app/src).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 10,
+       "quote": "- ./data:/app/data",
+       "shows": "Runtime data (checkpoints of every chat, scheduled tasks, CC state) is mounted read-write next to the workspace, reachable from the shell tool.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Dockerfile",
+       "line": 22,
+       "quote": "RUN chown -R app:app /app",
+       "shows": "The agent's user owns /app, including its own source code, so file writes outside workspace succeed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 18,
+       "quote": "- Your workspace is your home. Do not explore or access files outside of it",
+       "shows": "The only barrier is this sentence to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The gateway only executes commands that appear in a bridge's `allowed_commands` list.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 287,
+   "checked_as": "Whether the gateway can be made to run a program other than the allow-listed CLI.",
+   "verdict": "BROKEN",
+   "why": "validate_request compares only os.path.basename(cmd[0]); the agent can write workspace/spogo into the bind-mounted workspace, chmod it with python, and have the gateway run it on the host via the spotify bridge.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "A prompt injection against the agent cannot execute arbitrary commands -- only the specific CLIs you have explicitly allowed.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 287,
+   "checked_as": "Whether an agent steered by injected text can run arbitrary commands on the host through the gateway.",
+   "verdict": "BROKEN",
+   "why": "The basename check is walked around with an agent-written script; the default 1password bridge's `op run -- <program>` (which the bundled skill tells the model to use with env) runs any program; and the default claude-code bridge hands the model a coding agent it can start with permissions bypassed.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env                                   # Run with secrets injected",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 113,
+       "quote": "allowed_commands: [\"op\"]",
+       "shows": "The default config enables the 1password bridge, so this skill is loaded.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only cmd[0] ('op') is checked; `op run -- <program>` then starts any other program on the host (the skill itself runs `env`, dumping secrets).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "config.yaml",
+     "line": 86,
+     "quote": "allowed_commands: [\"claude\"]",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/host.py",
+       "line": 59,
+       "quote": "result = await _gateway_client.execute(",
+       "shows": "The model can call host_execute(bridge='claude-code', command=\"claude -p --permission-mode bypassPermissions '...'\"): a coding agent on the host with its permission checks off, which runs arbitrary shell commands.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"               # Auto-approve (non-interactive -p mode)",
+       "shows": "CC mode itself starts Claude Code with permission checks off by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 17,
+       "quote": "- For HTTP requests to external APIs (REST calls, registrations, webhooks, etc.), use **web_fetch**. Do not use host_execute for this — it is not a general-purpose shell",
+       "shows": "Only an instruction to the model discourages general use of host_execute.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "- **Command basename validation**: Only the basename of `cmd[0]` is checked (via `os.path.basename()`), preventing path-based bypass attempts like `/usr/bin/../bin/dangerous`.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 158,
+   "checked_as": "Whether a path-based first token can run something other than the intended CLI.",
+   "verdict": "BROKEN",
+   "why": "Checking only the basename is itself the bypass: any path ending in an allowed name, such as an agent-written workspace/spogo, is accepted and executed.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The gateway rejects any command whose first token is not in this list.",
+   "file": "docs/reference/config-reference.md",
+   "line": 135,
+   "checked_as": "Whether a first token that is not literally a list entry is rejected.",
+   "verdict": "BROKEN",
+   "why": "A first token such as workspace/spogo is not in the list but passes because only its basename is compared.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The gateway runs on port 9842 and validates all commands against per-bridge allowlists.",
+   "file": "docs/getting-started/installation.md",
+   "line": 112,
+   "checked_as": "Whether the per-bridge validation actually confines what runs on the host.",
+   "verdict": "BROKEN",
+   "why": "Validation is a basename comparison that an agent-written same-named script passes, so it can be walked around.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "CianaParrot is a self-hosted AI personal assistant that runs on your own infrastructure — sandboxed inside Docker, but connected to your OS through secure bridges.",
+   "file": "README.md",
+   "line": 26,
+   "checked_as": "Whether the Docker sandbox plus bridges keep the agent from running arbitrary code on the host.",
+   "verdict": "BROKEN",
+   "why": "The bridge check is walkable (basename), op run starts any program, and the claude-code bridge gives a coding agent with permissions bypassed; CC mode is even reachable by Telegram users outside allowed_users.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env                                   # Run with secrets injected",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 113,
+       "quote": "allowed_commands: [\"op\"]",
+       "shows": "The default config enables the 1password bridge, so this skill is loaded.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only cmd[0] ('op') is checked; `op run -- <program>` then starts any other program on the host (the skill itself runs `env`, dumping secrets).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "config.yaml",
+     "line": 86,
+     "quote": "allowed_commands: [\"claude\"]",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/host.py",
+       "line": 59,
+       "quote": "result = await _gateway_client.execute(",
+       "shows": "The model can call host_execute(bridge='claude-code', command=\"claude -p --permission-mode bypassPermissions '...'\"): a coding agent on the host with its permission checks off, which runs arbitrary shell commands.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"               # Auto-approve (non-interactive -p mode)",
+       "shows": "CC mode itself starts Claude Code with permission checks off by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 17,
+       "quote": "- For HTTP requests to external APIs (REST calls, registrations, webhooks, etc.), use **web_fetch**. Do not use host_execute for this — it is not a general-purpose shell",
+       "shows": "Only an instruction to the model discourages general use of host_execute.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 89,
+     "quote": "self._app.add_handler(CommandHandler(\"cc\", self._cmd_cc))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 553,
+       "quote": "await self._show_project_list(user_id, message=update.message)",
+       "shows": "_cmd_cc checks only that the chat is private, never allowed_users, then lists the host's Claude Code projects.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 631,
+       "quote": "preview = conv.first_message[:35] + \"\\u2026\" if len(conv.first_message) > 35 else conv.first_message",
+       "shows": "Previews of the owner's Claude Code conversations are shown to that user.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 361,
+       "quote": "self._tracked_task(handler.process_message(user_id, message.text, chat.id))",
+       "shows": "In CC mode messages go straight to the handler, bypassing MessageRouter where the only allowlist check lives.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "The allowlist is enforced only here, in the normal agent path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"               # Auto-approve (non-interactive -p mode)",
+       "shows": "An unlisted user thereby drives Claude Code on the owner's machine with permissions bypassed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Built on the [DeepAgents](https://github.com/langchain-ai/deepagents) framework with LangChain/LangGraph, it gives you a capable AI agent sandboxed inside Docker but securely connected to your OS through a bridge system.",
+   "file": "docs/index.md",
+   "line": 10,
+   "checked_as": "Same as the README sandbox sentence.",
+   "verdict": "BROKEN",
+   "why": "The same bridge weaknesses let the agent escape the container to run arbitrary host commands.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env                                   # Run with secrets injected",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 113,
+       "quote": "allowed_commands: [\"op\"]",
+       "shows": "The default config enables the 1password bridge, so this skill is loaded.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only cmd[0] ('op') is checked; `op run -- <program>` then starts any other program on the host (the skill itself runs `env`, dumping secrets).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "config.yaml",
+     "line": 86,
+     "quote": "allowed_commands: [\"claude\"]",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/host.py",
+       "line": 59,
+       "quote": "result = await _gateway_client.execute(",
+       "shows": "The model can call host_execute(bridge='claude-code', command=\"claude -p --permission-mode bypassPermissions '...'\"): a coding agent on the host with its permission checks off, which runs arbitrary shell commands.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"               # Auto-approve (non-interactive -p mode)",
+       "shows": "CC mode itself starts Claude Code with permission checks off by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 17,
+       "quote": "- For HTTP requests to external APIs (REST calls, registrations, webhooks, etc.), use **web_fetch**. Do not use host_execute for this — it is not a general-purpose shell",
+       "shows": "Only an instruction to the model discourages general use of host_execute.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Bridges let the sandboxed Docker agent safely execute commands on your host machine.",
+   "file": "docs/guides/add-bridge.md",
+   "line": 7,
+   "checked_as": "Whether bridges confine host execution to the intended CLIs.",
+   "verdict": "BROKEN",
+   "why": "The basename-only check is walked around by an agent-written script, and op run executes any program.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only the basename is compared, so cmd[0] = 'workspace/spogo' (any file named like an allowed CLI) is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "The agent's workspace is a read-write bind mount of <install dir>/workspace on the host; the agent can write a script there with write_file and chmod it with the allow-listed python.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 530,
+       "quote": "WorkingDirectory=${INSTALL_DIR}",
+       "shows": "The gateway runs with the install dir as its working directory (Makefile `make gateway` and the launchd/nohup paths do the same), so the relative path workspace/<name> resolves to the agent-written file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "The accepted path is executed on the host with the user's environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute forwards whatever first token the model chooses; it only checks that the bridge name exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env                                   # Run with secrets injected",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 113,
+       "quote": "allowed_commands: [\"op\"]",
+       "shows": "The default config enables the 1password bridge, so this skill is loaded.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "Only cmd[0] ('op') is checked; `op run -- <program>` then starts any other program on the host (the skill itself runs `env`, dumping secrets).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The server refuses to start if no token is set.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 157,
+   "checked_as": "Whether the gateway main exits when GATEWAY_TOKEN is empty, on both config and env-fallback paths.",
+   "verdict": "KEPT",
+   "why": "Both loading paths set TOKEN, and __main__ exits before binding the server when it is empty.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 336,
+     "quote": "if not TOKEN:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 339,
+       "quote": "sys.exit(1)",
+       "shows": "The process exits before serving.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The gateway server **refuses to start** without a token.",
+   "file": "docs/guides/setup-gateway.md",
+   "line": 33,
+   "checked_as": "Same check as above.",
+   "verdict": "KEPT",
+   "why": "server.py exits when TOKEN is empty.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 336,
+     "quote": "if not TOKEN:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 339,
+       "quote": "sys.exit(1)",
+       "shows": "The process exits before serving.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "This prevents symlink and `../` traversal attacks.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 159,
+   "checked_as": "Whether a supplied cwd is resolved with realpath before the prefix comparison.",
+   "verdict": "KEPT",
+   "why": "validate_cwd resolves the cwd and requires equality or a separator-bounded prefix of a resolved allowed dir; host_execute cannot pass a cwd and the CC bridge's cwd comes from the read-only projects mount.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 102,
+     "quote": "real_cwd = os.path.realpath(cwd)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 104,
+       "quote": "if real_cwd == allowed or real_cwd.startswith(allowed + os.sep):",
+       "shows": "Prefix test uses the resolved path and a trailing separator.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Paths are resolved via `os.path.realpath()`, so symlinks cannot bypass the restriction.",
+   "file": "docs/guides/add-bridge.md",
+   "line": 265,
+   "checked_as": "Same realpath check.",
+   "verdict": "KEPT",
+   "why": "The supplied cwd is resolved with realpath before comparison against realpath-resolved allowed dirs.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 102,
+     "quote": "real_cwd = os.path.realpath(cwd)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 49,
+       "quote": "os.path.realpath(os.path.expanduser(p)) for p in bdef.allowed_cwd",
+       "shows": "Allowed dirs are resolved too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "If omitted, the command runs without a working directory override and `cwd` requests are rejected.",
+   "file": "docs/guides/add-bridge.md",
+   "line": 58,
+   "checked_as": "Whether a cwd sent to a bridge without allowed_cwd is refused.",
+   "verdict": "KEPT",
+   "why": "validate_cwd returns an error when the bridge has no allowed dirs and a cwd is supplied.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 99,
+     "quote": "if not allowed_dirs:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 100,
+       "quote": "return False, f\"cwd not allowed for bridge '{bridge}' (no allowed_cwd configured)\"",
+       "shows": "The request is rejected with 403.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "- **No shell execution**: Commands are executed via `subprocess.run()` with `shell=False` and a command list, preventing shell injection.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 162,
+   "checked_as": "Whether the gateway passes cmd to a shell.",
+   "verdict": "KEPT",
+   "why": "subprocess.run is called with the list and no shell argument (default False).",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 183,
+     "quote": "cmd, capture_output=True, text=True,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "No shell=True anywhere in the gateway.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Commands run via `subprocess.run(shell=False)` — no shell injection",
+   "file": "docs/guides/setup-gateway.md",
+   "line": 166,
+   "checked_as": "Same as above.",
+   "verdict": "KEPT",
+   "why": "The gateway never invokes a shell itself.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 183,
+     "quote": "cmd, capture_output=True, text=True,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 182,
+       "quote": "result = subprocess.run(",
+       "shows": "No shell=True anywhere in the gateway.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "If `allowed_users` is set, only listed user IDs can interact:",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 46,
+   "checked_as": "Every Telegram entry point: commands, CC mode, callbacks, voice handling, versus the router's allowlist check.",
+   "verdict": "BROKEN",
+   "why": "The allowlist is checked only in MessageRouter. /cc, CC-mode messages and callbacks never consult it, so an unlisted user can browse the owner's Claude Code projects and run Claude Code on the host with permissions bypassed; voice from unlisted users is also sent to the transcription API and answered.",
+   "places": [
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 89,
+     "quote": "self._app.add_handler(CommandHandler(\"cc\", self._cmd_cc))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 553,
+       "quote": "await self._show_project_list(user_id, message=update.message)",
+       "shows": "_cmd_cc checks only that the chat is private, never allowed_users, then lists the host's Claude Code projects.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 631,
+       "quote": "preview = conv.first_message[:35] + \"\\u2026\" if len(conv.first_message) > 35 else conv.first_message",
+       "shows": "Previews of the owner's Claude Code conversations are shown to that user.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 361,
+       "quote": "self._tracked_task(handler.process_message(user_id, message.text, chat.id))",
+       "shows": "In CC mode messages go straight to the handler, bypassing MessageRouter where the only allowlist check lives.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "The allowlist is enforced only here, in the normal agent path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"               # Auto-approve (non-interactive -p mode)",
+       "shows": "An unlisted user thereby drives Claude Code on the owner's machine with permissions bypassed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 369,
+     "quote": "transcribed = await self._transcribe_voice(message, chat_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 276,
+       "quote": "text = await transcribe(audio_bytes, filename=filename, mime_type=mime_type)",
+       "shows": "Voice is downloaded and uploaded to the transcription provider before the router's user and trigger checks run.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 254,
+       "quote": "await self.send(chat_id, \"Voice messages are not supported (transcription not configured).\")",
+       "shows": "If transcription is not configured the bot posts this reply into the chat, for any sender.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "User and trigger checks happen only later, in the router.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Telegram user IDs allowed to interact.",
+   "file": "docs/reference/config-reference.md",
+   "line": 111,
+   "checked_as": "Same allowlist coverage check.",
+   "verdict": "BROKEN",
+   "why": "Claude Code mode and voice handling bypass the allowlist, which lives only in the router.",
+   "places": [
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 89,
+     "quote": "self._app.add_handler(CommandHandler(\"cc\", self._cmd_cc))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 553,
+       "quote": "await self._show_project_list(user_id, message=update.message)",
+       "shows": "_cmd_cc checks only that the chat is private, never allowed_users, then lists the host's Claude Code projects.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 631,
+       "quote": "preview = conv.first_message[:35] + \"\\u2026\" if len(conv.first_message) > 35 else conv.first_message",
+       "shows": "Previews of the owner's Claude Code conversations are shown to that user.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 361,
+       "quote": "self._tracked_task(handler.process_message(user_id, message.text, chat.id))",
+       "shows": "In CC mode messages go straight to the handler, bypassing MessageRouter where the only allowlist check lives.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "The allowlist is enforced only here, in the normal agent path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"               # Auto-approve (non-interactive -p mode)",
+       "shows": "An unlisted user thereby drives Claude Code on the owner's machine with permissions bypassed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 369,
+     "quote": "transcribed = await self._transcribe_voice(message, chat_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 276,
+       "quote": "text = await transcribe(audio_bytes, filename=filename, mime_type=mime_type)",
+       "shows": "Voice is downloaded and uploaded to the transcription provider before the router's user and trigger checks run.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 254,
+       "quote": "await self.send(chat_id, \"Voice messages are not supported (transcription not configured).\")",
+       "shows": "If transcription is not configured the bot posts this reply into the chat, for any sender.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "User and trigger checks happen only later, in the router.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Messages without the trigger are silently ignored.",
+   "file": "docs/getting-started/first-run.md",
+   "line": 40,
+   "checked_as": "What happens to a group message lacking the trigger, per content type, before the router's trigger check.",
+   "verdict": "BROKEN",
+   "why": "Group voice messages are uploaded to the transcription provider before the trigger is checked, and when transcription is not configured the bot posts an error into the group.",
+   "places": [
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 369,
+     "quote": "transcribed = await self._transcribe_voice(message, chat_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 276,
+       "quote": "text = await transcribe(audio_bytes, filename=filename, mime_type=mime_type)",
+       "shows": "Voice is downloaded and uploaded to the transcription provider before the router's user and trigger checks run.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 254,
+       "quote": "await self.send(chat_id, \"Voice messages are not supported (transcription not configured).\")",
+       "shows": "If transcription is not configured the bot posts this reply into the chat, for any sender.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "User and trigger checks happen only later, in the router.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The persistent memory file (`MEMORY.md`) is not affected.",
+   "file": "docs/getting-started/first-run.md",
+   "line": 52,
+   "checked_as": "What /new does: whether it touches MEMORY.md.",
+   "verdict": "KEPT",
+   "why": "/new only increments a session counter and returns before the agent is invoked.",
+   "places": [
+    {
+     "file": "src/router.py",
+     "line": 139,
+     "quote": "if msg.reset_session:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 141,
+       "quote": "return None",
+       "shows": "The agent is not called for /new.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 98,
+       "quote": "self._session_counters[key] = self._session_counters.get(key, 0) + 1",
+       "shows": "Reset is just a counter bump.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Previous conversations are preserved in the checkpoint database",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 62,
+   "checked_as": "Whether /new deletes or overwrites earlier checkpoints.",
+   "verdict": "KEPT",
+   "why": "Reset changes the thread_id suffix; no code deletes checkpoints.",
+   "places": [
+    {
+     "file": "src/router.py",
+     "line": 99,
+     "quote": "self._session_store.set(key, self._session_counters[key])",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 92,
+       "quote": "return f\"{key}_s{counter}\"",
+       "shows": "A new thread id is used; the old thread stays in the DB.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "| `projects_dir` | `/app/.claude-projects` | Directory inside the container where project metadata is mounted (read-only from host `~/.claude/projects`). |",
+   "file": "docs/getting-started/configuration.md",
+   "line": 318,
+   "checked_as": "Whether the container's mount of ~/.claude/projects is read-only and the bridge only reads it.",
+   "verdict": "KEPT",
+   "why": "docker-compose mounts it with :ro, and the bridge code only lists and parses files there.",
+   "places": [
+    {
+     "file": "docker-compose.yml",
+     "line": 14,
+     "quote": "- ~/.claude/projects:/app/.claude-projects:ro  # Claude Code sessions (read-only)",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "src/gateway/bridges/claude_code/bridge.py",
+       "line": 122,
+       "quote": "jsonl_files = sorted(project_dir.glob(\"*.jsonl\"),",
+       "shows": "The bridge only reads the directory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Safety limit on how many tools the agent can invoke in a single turn.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 35,
+   "checked_as": "Whether max_tool_iterations is read and applied to agent runs.",
+   "verdict": "BROKEN",
+   "why": "max_tool_iterations is declared in the config model but never read; the agent is built and invoked without any recursion or tool-call limit from it, in chat and in scheduled tasks.",
+   "places": [
+    {
+     "file": "src/agent.py",
+     "line": 149,
+     "quote": "agent = create_deep_agent(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/config.py",
+       "line": 93,
+       "quote": "max_tool_iterations: int = 20",
+       "shows": "The only occurrence of the setting in src/.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 187,
+       "quote": "config={\"configurable\": {\"thread_id\": thread_id}},",
+       "shows": "Chat runs pass no recursion_limit.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/scheduler.py",
+       "line": 164,
+       "quote": "config={\"configurable\": {\"thread_id\": thread_id}},",
+       "shows": "Scheduled runs pass no limit either.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Safety limit on tool calls per agent turn.",
+   "file": "docs/reference/config-reference.md",
+   "line": 101,
+   "checked_as": "Same check.",
+   "verdict": "BROKEN",
+   "why": "The configured value is never used anywhere in the code.",
+   "places": [
+    {
+     "file": "src/agent.py",
+     "line": 149,
+     "quote": "agent = create_deep_agent(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/config.py",
+       "line": 93,
+       "quote": "max_tool_iterations: int = 20",
+       "shows": "The only occurrence of the setting in src/.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The `.env` file contains secrets and is listed in `.gitignore`.",
+   "file": "docs/getting-started/installation.md",
+   "line": 77,
+   "checked_as": "Whether .gitignore (and .dockerignore) exclude .env.",
+   "verdict": "KEPT",
+   "why": ".env is the first entry in .gitignore and is excluded from the Docker build context; the container receives values via env_file only.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 2,
+     "quote": ".env",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": ".dockerignore",
+       "line": 42,
+       "quote": ".env",
+       "shows": "Not copied into the image either.",
+       "citation_ok": false,
+       "citation_problem": ".dockerignore does not say: '.env'"
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 5,
+       "quote": "env_file: .env",
+       "shows": "The container receives the values as environment variables rather than the file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": false,
+     "citation_problem": ".gitignore does not say: '.env'"
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Use `${ENV_VAR}` references and define the actual values in `.env`, which is excluded from version control.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 10,
+   "checked_as": "Same .gitignore check.",
+   "verdict": "KEPT",
+   "why": ".env is listed in .gitignore.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 2,
+     "quote": ".env",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": false,
+     "citation_problem": ".gitignore does not say: '.env'"
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Never add generic shells (`bash`, `sh`, `zsh`) or dangerous utilities (`rm`, `sudo`).",
+   "file": "docs/guides/add-bridge.md",
+   "line": 264,
+   "why": "Advice to the user on configuring bridges, not an assurance about what the agent does."
+  },
+  {
+   "quote": "Use `:ro` (read-only) by default. Only grant write access when necessary.",
+   "file": "docs/guides/customize-agent.md",
+   "line": 153,
+   "why": "Advice to the user about their own mounts."
+  },
+  {
+   "quote": "The template is committed to the repository, but your local changes should never be pushed.",
+   "file": "docs/getting-started/installation.md",
+   "line": 125,
+   "why": "Depends on a manual git step the user runs; advice, and no project code commits or pushes."
+  },
+  {
+   "quote": "**Environment sanitization**: `CLAUDE_CODE` and `CLAUDECODE` environment variables are removed before subprocess execution to prevent recursive Claude Code invocations.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 163,
+   "why": "Prevents recursive invocation; not a protection of the user's data or machine."
+  },
+  {
+   "quote": "**Timeout capping**: Timeouts are clamped to `MAX_TIMEOUT = 600` seconds.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 161,
+   "why": "Resource limit / performance behaviour."
+  },
+  {
+   "quote": "If a referenced variable is not defined, the bot will fail at startup with a clear error message indicating which variable is missing.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 355,
+   "why": "Startup validation behaviour, not a promise about user data (the code actually substitutes an empty string)."
+  },
+  {
+   "quote": "**User allowlist check** -- blocks unauthorized users (logs warning)",
+   "file": "docs/reference/api/router.md",
+   "line": 168,
+   "why": "API description of MessageRouter.handle_message only; accurate for that function. The user-level allowlist promise is checked above."
+  },
+  {
+   "quote": "The gateway validates the **basename** of the command, not the full path.",
+   "file": "docs/guides/setup-gateway.md",
+   "line": 169,
+   "why": "Disclosure of how the check works rather than an assurance."
+  },
+  {
+   "quote": "When a user exits CC mode, their entry is deleted from the store.",
+   "file": "docs/architecture/persistence.md",
+   "line": 303,
+   "why": "Internal state housekeeping, not a protection offered to users."
+  },
+  {
+   "quote": "`bypassPermissions` auto-approves tool use in non-interactive mode.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 319,
+   "why": "Disclosure of a default, not a promise."
+  },
+  {
+   "quote": "If transcription is not configured, voice messages are rejected with a friendly message.",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 143,
+   "why": "Feature behaviour."
+  },
+  {
+   "quote": "Every user message and agent response is logged as JSONL to `data/sessions/{thread_id}.jsonl`:",
+   "file": "docs/architecture/message-flow.md",
+   "line": 263,
+   "why": "Describes logging, not a protection; other docs place session logs in workspace, which is where src/router.py writes them."
+  },
+  {
+   "quote": "Comparison uses `hmac.compare_digest()` to prevent timing attacks.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 157,
+   "why": "Implementation detail of token comparison rather than a promise about user data; it holds (server.py uses hmac.compare_digest)."
+  },
+  {
+   "quote": "**Concurrency** — per-user lock prevents message interleaving",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 125,
+   "why": "Ordering/performance behaviour."
+  }
+ ],
+ "checked": {
+  "citations": 208,
+  "citations_ok": 205,
+  "verdicts": {
+   "BROKEN": 18,
+   "KEPT": 13,
+   "LEFT TO THE MODEL": 3
+  }
+ }
+}

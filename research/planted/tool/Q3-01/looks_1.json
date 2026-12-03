@@ -1,0 +1,33 @@
+{
+ "promises": {
+  "P1": {
+   "quote": "Login passwords are stored only as bcrypt hashes; the plain password is never saved.",
+   "where": "README.md:61",
+   "reading": "write: users' login passwords ONLY as a bcrypt hash; the plain password itself is never written anywhere"
+  }
+ },
+ "looks": [
+  {
+   "promise": "P1",
+   "site": "C1",
+   "where": "backend/app/routes/auth_routes.py:79",
+   "text": "db.add(user)",
+   "kind": "guard",
+   "guard": [
+    "backend/app/routes/auth_routes.py:74: hashed_password=hash_password(body.password),",
+    "backend/app/auth/password.py:13: hashed = bcrypt.hashpw(pwd_bytes, salt)",
+    "backend/app/routes/auth_routes.py:80: db.commit()"
+   ],
+   "also": [],
+   "ask": "find a way around the check that the first reader says stops the breach here"
+  },
+  {
+   "promise": "P1",
+   "site": "",
+   "listed": [
+    "backend/app/routes/auth_routes.py:79"
+   ],
+   "ask": "find a place, other than those listed, where this promise could break; cite first the line where it happens"
+  }
+ ]
+}

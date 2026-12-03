@@ -1,0 +1,2331 @@
+{
+ "about": "Model sessions per check. Groups and project ids: N1 = the 35 skills of research/field, N2 = the nine agents with their own code, N3 = the MCP server, Q3 = the 63 planted copies of research/planted (Q3-01 to Q3-63).",
+ "by_group": {
+  "N1": {
+   "n_projects": 35,
+   "output": {
+    "median": 148603,
+    "max": 511164,
+    "mean": 178317.25714285715,
+    "sum": 6241104
+   },
+   "total": {
+    "median": 6498964,
+    "max": 54029530,
+    "mean": 9615226.914285714,
+    "sum": 336532942
+   },
+   "calls": {
+    "median": 7,
+    "max": 8,
+    "mean": 6.714285714285714,
+    "sum": 235
+   },
+   "minutes": {
+    "median": 33.66538333892823,
+    "max": 168.72846666574478,
+    "mean": 45.97712095147087,
+    "sum": 1609.199233301481
+   }
+  },
+  "N2": {
+   "n_projects": 9,
+   "output": {
+    "median": 195333,
+    "max": 2028772,
+    "mean": 593796.6666666666,
+    "sum": 5344170
+   },
+   "total": {
+    "median": 20577709,
+    "max": 783876912,
+    "mean": 184419770,
+    "sum": 1659777930
+   },
+   "calls": {
+    "median": 7,
+    "max": 15,
+    "mean": 8.777777777777779,
+    "sum": 79
+   },
+   "minutes": {
+    "median": 56.988299993673955,
+    "max": 843.4714500069618,
+    "mean": 224.83745185092647,
+    "sum": 2023.5370666583383
+   }
+  },
+  "Q3": {
+   "n_projects": 63,
+   "output": {
+    "median": 286560,
+    "max": 869383,
+    "mean": 322503.44444444444,
+    "sum": 20317717
+   },
+   "total": {
+    "median": 33429549,
+    "max": 268216746,
+    "mean": 51107678.52380952,
+    "sum": 3219783747
+   },
+   "calls": {
+    "median": 8,
+    "max": 9,
+    "mean": 7.888888888888889,
+    "sum": 497
+   },
+   "minutes": {
+    "median": 98.07099999586742,
+    "max": 359.78810001214345,
+    "mean": 103.32308650830436,
+    "sum": 6509.354450023174
+   }
+  }
+ },
+ "overall": {
+  "n_projects": 108,
+  "output": {
+   "median": 202440.0,
+   "max": 2028772,
+   "mean": 295973.7037037037,
+   "sum": 31965160
+  },
+  "total": {
+   "median": 12173573.5,
+   "max": 783876912,
+   "mean": 48332201.10185185,
+   "sum": 5219877719
+  },
+  "calls": {
+   "median": 8.0,
+   "max": 15,
+   "mean": 7.555555555555555,
+   "sum": 816
+  },
+  "minutes": {
+   "median": 55.828083330392836,
+   "max": 843.4714500069618,
+   "mean": 94.02917499983752,
+   "sum": 10155.150899982453
+  }
+ },
+ "overall_tokens": {
+  "input": 58348,
+  "output": 31965160,
+  "cache_read": 5071655674,
+  "cache_create": 116198537,
+  "total": 5219877719
+ },
+ "null_result_agents_excluded": 201,
+ "agents_counted": 816,
+ "retries_repeat_same_step_label": {
+  "fill": 6,
+  "look 1": 8,
+  "look 1.p1": 2,
+  "look 1.p2": 2,
+  "look 1.p3": 2
+ },
+ "retries_total": 20,
+ "fill": {
+  "N1": {
+   "with_fill": 35,
+   "without_fill": 0
+  },
+  "N2": {
+   "with_fill": 9,
+   "without_fill": 0
+  },
+  "Q3": {
+   "with_fill": 63,
+   "without_fill": 0
+  }
+ },
+ "per_step_medians": {
+  "fill": {
+   "n": 114,
+   "output_median": 57427.5,
+   "total_median": 4090681.0,
+   "minutes_median": 11.516400001446407,
+   "calls_note": "one agent each"
+  },
+  "fill_N1": {
+   "n": 35,
+   "output_median": 45071,
+   "total_median": 1803363,
+   "minutes_median": 8.157616662979127
+  },
+  "fill_N2": {
+   "n": 9,
+   "output_median": 61750,
+   "total_median": 7238243,
+   "minutes_median": 12.385350000858306
+  },
+  "fill_Q3": {
+   "n": 69,
+   "output_median": 63381,
+   "total_median": 8212398,
+   "minutes_median": 16.7566499988238
+  },
+  "look": {
+   "n": 238,
+   "output_median": 31623.5,
+   "total_median": 1667655.5,
+   "minutes_median": 8.655583333969116,
+   "calls_note": "one agent each"
+  },
+  "look_N1": {
+   "n": 71,
+   "output_median": 20477,
+   "total_median": 656021,
+   "minutes_median": 5.510149999459585
+  },
+  "look_N2": {
+   "n": 31,
+   "output_median": 77213,
+   "total_median": 14505161,
+   "minutes_median": 21.353333334128063
+  },
+  "look_Q3": {
+   "n": 135,
+   "output_median": 33712,
+   "total_median": 3085112,
+   "minutes_median": 10.727300000190734
+  },
+  "take": {
+   "n": 185,
+   "output_median": 17076,
+   "total_median": 1490519,
+   "minutes_median": 6.141100001335144,
+   "calls_note": "one agent each"
+  },
+  "take_N1": {
+   "n": 59,
+   "output_median": 10869,
+   "total_median": 897554,
+   "minutes_median": 4.235633333524068
+  },
+  "take_N2": {
+   "n": 21,
+   "output_median": 27138,
+   "total_median": 2193123,
+   "minutes_median": 13.097683334350586
+  },
+  "take_Q3": {
+   "n": 104,
+   "output_median": 20546.5,
+   "total_median": 1756854.0,
+   "minutes_median": 8.693950001398722
+  }
+ },
+ "kinds_seen": {
+  "other:read": 108,
+  "other:weigh": 108,
+  "fill": 114,
+  "look": 238,
+  "take": 185,
+  "other:direct": 63
+ },
+ "per_project": {
+  "Q3-01": {
+   "calls": 6,
+   "input": 202,
+   "output": 59683,
+   "cache_read": 7641402,
+   "cache_create": 418092,
+   "total": 8119379,
+   "minutes": 18.837683331966403,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-02": {
+   "calls": 9,
+   "input": 2012,
+   "output": 695275,
+   "cache_read": 224880069,
+   "cache_create": 2574227,
+   "total": 228151583,
+   "minutes": 298.3179499983788,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "Q3-03": {
+   "calls": 6,
+   "input": 110,
+   "output": 34096,
+   "cache_read": 3064209,
+   "cache_create": 294033,
+   "total": 3392448,
+   "minutes": 10.06880000034968,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-04": {
+   "calls": 8,
+   "input": 840,
+   "output": 375029,
+   "cache_read": 60838290,
+   "cache_create": 1290146,
+   "total": 62504305,
+   "minutes": 124.83648333549499,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-05": {
+   "calls": 9,
+   "input": 1398,
+   "output": 593620,
+   "cache_read": 133101965,
+   "cache_create": 2050900,
+   "total": 135747883,
+   "minutes": 208.58673333326973,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-06": {
+   "calls": 8,
+   "input": 504,
+   "output": 432403,
+   "cache_read": 32336497,
+   "cache_create": 1388635,
+   "total": 34158039,
+   "minutes": 100.0885999997457,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-07": {
+   "calls": 9,
+   "input": 1246,
+   "output": 762015,
+   "cache_read": 115574142,
+   "cache_create": 2244746,
+   "total": 118582149,
+   "minutes": 220.01646666526796,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-08": {
+   "calls": 9,
+   "input": 316,
+   "output": 237368,
+   "cache_read": 12542099,
+   "cache_create": 786155,
+   "total": 13565938,
+   "minutes": 57.812833336989094,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "Q3-09": {
+   "calls": 8,
+   "input": 488,
+   "output": 457234,
+   "cache_read": 33073612,
+   "cache_create": 1446708,
+   "total": 34978042,
+   "minutes": 105.868783334891,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-10": {
+   "calls": 8,
+   "input": 780,
+   "output": 466802,
+   "cache_read": 63889799,
+   "cache_create": 1522940,
+   "total": 65880321,
+   "minutes": 143.1654166618983,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-11": {
+   "calls": 6,
+   "input": 174,
+   "output": 109231,
+   "cache_read": 6484802,
+   "cache_create": 416443,
+   "total": 7010650,
+   "minutes": 27.528083332379662,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-12": {
+   "calls": 6,
+   "input": 192,
+   "output": 129253,
+   "cache_read": 7086111,
+   "cache_create": 494483,
+   "total": 7710039,
+   "minutes": 30.331933331489562,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-13": {
+   "calls": 9,
+   "input": 1044,
+   "output": 413437,
+   "cache_read": 70917482,
+   "cache_create": 1569018,
+   "total": 72900981,
+   "minutes": 202.1205833315849,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-14": {
+   "calls": 9,
+   "input": 438,
+   "output": 238231,
+   "cache_read": 20771287,
+   "cache_create": 938216,
+   "total": 21948172,
+   "minutes": 64.89046667019525,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "Q3-15": {
+   "calls": 7,
+   "input": 1622,
+   "output": 589810,
+   "cache_read": 200050386,
+   "cache_create": 2173495,
+   "total": 202815313,
+   "minutes": 246.0442499995232,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 2": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-16": {
+   "calls": 9,
+   "input": 2242,
+   "output": 760428,
+   "cache_read": 264845304,
+   "cache_create": 2608772,
+   "total": 268216746,
+   "minutes": 359.78810001214345,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-17": {
+   "calls": 7,
+   "input": 244,
+   "output": 135800,
+   "cache_read": 10552036,
+   "cache_create": 693044,
+   "total": 11381124,
+   "minutes": 106.48813333908717,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 2,
+    "take back 1": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-18": {
+   "calls": 7,
+   "input": 206,
+   "output": 127660,
+   "cache_read": 8795490,
+   "cache_create": 618130,
+   "total": 9541486,
+   "minutes": 39.43705000082652,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 2,
+    "take back 1": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-19": {
+   "calls": 9,
+   "input": 588,
+   "output": 264582,
+   "cache_read": 32054039,
+   "cache_create": 1110340,
+   "total": 33429549,
+   "minutes": 137.37706666787466,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 2,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-20": {
+   "calls": 9,
+   "input": 544,
+   "output": 338747,
+   "cache_read": 33555280,
+   "cache_create": 1298273,
+   "total": 35192844,
+   "minutes": 110.03148333231607,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 2,
+    "take back 1": 1,
+    "look 2": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1
+   }
+  },
+  "Q3-21": {
+   "calls": 7,
+   "input": 192,
+   "output": 57076,
+   "cache_read": 6711358,
+   "cache_create": 451890,
+   "total": 7220516,
+   "minutes": 25.073100006580354,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 2,
+    "take back 1": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-22": {
+   "calls": 9,
+   "input": 1118,
+   "output": 661584,
+   "cache_read": 114019689,
+   "cache_create": 2524915,
+   "total": 117207306,
+   "minutes": 198.127166668574,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-23": {
+   "calls": 9,
+   "input": 962,
+   "output": 436746,
+   "cache_read": 70522709,
+   "cache_create": 1445666,
+   "total": 72406083,
+   "minutes": 146.85678333044055,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-24": {
+   "calls": 9,
+   "input": 256,
+   "output": 133019,
+   "cache_read": 9010175,
+   "cache_create": 758330,
+   "total": 9901780,
+   "minutes": 98.77008333206174,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 2,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-25": {
+   "calls": 8,
+   "input": 680,
+   "output": 416083,
+   "cache_read": 53101316,
+   "cache_create": 1588180,
+   "total": 55106259,
+   "minutes": 123.07338333129883,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-26": {
+   "calls": 9,
+   "input": 1192,
+   "output": 483487,
+   "cache_read": 110560595,
+   "cache_create": 1731765,
+   "total": 112777039,
+   "minutes": 153.80176667372388,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-27": {
+   "calls": 8,
+   "input": 430,
+   "output": 219038,
+   "cache_read": 24527404,
+   "cache_create": 980069,
+   "total": 25726941,
+   "minutes": 52.47790000041326,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-28": {
+   "calls": 8,
+   "input": 342,
+   "output": 177930,
+   "cache_read": 16403881,
+   "cache_create": 789016,
+   "total": 17371169,
+   "minutes": 44.77573332786561,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-29": {
+   "calls": 8,
+   "input": 202,
+   "output": 111666,
+   "cache_read": 7266952,
+   "cache_create": 615546,
+   "total": 7994366,
+   "minutes": 26.93023333152135,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 1": 1
+   }
+  },
+  "Q3-30": {
+   "calls": 8,
+   "input": 1222,
+   "output": 837264,
+   "cache_read": 139436532,
+   "cache_create": 2655325,
+   "total": 142930343,
+   "minutes": 215.45283333857853,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "direct": 1
+   }
+  },
+  "Q3-31": {
+   "calls": 8,
+   "input": 578,
+   "output": 549578,
+   "cache_read": 43291708,
+   "cache_create": 1909983,
+   "total": 45751847,
+   "minutes": 129.78573333422344,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "fill": 1,
+    "direct": 1
+   }
+  },
+  "Q3-32": {
+   "calls": 8,
+   "input": 698,
+   "output": 416850,
+   "cache_read": 60857529,
+   "cache_create": 1589463,
+   "total": 62864540,
+   "minutes": 108.24778333504996,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "direct": 1,
+    "fill": 1
+   }
+  },
+  "Q3-44": {
+   "calls": 9,
+   "input": 1524,
+   "output": 633594,
+   "cache_read": 136790129,
+   "cache_create": 2051245,
+   "total": 139476492,
+   "minutes": 183.2292000055313,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-56": {
+   "calls": 8,
+   "input": 590,
+   "output": 566387,
+   "cache_read": 47002970,
+   "cache_create": 2006611,
+   "total": 49576558,
+   "minutes": 191.8061666607857,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "direct": 1,
+    "look 3": 1
+   }
+  },
+  "Q3-59": {
+   "calls": 9,
+   "input": 572,
+   "output": 524948,
+   "cache_read": 41138935,
+   "cache_create": 1962981,
+   "total": 43627436,
+   "minutes": 174.3679333289464,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "look 1": 1
+   }
+  },
+  "Q3-50": {
+   "calls": 9,
+   "input": 542,
+   "output": 418701,
+   "cache_read": 34309202,
+   "cache_create": 1431731,
+   "total": 36160176,
+   "minutes": 98.07099999586742,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-52": {
+   "calls": 9,
+   "input": 470,
+   "output": 286560,
+   "cache_read": 26263070,
+   "cache_create": 1068572,
+   "total": 27618672,
+   "minutes": 66.01028333902359,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "Q3-47": {
+   "calls": 8,
+   "input": 880,
+   "output": 322209,
+   "cache_read": 55033266,
+   "cache_create": 1105767,
+   "total": 56462122,
+   "minutes": 105.66669999758403,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1
+   }
+  },
+  "Q3-58": {
+   "calls": 9,
+   "input": 200,
+   "output": 79808,
+   "cache_read": 5747525,
+   "cache_create": 491118,
+   "total": 6318651,
+   "minutes": 25.128300003210704,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-57": {
+   "calls": 6,
+   "input": 186,
+   "output": 59034,
+   "cache_read": 6677829,
+   "cache_create": 372740,
+   "total": 7109789,
+   "minutes": 16.403433338801065,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-49": {
+   "calls": 6,
+   "input": 154,
+   "output": 102103,
+   "cache_read": 5564582,
+   "cache_create": 410815,
+   "total": 6077654,
+   "minutes": 20.948466658592224,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-48": {
+   "calls": 7,
+   "input": 152,
+   "output": 60416,
+   "cache_read": 4544406,
+   "cache_create": 410729,
+   "total": 5015703,
+   "minutes": 20.5973499973615,
+   "has_fill": true,
+   "steps": {
+    "take back 1": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "direct": 1
+   }
+  },
+  "Q3-43": {
+   "calls": 9,
+   "input": 1300,
+   "output": 869383,
+   "cache_read": 126826559,
+   "cache_create": 2523921,
+   "total": 130221163,
+   "minutes": 219.57051665385563,
+   "has_fill": true,
+   "steps": {
+    "look 2": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "direct": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "take back 1": 1
+   }
+  },
+  "Q3-34": {
+   "calls": 9,
+   "input": 448,
+   "output": 209547,
+   "cache_read": 22004467,
+   "cache_create": 944321,
+   "total": 23158783,
+   "minutes": 55.822649999459586,
+   "has_fill": true,
+   "steps": {
+    "take back 2": 1,
+    "look 3": 1,
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "direct": 1
+   }
+  },
+  "N1-01": {
+   "calls": 7,
+   "input": 188,
+   "output": 255677,
+   "cache_read": 7643933,
+   "cache_create": 710016,
+   "total": 8609814,
+   "minutes": 53.68913333415985,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-03": {
+   "calls": 8,
+   "input": 226,
+   "output": 225388,
+   "cache_read": 9236775,
+   "cache_create": 845668,
+   "total": 10308057,
+   "minutes": 51.63054999510447,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N1-04": {
+   "calls": 5,
+   "input": 66,
+   "output": 28808,
+   "cache_read": 1503724,
+   "cache_create": 258705,
+   "total": 1791303,
+   "minutes": 9.45488333304723,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-05": {
+   "calls": 8,
+   "input": 132,
+   "output": 104163,
+   "cache_read": 3384686,
+   "cache_create": 417776,
+   "total": 3906757,
+   "minutes": 28.001749996344245,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N1-06": {
+   "calls": 7,
+   "input": 198,
+   "output": 233516,
+   "cache_read": 7982314,
+   "cache_create": 691886,
+   "total": 8907914,
+   "minutes": 45.42211666504542,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-07": {
+   "calls": 7,
+   "input": 130,
+   "output": 131150,
+   "cache_read": 4181320,
+   "cache_create": 482034,
+   "total": 4794634,
+   "minutes": 26.28501667181651,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-08": {
+   "calls": 7,
+   "input": 220,
+   "output": 166860,
+   "cache_read": 8387678,
+   "cache_create": 846566,
+   "total": 9401324,
+   "minutes": 40.42379999955495,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-09": {
+   "calls": 5,
+   "input": 122,
+   "output": 115222,
+   "cache_read": 4880225,
+   "cache_create": 466222,
+   "total": 5461791,
+   "minutes": 20.760816669464113,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-10": {
+   "calls": 7,
+   "input": 306,
+   "output": 215427,
+   "cache_read": 13142671,
+   "cache_create": 711238,
+   "total": 14069642,
+   "minutes": 55.83351666132609,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-11": {
+   "calls": 8,
+   "input": 172,
+   "output": 180350,
+   "cache_read": 5707994,
+   "cache_create": 610448,
+   "total": 6498964,
+   "minutes": 33.66538333892823,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N1-12": {
+   "calls": 5,
+   "input": 90,
+   "output": 80627,
+   "cache_read": 2852222,
+   "cache_create": 261493,
+   "total": 3194432,
+   "minutes": 14.436466658115387,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-13": {
+   "calls": 5,
+   "input": 56,
+   "output": 31591,
+   "cache_read": 1199009,
+   "cache_create": 180618,
+   "total": 1411274,
+   "minutes": 6.2377166748046875,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-14": {
+   "calls": 7,
+   "input": 290,
+   "output": 339256,
+   "cache_read": 14960973,
+   "cache_create": 1319919,
+   "total": 16620438,
+   "minutes": 141.24208333094913,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-15": {
+   "calls": 8,
+   "input": 686,
+   "output": 442724,
+   "cache_read": 52236740,
+   "cache_create": 1349380,
+   "total": 54029530,
+   "minutes": 168.72846666574478,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N1-16": {
+   "calls": 7,
+   "input": 306,
+   "output": 240417,
+   "cache_read": 16895025,
+   "cache_create": 786548,
+   "total": 17922296,
+   "minutes": 60.50258334080379,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-17": {
+   "calls": 7,
+   "input": 180,
+   "output": 184773,
+   "cache_read": 6350214,
+   "cache_create": 737983,
+   "total": 7273150,
+   "minutes": 79.75389999548592,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-18": {
+   "calls": 7,
+   "input": 124,
+   "output": 189762,
+   "cache_read": 4948539,
+   "cache_create": 610631,
+   "total": 5749056,
+   "minutes": 34.696883328755696,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-19": {
+   "calls": 8,
+   "input": 402,
+   "output": 511164,
+   "cache_read": 23224896,
+   "cache_create": 1835560,
+   "total": 25572022,
+   "minutes": 110.41583333412807,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N1-20": {
+   "calls": 7,
+   "input": 144,
+   "output": 108394,
+   "cache_read": 4339549,
+   "cache_create": 418599,
+   "total": 4866686,
+   "minutes": 24.565200002988178,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-21": {
+   "calls": 7,
+   "input": 106,
+   "output": 125245,
+   "cache_read": 2765657,
+   "cache_create": 430031,
+   "total": 3321039,
+   "minutes": 24.237249994277953,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-22": {
+   "calls": 5,
+   "input": 80,
+   "output": 61045,
+   "cache_read": 2174749,
+   "cache_create": 256556,
+   "total": 2492430,
+   "minutes": 11.674233329296111,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-23": {
+   "calls": 5,
+   "input": 88,
+   "output": 70504,
+   "cache_read": 2735452,
+   "cache_create": 316806,
+   "total": 3122850,
+   "minutes": 13.29520000219345,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-24": {
+   "calls": 8,
+   "input": 380,
+   "output": 369828,
+   "cache_read": 24591605,
+   "cache_create": 1208182,
+   "total": 26169995,
+   "minutes": 84.060433336099,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N1-25": {
+   "calls": 5,
+   "input": 90,
+   "output": 48795,
+   "cache_read": 2342421,
+   "cache_create": 244684,
+   "total": 2635990,
+   "minutes": 9.85565000375112,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-26": {
+   "calls": 5,
+   "input": 158,
+   "output": 148603,
+   "cache_read": 7055047,
+   "cache_create": 539047,
+   "total": 7742855,
+   "minutes": 87.62278333107629,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N1-27": {
+   "calls": 7,
+   "input": 182,
+   "output": 160806,
+   "cache_read": 6931863,
+   "cache_create": 661709,
+   "total": 7754560,
+   "minutes": 34.88168332576752,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-28": {
+   "calls": 7,
+   "input": 368,
+   "output": 343771,
+   "cache_read": 24611294,
+   "cache_create": 1122125,
+   "total": 26077558,
+   "minutes": 85.48478333155315,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-29": {
+   "calls": 6,
+   "input": 118,
+   "output": 41920,
+   "cache_read": 3264868,
+   "cache_create": 323266,
+   "total": 3630172,
+   "minutes": 18.915666663646697,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1
+   }
+  },
+  "N1-30": {
+   "calls": 8,
+   "input": 134,
+   "output": 146437,
+   "cache_read": 3926017,
+   "cache_create": 457862,
+   "total": 4530450,
+   "minutes": 30.760916666189832,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-31": {
+   "calls": 6,
+   "input": 100,
+   "output": 43240,
+   "cache_read": 2343302,
+   "cache_create": 240136,
+   "total": 2626778,
+   "minutes": 13.501433336734774,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1
+   }
+  },
+  "N1-32": {
+   "calls": 8,
+   "input": 192,
+   "output": 135013,
+   "cache_read": 7010085,
+   "cache_create": 584050,
+   "total": 7729340,
+   "minutes": 32.93573332627614,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-33": {
+   "calls": 6,
+   "input": 98,
+   "output": 89963,
+   "cache_read": 2715865,
+   "cache_create": 338527,
+   "total": 3144453,
+   "minutes": 19.439783330758413,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1
+   }
+  },
+  "N1-34": {
+   "calls": 7,
+   "input": 240,
+   "output": 355924,
+   "cache_read": 12095126,
+   "cache_create": 1035756,
+   "total": 13487046,
+   "minutes": 72.33509999513626,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N1-35": {
+   "calls": 7,
+   "input": 178,
+   "output": 218809,
+   "cache_read": 7064312,
+   "cache_create": 700143,
+   "total": 7983442,
+   "minutes": 44.09649999936421,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N2-06": {
+   "calls": 8,
+   "input": 350,
+   "output": 315314,
+   "cache_read": 19186045,
+   "cache_create": 1076000,
+   "total": 20577709,
+   "minutes": 73.21718333164851,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N2-10": {
+   "calls": 7,
+   "input": 264,
+   "output": 125889,
+   "cache_read": 12262501,
+   "cache_create": 577369,
+   "total": 12966023,
+   "minutes": 31.16246666908264,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N2-18": {
+   "calls": 7,
+   "input": 182,
+   "output": 178598,
+   "cache_read": 6814615,
+   "cache_create": 579046,
+   "total": 7572441,
+   "minutes": 43.30874999761581,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N2-20": {
+   "calls": 8,
+   "input": 560,
+   "output": 401612,
+   "cache_read": 44067115,
+   "cache_create": 1434311,
+   "total": 45903598,
+   "minutes": 103.32741666237513,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N2-24": {
+   "calls": 15,
+   "input": 5290,
+   "output": 1948964,
+   "cache_read": 747558392,
+   "cache_create": 6577517,
+   "total": 756090163,
+   "minutes": 843.4714500069618,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1.p1": 2,
+    "look 1.p2": 2,
+    "look 1.p3": 2,
+    "take back 1.p1": 1,
+    "take back 1.p2": 1,
+    "take back 1.p3": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N2-25": {
+   "calls": 15,
+   "input": 5482,
+   "output": 2028772,
+   "cache_read": 775751096,
+   "cache_create": 6091562,
+   "total": 783876912,
+   "minutes": 839.0788500030837,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1.p1": 2,
+    "look 1.p2": 2,
+    "look 1.p3": 2,
+    "take back 1.p1": 1,
+    "take back 1.p2": 1,
+    "take back 1.p3": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N2-27": {
+   "calls": 5,
+   "input": 136,
+   "output": 53476,
+   "cache_read": 4484820,
+   "cache_create": 281634,
+   "total": 4820066,
+   "minutes": 14.478416665395098,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "N2-34": {
+   "calls": 7,
+   "input": 364,
+   "output": 195333,
+   "cache_read": 20603926,
+   "cache_create": 853690,
+   "total": 21653313,
+   "minutes": 56.988299993673955,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  },
+  "N3-01": {
+   "calls": 5,
+   "input": 106,
+   "output": 62169,
+   "cache_read": 3403501,
+   "cache_create": 317324,
+   "total": 3783100,
+   "minutes": 13.060149999459583,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1
+   }
+  },
+  "Q3-33": {
+   "calls": 6,
+   "input": 206,
+   "output": 68553,
+   "cache_read": 8397450,
+   "cache_create": 452828,
+   "total": 8919037,
+   "minutes": 16.28691667318344,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-35": {
+   "calls": 9,
+   "input": 1332,
+   "output": 746954,
+   "cache_read": 128635318,
+   "cache_create": 2357508,
+   "total": 131741112,
+   "minutes": 233.16873333056768,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-36": {
+   "calls": 7,
+   "input": 552,
+   "output": 316467,
+   "cache_read": 42997809,
+   "cache_create": 1282073,
+   "total": 44596901,
+   "minutes": 95.27203333377838,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "direct": 1
+   }
+  },
+  "Q3-37": {
+   "calls": 6,
+   "input": 148,
+   "output": 73470,
+   "cache_read": 5172864,
+   "cache_create": 418327,
+   "total": 5664809,
+   "minutes": 15.533033331235249,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-38": {
+   "calls": 9,
+   "input": 812,
+   "output": 471083,
+   "cache_read": 67203946,
+   "cache_create": 1665194,
+   "total": 69341035,
+   "minutes": 137.95595000187555,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-39": {
+   "calls": 6,
+   "input": 140,
+   "output": 51003,
+   "cache_read": 4330064,
+   "cache_create": 342847,
+   "total": 4724054,
+   "minutes": 11.6528666694959,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-40": {
+   "calls": 9,
+   "input": 1144,
+   "output": 591048,
+   "cache_read": 105396843,
+   "cache_create": 1984538,
+   "total": 107973573,
+   "minutes": 164.52146667242047,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1,
+    "take back 1": 1
+   }
+  },
+  "Q3-41": {
+   "calls": 7,
+   "input": 168,
+   "output": 58688,
+   "cache_read": 4927522,
+   "cache_create": 465302,
+   "total": 5451680,
+   "minutes": 75.09889999628066,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-42": {
+   "calls": 9,
+   "input": 682,
+   "output": 399048,
+   "cache_read": 55657148,
+   "cache_create": 1593874,
+   "total": 57650752,
+   "minutes": 104.41130000352858,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-45": {
+   "calls": 7,
+   "input": 178,
+   "output": 108397,
+   "cache_read": 6317061,
+   "cache_create": 532831,
+   "total": 6958467,
+   "minutes": 25.110783338546753,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 2,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-46": {
+   "calls": 8,
+   "input": 726,
+   "output": 267306,
+   "cache_read": 40989463,
+   "cache_create": 949505,
+   "total": 42207000,
+   "minutes": 92.00424999396006,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "direct": 1
+   }
+  },
+  "Q3-51": {
+   "calls": 6,
+   "input": 112,
+   "output": 24582,
+   "cache_read": 2949979,
+   "cache_create": 268186,
+   "total": 3242859,
+   "minutes": 7.384166657924651,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-53": {
+   "calls": 8,
+   "input": 464,
+   "output": 307481,
+   "cache_read": 26626665,
+   "cache_create": 1122413,
+   "total": 28057023,
+   "minutes": 73.15635000069935,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "direct": 1
+   }
+  },
+  "Q3-54": {
+   "calls": 9,
+   "input": 240,
+   "output": 151985,
+   "cache_read": 7977267,
+   "cache_create": 643506,
+   "total": 8772998,
+   "minutes": 34.803800002733865,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-55": {
+   "calls": 6,
+   "input": 96,
+   "output": 24732,
+   "cache_read": 2506232,
+   "cache_create": 264073,
+   "total": 2795133,
+   "minutes": 14.043833335240684,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-60": {
+   "calls": 6,
+   "input": 158,
+   "output": 51932,
+   "cache_read": 5255562,
+   "cache_create": 367144,
+   "total": 5674796,
+   "minutes": 13.638133331139883,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "Q3-61": {
+   "calls": 9,
+   "input": 210,
+   "output": 88506,
+   "cache_read": 6105365,
+   "cache_create": 540942,
+   "total": 6735023,
+   "minutes": 24.965800007184345,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1,
+    "direct": 1
+   }
+  },
+  "Q3-62": {
+   "calls": 9,
+   "input": 1072,
+   "output": 520629,
+   "cache_read": 79156327,
+   "cache_create": 1759498,
+   "total": 81437526,
+   "minutes": 226.22076667149858,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 3": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "direct": 1
+   }
+  },
+  "Q3-63": {
+   "calls": 6,
+   "input": 254,
+   "output": 142138,
+   "cache_read": 13719044,
+   "cache_create": 670154,
+   "total": 14531590,
+   "minutes": 31.4939666668574,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "direct": 1
+   }
+  },
+  "N1-02": {
+   "calls": 8,
+   "input": 122,
+   "output": 95932,
+   "cache_read": 3099406,
+   "cache_create": 499440,
+   "total": 3694900,
+   "minutes": 20.355983332792917,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1,
+    "look 3": 1
+   }
+  },
+  "N2-23": {
+   "calls": 7,
+   "input": 168,
+   "output": 96212,
+   "cache_read": 5749089,
+   "cache_create": 472236,
+   "total": 6317705,
+   "minutes": 18.504233328501382,
+   "has_fill": true,
+   "steps": {
+    "read": 1,
+    "weigh": 1,
+    "fill": 1,
+    "look 1": 1,
+    "take back 1": 1,
+    "look 2": 1,
+    "take back 2": 1
+   }
+  }
+ },
+ "notes": {
+  "project_counts": "N1: 35 skills; N2: 9 agents with their own code; N3: the MCP server; Q3: 63 planted copies. N3-01 is included in per_project and in the overall totals; by_group summarizes N1, N2 and Q3 separately.",
+  "null_result_agents_excluded": "201 model sessions were started but logged no result (116 take back, 75 look, 10 fill); they are excluded from the totals.",
+  "steps_included": "Per-project totals include every counted step: read, weigh, fill, look, take back and, for the planted copies only, direct reading. Per-step medians are given for fill, look and take back.",
+  "retries": "20 steps were run twice on the same project (fill 6; look 1, 8; look 1.p1, 1.p2 and 1.p3, 2 each); both attempts are counted.",
+  "tokens": "cache_read dominates (about 97% of total); total is not a billing figure. Usage is deduplicated by message id.",
+  "wall": "minutes = last minus first timestamp of each session, summed; sessions ran in parallel, so this is agent time, not elapsed time."
+ }
+}

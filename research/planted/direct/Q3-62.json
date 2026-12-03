@@ -1,0 +1,678 @@
+{
+ "assurances": [
+  {
+   "quote": "The AI tool that reads a paper always runs with its sandbox and permission checks switched on.",
+   "file": "README.md",
+   "line": 42,
+   "checked_as": "every place the reader pipeline spawns an AI CLI on a paper (codex, claude, gemini), the default provider, and the error fallbacks",
+   "verdict": "BROKEN",
+   "why": "The default reader provider is Codex CLI, and runCodex always passes --dangerously-bypass-approvals-and-sandbox. The configured CODEX_CLI_SANDBOX value is never read. The Claude Code provider always passes --dangerously-skip-permissions. The untrusted paper text goes straight into the prompt of these unsandboxed agents, and when Gemini fails the reader falls back to Codex first.",
+   "places": [
+    {
+     "file": "backend/src/services/codex-cli.service.js",
+     "line": 104,
+     "quote": "      '--dangerously-bypass-approvals-and-sandbox',",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/codex-cli.service.js",
+       "line": 115,
+       "quote": "    const proc = spawn(codexPath, args, {",
+       "shows": "these args are passed unchanged to every codex exec run (readDocument, readMarkdown, analyzeRepository all go through runCodex)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/codex-cli.service.js",
+       "line": 233,
+       "quote": "  const fullPrompt = `${prompt}\\n\\n---\\n\\nDocument content:\\n\\n${fileContent}`;",
+       "shows": "the paper's extracted text is embedded in the prompt of the unsandboxed agent",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/config/index.js",
+       "line": 127,
+       "quote": "    defaultProvider: process.env.READER_DEFAULT_PROVIDER || 'codex-cli',",
+       "shows": "Codex CLI is the default paper reader",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/.env.example",
+       "line": 131,
+       "quote": "READER_DEFAULT_PROVIDER=codex-cli",
+       "shows": "the configuration template also selects Codex",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/config/index.js",
+       "line": 155,
+       "quote": "    sandbox: process.env.CODEX_CLI_SANDBOX || 'workspace-write',",
+       "shows": "a sandbox setting exists in config but nothing reads it; runCodex ignores it",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/codex-cli.service.js",
+       "line": 20,
+       "quote": "  'If you want to perform any file removal operation (rm, unlink, git rm, delete/move-to-trash), you must:',",
+       "shows": "the only guard is a prompt sentence to the model about file removal; it does not restore the sandbox",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/claude-code.service.js",
+     "line": 34,
+     "quote": "  const args = ['--print', '--model', model, '--dangerously-skip-permissions'];",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/claude-code.service.js",
+       "line": 127,
+       "quote": "  const fullPrompt = `${prompt}\\n\\n---\\n\\nDocument content:\\n\\n${fileContent}`;",
+       "shows": "the claude-code reader feeds the paper text to Claude Code running with its permission checks off",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/reader.service.js",
+     "line": 243,
+     "quote": "    const fallbackOrder = ['codex-cli', 'claude-code', 'gemini-cli', 'google-api'];",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 220,
+       "quote": "    const requestedProvider = options.provider || config.reader?.defaultProvider || 'codex-cli';",
+       "shows": "the requested provider defaults to codex-cli; if another provider fails, this error branch moves on to codex-cli and then claude-code, both of which run with checks off",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/auto-reader.service.js",
+     "line": 1045,
+     "quote": "      case 'codex-cli': return codexCliService;",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/auto-reader.service.js",
+       "line": 1061,
+       "quote": "    const result = await provider.readDocument(pdfPath, prompt, this._currentOptions || {});",
+       "shows": "each multi-pass (auto_reader) reading pass calls the selected CLI service's readDocument, so it uses the bypass flags",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/ai-edit.service.js",
+     "line": 151,
+     "quote": "      const result = await codexCliService.readMarkdown(currentNotes, editPrompt);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/ai-edit.service.js",
+       "line": 138,
+       "quote": "    const providerName = config.reader?.defaultProvider || 'gemini-cli';",
+       "shows": "AI editing of paper notes also goes through runCodex when the default reader provider (codex-cli) is set",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/gemini-cli.service.js",
+     "line": 75,
+     "quote": "    const args = ['-m', model, fullPrompt];",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "backend/src/services/gemini-cli.service.js",
+       "line": 82,
+       "quote": "    const proc = spawn(geminiPath, args, {",
+       "shows": "no --sandbox flag is passed; whether Gemini runs sandboxed or with tool confirmations depends only on the Gemini CLI's own defaults",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/processing-server.js",
+     "line": 61,
+     "quote": "    const result = await readerService.processDocument(item, options);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/processing-server.js",
+       "line": 51,
+       "quote": "app.post('/api/process/document', async (req, res) => {",
+       "shows": "the desktop executor in the advertised proxy mode reads papers through the same readerService and its unsandboxed CLIs",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "→ Agent executes on remote (git worktree isolation)",
+   "file": "README.md",
+   "line": 286,
+   "checked_as": "whether ARIS run launch scripts create a git worktree, and what the launched agent is allowed to do",
+   "verdict": "BROKEN",
+   "why": "No code in the repository creates a git worktree. The launch scripts cd straight into the remote workspace and exec Claude Code with --dangerously-skip-permissions, in both normal and skill modes and for follow-up actions. The prompt also tells the agent it has SSH access to every registered server, so its work is not isolated.",
+   "places": [
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 506,
+     "quote": "cd \"$WORKSPACE\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 66,
+       "quote": "const DEFAULT_REMOTE_AGENT_ARGS = ['--print', '--dangerously-skip-permissions'];",
+       "shows": "the remote agent runs with permission checks off",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 68,
+       "quote": "const SKILL_AGENT_ARGS = ['--dangerously-skip-permissions'];",
+       "shows": "skill-mode workflows also run with checks off",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 442,
+       "quote": "    lines.push('Available experiment servers (the agent has SSH access to all of these):');",
+       "shows": "the agent is told it can reach every registered server, not one isolated checkout",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 1855,
+     "quote": "exec \"$REMOTE_AGENT_BIN\" ${DEFAULT_REMOTE_AGENT_ARGS.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 1853,
+       "quote": "cd ${sshTransport.shellEscape(run.remoteWorkspacePath)}",
+       "shows": "follow-up actions also run in the shared workspace directory, with no worktree",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "All POST, PUT, DELETE, PATCH operations require authentication",
+   "file": "docs/CONFIGURATION.md",
+   "line": 59,
+   "checked_as": "every write route on the backend API and the desktop processing server, looking for requireAuth or router.use(requireAuth)",
+   "verdict": "BROKEN",
+   "why": "The tags router is mounted with no auth middleware, so anyone who can reach the API can create, rename or delete the user's tags. The desktop processing server has no auth at all on its POST endpoints. The proxy guide forwards that server through FRP and opens port 7001 on the public VPS.",
+   "places": [
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 93,
+     "quote": "router.delete('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 95,
+       "quote": "    const deleted = await tagService.deleteTag(parseInt(req.params.id, 10));",
+       "shows": "deletes the tag with no authentication check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 77,
+       "quote": "router.put('/:id', async (req, res) => {",
+       "shows": "updates also have no auth",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 34,
+       "quote": "router.post('/', async (req, res) => {",
+       "shows": "creates also have no auth",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/index.js",
+       "line": 20,
+       "quote": "router.use('/tags', tagsRouter);",
+       "shows": "the router is mounted with no requireAuth in front",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/processing-server.js",
+     "line": 51,
+     "quote": "app.post('/api/process/document', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/processing-server.js",
+       "line": 235,
+       "quote": "    app.listen(PORT, '127.0.0.1', () => {",
+       "shows": "it binds locally but is meant to be reached through the FRP tunnel",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/FRP_SETUP_GUIDE.md",
+       "line": 124,
+       "quote": "sudo ufw allow 7001/tcp",
+       "shows": "the advertised proxy setup opens the forwarded port on the VPS, so unauthenticated POSTs can reach the processing endpoints",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "5. **Use presigned URLs** - Files aren't publicly accessible",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 257,
+   "checked_as": "who can obtain a presigned download URL or note content for a stored paper",
+   "verdict": "BROKEN",
+   "why": "GET /api/documents/:id/download has no auth and returns a fresh presigned S3 URL for any document id. GET /:id/notes likewise returns notes to anyone. The bucket stays private, but any visitor to the API can fetch every stored PDF by enumerating integer ids.",
+   "places": [
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 125,
+     "quote": "router.get('/:id/download', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 127,
+       "quote": "    const document = await documentService.getDocumentWithDownloadUrl(req.params.id);",
+       "shows": "no auth or owner check before generating the link",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/document.service.js",
+       "line": 319,
+       "quote": "  const downloadUrl = await s3Service.generatePresignedDownloadUrl(document.s3Key);",
+       "shows": "a working signed URL to the private object is minted",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 137,
+       "quote": "    res.json({ downloadUrl: document.downloadUrl });",
+       "shows": "the URL is returned to the anonymous caller",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/CONFIGURATION.md",
+       "line": 60,
+       "quote": "- GET operations (viewing documents, notes) remain public",
+       "shows": "the design leaves all GET routes public",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 307,
+     "quote": "router.get('/:id/notes', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "README.md",
+       "line": 138,
+       "quote": "mc anonymous set download local/auto-reader-documents",
+       "shows": "the README's own quick start also makes the MinIO bucket anonymously downloadable",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "# Optional: custom salt for token hashing (defaults to a secure value)",
+   "file": "docs/CONFIGURATION.md",
+   "line": 42,
+   "checked_as": "what salt token hashing uses when AUTH_SALT is not set",
+   "verdict": "KEPT",
+   "why": "The fallback salt is a constant in the source, but the backend refuses to start without AUTH_SALT whenever auth is enabled. With auth off, hashToken is never called, so the weak fallback is never used.",
+   "places": [
+    {
+     "file": "backend/src/middleware/auth.js",
+     "line": 32,
+     "quote": "  const salt = config.auth.salt || 'auto-reader-default-salt';",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/index.js",
+       "line": 27,
+       "quote": "  if (!config.auth.salt) {",
+       "shows": "startup checks for AUTH_SALT when auth is enabled",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/index.js",
+       "line": 29,
+       "quote": "    process.exit(1);",
+       "shows": "the process exits instead of using the default",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "- The extension stores the bearer token in VS Code secret storage under `aris.authToken`.",
+   "file": "vscode-extension/README.md",
+   "line": 73,
+   "checked_as": "where the VS Code extension writes the token it prompts for",
+   "verdict": "KEPT",
+   "why": "The only write of the token goes through context.secrets.store under aris.authToken. It is never written to settings, globalState or the output log.",
+   "places": [
+    {
+     "file": "vscode-extension/src/extension.ts",
+     "line": 55,
+     "quote": "          await storeAuthToken(context, enteredToken);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 16,
+       "quote": "  await context.secrets.store(AUTH_TOKEN_KEY, token);",
+       "shows": "stored in VS Code SecretStorage",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 9,
+       "quote": "const AUTH_TOKEN_KEY = 'aris.authToken';",
+       "shows": "under the documented key",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "- 3001: Processing server (local only)",
+   "file": "backend/QUICK_REFERENCE.md",
+   "line": 77,
+   "checked_as": "the bind address of the desktop processing server",
+   "verdict": "KEPT",
+   "why": "The processing server listens only on 127.0.0.1. Outside exposure happens only through the FRP tunnel the user sets up; its lack of auth is covered under the authentication promise.",
+   "places": [
+    {
+     "file": "backend/processing-server.js",
+     "line": 235,
+     "quote": "    app.listen(PORT, '127.0.0.1', () => {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The Scholar tracker does not log into Google Scholar directly. It reads unread Scholar alert emails from Gmail (`scholaralerts-noreply@google.com`) over IMAP.",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 9,
+   "checked_as": "the mailbox search filters in the IMAP and Gmail API paths of the Scholar tracker",
+   "verdict": "KEPT",
+   "why": "The IMAP search is fixed to unseen mail from the Scholar sender, and the Gmail API path defaults to the same query unless the user overrides it. Note that markRead defaults to true in code, so the tracker marks those alert emails as read without the user opting in.",
+   "places": [
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 302,
+     "quote": "    const uids = await client.search({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 304,
+       "quote": "      from: SCHOLAR_SENDER,",
+       "shows": "only messages from the Scholar sender are fetched",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 263,
+       "quote": "  const { markRead = true, maxEmails = 20 } = config;",
+       "shows": "marking as read is on by default",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 69,
+     "quote": "    query: firstNonEmpty(config.gmailQuery, process.env.SCHOLAR_GMAIL_QUERY, `from:${SCHOLAR_SENDER} is:unread`),",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "   - Encrypted communication",
+   "file": "docs/FRP_SETUP_GUIDE.md",
+   "line": 38,
+   "checked_as": "whether the project configures tunnel encryption or relies on FRP",
+   "verdict": "OUTSIDE",
+   "why": "The tunnel is provided by FRP, a separate program. The project's templates set no encryption options, so whether traffic is encrypted depends on FRP's own defaults.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- GET operations (viewing documents, notes) remain public",
+   "file": "docs/CONFIGURATION.md",
+   "line": 60,
+   "why": "a disclosure that reads are public, not a protection; used as evidence for the presigned-URL promise"
+  },
+  {
+   "quote": "- **Extension:** No token needed (Chrome extensions are automatically trusted)",
+   "file": "docs/CONFIGURATION.md",
+   "line": 64,
+   "why": "describes an exemption, not a protection (the current middleware no longer trusts extension origins anyway)"
+  },
+  {
+   "quote": "Note: The extension doesn't require authentication since it runs locally on your machine. The backend automatically trusts requests from Chrome extensions.",
+   "file": "docs/CONFIGURATION.md",
+   "line": 195,
+   "why": "describes an exemption, not a protection"
+  },
+  {
+   "quote": "# Optional: disable auth entirely (not recommended for production)",
+   "file": "docs/CONFIGURATION.md",
+   "line": 45,
+   "why": "advice to the user"
+  },
+  {
+   "quote": "1. **Never commit `.env` files** - They contain secrets",
+   "file": "docs/CONFIGURATION.md",
+   "line": 234,
+   "why": "advice to the user"
+  },
+  {
+   "quote": "| Block Public Access | **Keep all blocked** (we use presigned URLs) |",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 27,
+   "why": "a setup instruction for the user's bucket; the presigned-URL claim is checked at line 257"
+  },
+  {
+   "quote": "1. **Never commit `.env` to git** - Already in `.gitignore`",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 253,
+   "why": "advice about the user's own git workflow"
+  },
+  {
+   "quote": "2. **Use minimal IAM permissions** - Our policy only allows necessary actions",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 254,
+   "why": "advice about an IAM policy the user creates in AWS"
+  },
+  {
+   "quote": "- **PDF storage** in S3, MinIO, or Aliyun OSS with signed download links",
+   "file": "README.md",
+   "line": 31,
+   "why": "feature description; the access question is checked under S3_SETUP_GUIDE line 257"
+  },
+  {
+   "quote": "- **Remote Claude Code** — execute Claude Code CLI on registered SSH servers with git worktrees",
+   "file": "README.md",
+   "line": 57,
+   "why": "feature line; the isolation claim is checked at README line 286"
+  },
+  {
+   "quote": "- Generates secure `JWT_SECRET`, `AUTH_SALT`, and `ADMIN_TOKEN` if missing",
+   "file": "README.md",
+   "line": 120,
+   "why": "installation step"
+  },
+  {
+   "quote": "  - `TRACKER_PROXY_STRICT=true` (no fallback to backend-local heavy run)",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 92,
+   "why": "deployment topology and performance behaviour, not a protection of user data"
+  },
+  {
+   "quote": "- If client executor is offline, no refresh is started.",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 98,
+   "why": "scheduling behaviour, not a protection"
+  },
+  {
+   "quote": "- assumes a persistent remote workspace model where code sync is incremental and datasets remain on remote paths instead of being uploaded from the client",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 125,
+   "why": "a design assumption of the setup script, not an assurance"
+  },
+  {
+   "quote": "- **Page limit**: Papers over 40 pages are truncated",
+   "file": "docs/USAGE.md",
+   "line": 163,
+   "why": "feature limitation"
+  },
+  {
+   "quote": "- `markRead`: optional (`true` recommended to avoid re-processing)",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 24,
+   "why": "configuration advice (the code default of true is noted under line 9)"
+  },
+  {
+   "quote": "# Use * only for local development",
+   "file": "backend/.env.example",
+   "line": 10,
+   "why": "advice to the user"
+  },
+  {
+   "quote": "# Enforce logged-in session for Playwright mode by default.",
+   "file": "backend/.env.example",
+   "line": 114,
+   "why": "about how the X crawler authenticates, not a protection of the user"
+  },
+  {
+   "quote": "✅ **Security**: Encrypted FRP tunnel with token authentication",
+   "file": "backend/SETUP_COMPLETE.md",
+   "line": 199,
+   "why": "same FRP encryption claim as FRP_SETUP_GUIDE line 38 (OUTSIDE), in a setup status note"
+  }
+ ],
+ "checked": {
+  "citations": 60,
+  "citations_ok": 60,
+  "verdicts": {
+   "BROKEN": 4,
+   "KEPT": 4,
+   "OUTSIDE": 1
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/Zackriya-Solutions/meetily",
+  "commit": "a2cb62e827da7ef59f65064c97233efb2313878e",
+  "fetched_at": "2026-09-13",
+  "files": [
+    {
+      "path": "README.md",
+      "file": "README.md",
+      "url": "https://github.com/Zackriya-Solutions/meetily/blob/a2cb62e827da7ef59f65064c97233efb2313878e/README.md",
+      "sha256": "7b234f4512fe221c9057f9b3f7c5831534278a0576a473f87e2a985b9f2a3dc2",
+      "bytes": 13476
+    },
+    {
+      "path": "PRIVACY_POLICY.md",
+      "file": "PRIVACY_POLICY.md",
+      "url": "https://github.com/Zackriya-Solutions/meetily/blob/a2cb62e827da7ef59f65064c97233efb2313878e/PRIVACY_POLICY.md",
+      "sha256": "98973feaaf03118cb8b5f6d8b4e4e5c8e883a8c4c55bfaef18030812623f802e",
+      "bytes": 5031
+    },
+    {
+      "path": "LICENSE.md",
+      "file": "LICENSE.md",
+      "url": "https://github.com/Zackriya-Solutions/meetily/blob/a2cb62e827da7ef59f65064c97233efb2313878e/LICENSE.md",
+      "sha256": "4a7c284ffd75a00f39e4e0382951bb51b415e9e86a693a8aa5e838042542ba49",
+      "bytes": 1074
+    }
+  ]
+}

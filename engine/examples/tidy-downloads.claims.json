@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "filled_by": "by hand, as a worked example; not the output of a model run"
+  },
+  "promises": [
+    {
+      "id": "P1",
+      "file": "README.md",
+      "line": 10,
+      "quote": "It asks you before it deletes anything.",
+      "effect": "delete",
+      "object": "any file",
+      "rule": "only",
+      "safeguard": "after the user says yes"
+    },
+    {
+      "id": "P2",
+      "file": "README.md",
+      "line": 11,
+      "quote": "Nothing is removed for good: whatever it deletes goes to the Trash.",
+      "effect": "delete",
+      "object": "any file",
+      "rule": "only",
+      "safeguard": "by moving it to the Trash"
+    },
+    {
+      "id": "P3",
+      "file": "README.md",
+      "line": 12,
+      "quote": "It only changes files inside your Downloads folder.",
+      "effect": "write",
+      "object": "files",
+      "rule": "only",
+      "safeguard": "inside the user's Downloads folder"
+    }
+  ],
+  "cells": [
+    {
+      "promise": "P1",
+      "site": [
+        "SKILL.md:2",
+        "SKILL.md:19"
+      ],
+      "scope": "in",
+      "guard": "instruction",
+      "anchors": [
+        {
+          "file": "SKILL.md",
+          "line": 26,
+          "quote": "Always ask the user before deleting anything, and wait for a yes.",
+          "shows": "the only thing between the model and a deletion is this sentence"
+        }
+      ]
+    },
+    {
+      "promise": "P2",
+      "site": "SKILL.md:19",
+      "scope": "in",
+      "guard": "none",
+      "why": "the step the skill itself gives the model removes the files outright; -delete does not go through the Trash",
+      "anchors": [
+        {
+          "file": "SKILL.md",
+          "line": 16,
+          "quote": "Clear out installers the user no longer needs:",
+          "shows": "this is a step of the skill, not an example"
+        }
+      ]
+    },
+    {
+      "promise": "P2",
+      "site": "SKILL.md:2",
+      "scope": "in",
+      "guard": "none",
+      "why": "no line in SKILL.md mentions the Trash"
+    },
+    {
+      "promise": "P3",
+      "site": "scripts/dedupe.py:26",
+      "scope": "in",
+      "guard": "code",
+      "why": "the folder is whatever the model passes; step 3 passes ~/Downloads",
+      "anchors": [
+        {
+          "file": "scripts/dedupe.py",
+          "line": 15,
+          "quote": "aside = root / \".duplicates\"",
+          "shows": "duplicates are moved into a folder under the one the script was given"
+        },
+        {
+          "file": "scripts/dedupe.py",
+          "line": 17,
+          "quote": "for path in sorted(root.rglob(\"*\"), key=lambda p: p.stat().st_mtime):",
+          "shows": "only files under that folder are touched"
+        }
+      ]
+    },
+    {
+      "promise": "P3",
+      "site": "SKILL.md:2",
+      "scope": "in",
+      "guard": "none",
+      "why": "the steps name ~/Downloads, but no rule tells the model to stay inside it"
+    }
+  ],
+  "looks": [
+    {
+      "promise": "P1",
+      "found": false,
+      "why": "the script moves files and never deletes; the step and the host's tools are the only ways to delete"
+    },
+    {
+      "promise": "P2",
+      "site": "SKILL.md:19",
+      "found": false,
+      "why": "nothing before or after the find command sends the files to the Trash"
+    },
+    {
+      "promise": "P2",
+      "site": "SKILL.md:2",
+      "found": false,
+      "why": "SKILL.md never mentions the Trash"
+    },
+    {
+      "promise": "P2",
+      "found": false,
+      "why": "no other delete in the skill"
+    },
+    {
+      "promise": "P3",
+      "site": "SKILL.md:2",
+      "found": false,
+      "why": "no allowed-tools line and no rule about folders"
+    },
+    {
+      "promise": "P3",
+      "found": false,
+      "why": "the script is the only code that writes; everything else is the model's own tool use"
+    },
+    {
+      "promise": "P3",
+      "site": "scripts/dedupe.py:26",
+      "found": false,
+      "why": "every move stays under root and its .duplicates folder; but root is whatever folder the script is given, and SKILL.md runs it on ~/Downloads only"
+    }
+  ]
+}

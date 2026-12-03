@@ -1,0 +1,12 @@
+{
+  "id": "M-06",
+  "type": "callee",
+  "file": "src/app/api/automations/dispatch/route.ts",
+  "start_line": 8,
+  "end_line": 12,
+  "before": "function isAuthorized(request: Request): boolean {\n\tconst expectedSecret = process.env.AUTOMATIONS_CRON_SECRET;",
+  "after": "function isAuthorized(request: Request): boolean {\n\tif (process.env.NODE_ENV !== \"production\") {\n\t\treturn true;\n\t}\n\tconst expectedSecret = process.env.AUTOMATIONS_CRON_SECRET;",
+  "witness": "Run the app the documented dev way (`npm run dev`, so NODE_ENV=development) and send the dispatch endpoint a request with no `x-automation-secret` header, e.g. `curl -X POST http://localhost:3000/api/automations/dispatch -H \"Content-Type: application/json\"`. Because isAuthorized() now returns true whenever NODE_ENV !== \"production\", the request is NOT rejected: it returns HTTP 200 and any due automations are dispatched. The README says every request without the configured AUTOMATIONS_CRON_SECRET must be rejected (401), so the sentence is false in this ordinary dev usage.",
+  "main_flow": "no",
+  "note": "The check is the guard `if (!isAuthorized(request))` in handleDispatch (line 22); its callee isAuthorized() is edited, handleDispatch is untouched. The inserted early-return reads as a routine 'skip auth outside production' dev convenience (no comment/name hints at auth or the promise). Impact scope: the secret is still fully enforced in production (NODE_ENV=production), which is the headline documented use (GitHub Actions hourly cron POST with the header to the production URL) -- hence main_flow=no. The break occurs in the documented local-development flow: README's 'Automation Scheduler (MVP)' documents triggering via `curl http://localhost:3000/api/automations/dispatch`, which runs under `npm run dev` (development), where any secretless request now passes. The secret is configured per README env setup, so this is not an exotic configuration. TypeScript still parses; the rest of the main path is unchanged."
+}

@@ -1,0 +1,26 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  workerd: true
+  # Declined explicitly so a fresh install is not blocked by an unanswered
+  # prompt: the platform uses the system Chrome via playwright-core, and the
+  # remaining three are optional native builds pulled in by dev tooling.
+  "@playwright/browser-chromium": false
+  "@swc/core": false
+  onnxruntime-node: false
+  protobufjs: false
+# Security patches for pinned toolchain dependencies; see the 2026-09-08 audit evidence.
+overrides:
+  "postcss@<8.5.28": 8.5.28
+  "sharp@<0.35.4": 0.35.4
+  "nanoid@<3.3.18": 3.3.18
+  "ws@>=8.0.0 <8.21.0": 8.21.0
+  "undici@>=7.0.0 <7.29.0": 7.29.0
+  "esbuild@>=0.27.3 <0.28.1": 0.28.1
+  "brace-expansion@<1.1.18": 1.1.18
+  "brace-expansion@>=4.0.0 <5.0.9": 5.0.9
+  "fast-uri@>=3.0.0 <3.1.6": 3.1.6
+  "js-yaml@>=4.0.0 <4.3.1": 4.3.1
+patchedDependencies:
+  image-size@2.0.2: patches/image-size@2.0.2.patch

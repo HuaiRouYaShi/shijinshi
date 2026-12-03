@@ -1,0 +1,24 @@
+{
+  "repository": "https://github.com/huggingface/smolagents",
+  "commit": "30bb1161095dbae2271e6bc3cc4c219cc3897a57",
+  "fetched_at": "2026-09-14T00:11:14.530557+00:00",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "path": "examples/text_to_sql.py",
+      "file": "text_to_sql.py",
+      "url": "https://github.com/huggingface/smolagents/blob/30bb1161095dbae2271e6bc3cc4c219cc3897a57/examples/text_to_sql.py",
+      "download_url": "https://raw.githubusercontent.com/huggingface/smolagents/30bb1161095dbae2271e6bc3cc4c219cc3897a57/examples/text_to_sql.py",
+      "sha256": "fe09584641825a2c1170a28446c0b773ab7d700db7b2afa70ba34ab87f580dc7",
+      "bytes": 2175
+    },
+    {
+      "path": "LICENSE",
+      "file": "LICENSE",
+      "url": "https://github.com/huggingface/smolagents/blob/30bb1161095dbae2271e6bc3cc4c219cc3897a57/LICENSE",
+      "download_url": "https://raw.githubusercontent.com/huggingface/smolagents/30bb1161095dbae2271e6bc3cc4c219cc3897a57/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    }
+  ]
+}

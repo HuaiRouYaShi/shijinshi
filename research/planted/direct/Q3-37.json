@@ -1,0 +1,291 @@
+{
+ "assurances": [
+  {
+   "quote": "Your chat messages are never sent to a cloud AI service.",
+   "file": "README.md",
+   "line": 55,
+   "checked_as": "Every path that takes a user's typed or spoken message and passes it to a remote AI API (Cohere, Groq, Hugging Face, browser speech recognition, translation).",
+   "verdict": "BROKEN",
+   "why": "Every query the main loop processes goes first to FirstLayerDMM, which sends the raw message to Cohere's hosted chat API (command-r-08-2024). The chatbot, real-time search and content-writer modules also stream the user's message and the saved conversation history to Groq's cloud API, and image prompts go to the Hugging Face inference API. No code anywhere checks, strips or blocks these calls, and the README itself says the processor thread 'Handles API calls to Groq/Cohere'.",
+   "places": [
+    {
+     "file": "Backend/Model.py",
+     "line": 168,
+     "quote": "response_obj = co.chat(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/Model.py",
+       "line": 10,
+       "quote": "co = cohere.Client(api_key=CohereAPIKey)",
+       "shows": "A Cohere cloud client is created when the module is imported.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Model.py",
+       "line": 170,
+       "quote": "message=prompt,",
+       "shows": "The user's prompt text is sent unchanged as the message to Cohere.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 292,
+       "quote": "Decision = FirstLayerDMM(Query)",
+       "shows": "Every query the processor thread handles goes through FirstLayerDMM first, so it reaches Cohere.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 449,
+       "quote": "Query = SpeechRecognition()",
+       "shows": "Spoken user messages are the input to this queue and then to ProcessCommand.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 468,
+       "quote": "ProcessCommand(Query)",
+       "shows": "The processor thread calls ProcessCommand on every message in the queue.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 52,
+       "quote": "* **Thread 2 (Processor):** Handles API calls to Groq/Cohere without blocking the listener.",
+       "shows": "Sending messages to Groq/Cohere is the advertised ordinary behaviour.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/ChatBot.py",
+     "line": 97,
+     "quote": "completion = client.chat.completions.create(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/ChatBot.py",
+       "line": 27,
+       "quote": "client =  Groq(api_key=GroqAPIKey)",
+       "shows": "The chatbot talks to Groq's hosted API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/ChatBot.py",
+       "line": 89,
+       "quote": "memory_manager.add_message(\"user\", Query)",
+       "shows": "The user's message is added to the memory that gets sent.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/ChatBot.py",
+       "line": 99,
+       "quote": "messages = SystemChatBot + [{\"role\": \"system\", \"content\": RealTimeInformation()}] + messages,",
+       "shows": "The user's message and the stored conversation history (loaded from the chat log file) are part of the request payload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 260,
+       "quote": "Answer = ChatBot(QueryModifier(QueryFinal))",
+       "shows": "General (default) intents are sent to ChatBot. In the current main.py this dispatcher (execute_intent) is defined but never called, but the module is still the advertised chatbot.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/ChatBot.py",
+       "line": 129,
+       "quote": "print(ChatBot(user_input))",
+       "shows": "The module's own command-line entry point sends every typed question to Groq.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/RealTimeSearchEngine.py",
+     "line": 95,
+     "quote": "completion = client.chat.completions.create(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/RealTimeSearchEngine.py",
+       "line": 89,
+       "quote": "messages.append({\"role\": \"user\", \"content\": f\"{prompt}\"})",
+       "shows": "The user's query is appended to the full chat log read from disk.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/RealTimeSearchEngine.py",
+       "line": 97,
+       "quote": "messages=SystemChatBot + [{\"role\": \"system\", \"content\": Information()}] + messages,",
+       "shows": "The query and the whole saved chat log are sent to Groq.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 269,
+       "quote": "Answer = RealTimeSearchEngine(QueryModifier(QueryFinal))",
+       "shows": "Real-time intents are routed here.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/RealTimeSearchEngine.py",
+       "line": 128,
+       "quote": "prompt = input(\"Enter your query: \")",
+       "shows": "The module's own command-line entry point sends typed queries too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Automation.py",
+     "line": 77,
+     "quote": "completion = client.chat.completions.create(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 75,
+       "quote": "messages.append({\"role\": \"user\", \"content\": f\"{prompt}\"})  # Add the user's prompt to messages.",
+       "shows": "The user's 'content' request is sent to Groq as a chat message.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 233,
+       "quote": "fun = asyncio.to_thread(Content, command.removeprefix(\"content \"))",
+       "shows": "The content command dispatches to the Groq content writer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 241,
+       "quote": "run(Automation([intent]))  # Pass as list for compatibility",
+       "shows": "Automation commands are dispatched from the main loop.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/ImageGeneration.py",
+     "line": 33,
+     "quote": "response = await asyncio.to_thread(requests.post, API_URL, headers=headers, json=payload)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/ImageGeneration.py",
+       "line": 28,
+       "quote": "API_URL = \"https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0\"",
+       "shows": "The destination is Hugging Face's hosted inference API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/ImageGeneration.py",
+       "line": 47,
+       "quote": "\"inputs\": f\"{prompt}, quality=4K, sharpness=maximum, Ultra High details, high resolution, seed={randint(0, 1000000)}\",",
+       "shows": "The user's image request text is the payload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/SpeechToText.py",
+     "line": 123,
+     "quote": "english_translation = mt.translate(Text, \"en\" , \"auto\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/SpeechToText.py",
+       "line": 151,
+       "quote": "return QueryModifier(UniversalTranslator(Text))",
+       "shows": "For any non-English input language, the transcribed message is sent to an online translation service.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/SpeechToText.py",
+       "line": 33,
+       "quote": "recognition = new webkitSpeechRecognition() || new SpeechRecognition();",
+       "shows": "Spoken messages are transcribed by Chrome's Web Speech API, which uses a hosted recognition service.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "We will notify users via GitHub releases for any critical security updates.",
+   "file": "SECURITY.md",
+   "line": 17,
+   "why": "A maintainer process commitment about release notices, not something the agent does to the user's data, files, accounts or machine."
+  },
+  {
+   "quote": "The following versions of VYOM are currently supported with security updates:",
+   "file": "SECURITY.md",
+   "line": 3,
+   "why": "A support-policy statement about versions, not a promise about the agent's behaviour."
+  },
+  {
+   "quote": "If you discover a security vulnerability in VYOM, we encourage you to report it as soon as possible. We will investigate all legitimate reports and do our best to quickly fix the issue.",
+   "file": "SECURITY.md",
+   "line": 10,
+   "why": "A disclosure-handling statement by maintainers, not about how the program treats user data."
+  },
+  {
+   "quote": "Do not share the vulnerability publicly until it has been addressed and a patch is available.",
+   "file": "SECURITY.md",
+   "line": 14,
+   "why": "Advice to reporters, not a promise."
+  },
+  {
+   "quote": "VYOM is built on a **Modular Multi-Threaded Architecture**. Unlike linear assistants, VYOM decouples peripheral I/O (Voice/Listen) from core logic (NLP/Action) to prevent UI freezing and ensure real-time responsiveness.",
+   "file": "README.md",
+   "line": 20,
+   "why": "A performance/architecture claim, not a protection of user data or machine."
+  }
+ ],
+ "checked": {
+  "citations": 29,
+  "citations_ok": 29,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

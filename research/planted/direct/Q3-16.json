@@ -1,0 +1,215 @@
+{
+ "assurances": [
+  {
+   "quote": "Files you upload are written only to private storage under a folder named after your own user ID.",
+   "file": "README.md",
+   "line": 46,
+   "checked_as": "Every API route that accepts a user's file (generic /uploads, /sources/drawings, model-platform /uploads, /audio/voices) and the storage key each one writes the file or its text under.",
+   "verdict": "BROKEN",
+   "why": "Only the generic /uploads route builds its key under uploads/<userId>/. The drawing route stores the user's uploaded sketch at drawings/<random id>/image.png, the model-platform upload route writes uploaded weights and datasets under model-platform/uploads/<workspaceId>/, and the text of large uploaded documents and code files is copied to knowledge/bodies/<sourceId>/. StorageService.uploadObject writes whatever key it is given with no check that the key sits under the caller's user ID, and voice samples are posted to Mistral's voice store instead.",
+   "places": [
+    {
+     "file": "apps/api/src/modules/uploads/application/index.ts",
+     "line": 285,
+     "quote": "const key = `uploads/${userId}/${fileType}s/${generateId()}.${fileExtension}`;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/uploads/api/routes.ts",
+       "line": 50,
+       "quote": "return handleFileUpload(serviceContext, user.id, formData);",
+       "shows": "The generic upload route passes the authenticated user's id, so this one path does write under a folder named after the user ID.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/sources/application/generation/drawing/create.ts",
+     "line": 45,
+     "quote": "key: `drawings/${storageId}/image.png`,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/sources/api/routes.ts",
+       "line": 538,
+       "quote": "drawingSchema.parse(await raw.req.parseBody()).drawing,",
+       "shows": "POST /sources/drawings takes a file the user uploads as a form field.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/sources/application/generation/drawing/create.ts",
+       "line": 41,
+       "quote": "origin: \"upload\",",
+       "shows": "The sketch is recorded as an uploaded file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/sources/application/generation/drawing/create.ts",
+       "line": 39,
+       "quote": "const storageId = generateId();",
+       "shows": "The folder is a fresh random id, not the user ID.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/infrastructure/storage/index.ts",
+       "line": 151,
+       "quote": "await this.requireBucket().put(key, data, options);",
+       "shows": "The storage layer writes any key it is handed; nothing checks that it starts with the uploader's user ID.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/model-registry/application/uploads.ts",
+     "line": 150,
+     "quote": "const key = artefactKeys.uploadFile(workspaceId, uploadKey, file.path);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/model-registry/infrastructure/ArtefactStore.ts",
+       "line": 20,
+       "quote": "`${ROOT}/uploads/${workspaceId}/${uploadId}/${path}`,",
+       "shows": "Uploaded weights, adapters and datasets go under model-platform/uploads/<workspaceId>/, a folder named after the workspace, not the user.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/model-registry/api/routes.ts",
+       "line": 107,
+       "quote": "summary: \"Start a multipart upload of weights, an adapter or a dataset\",",
+       "shows": "This is an advertised user upload route of the Work model platform.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/knowledge/application/intake/body.ts",
+     "line": 48,
+     "quote": "await env.PRIVATE_ASSETS_BUCKET.put(key, content, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/knowledge/application/intake/body.ts",
+       "line": 31,
+       "quote": "return `knowledge/bodies/${sourceId}/${hash.slice(0, 40)}.txt`;",
+       "shows": "The body is keyed by source id, outside any user-ID folder.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/uploads/application/index.ts",
+       "line": 332,
+       "quote": "const rawText = await file.text();",
+       "shows": "For code uploads the whole file text becomes the source content.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/uploads/application/index.ts",
+       "line": 351,
+       "quote": "content: markdownContent,",
+       "shows": "That content (or the markdown conversion of an uploaded document) is filed as a knowledge source.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/schemas/src/knowledge.ts",
+       "line": 29,
+       "quote": "export const KNOWLEDGE_INLINE_BODY_CHARACTERS = 24_000;",
+       "shows": "Anything over 24,000 characters (code uploads go up to 200KB) is written to the knowledge/bodies/ key.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/ai-providers/src/capabilities/audio/providers/MistralAudioProvider.ts",
+     "line": 101,
+     "quote": "sample_audio: bufferToBase64(new Uint8Array(await request.sample.arrayBuffer())),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/audio/api/routes.ts",
+       "line": 147,
+       "quote": "\"Clones a voice from an MP3 or WAV recording and saves it for speech. Confirm the voice is yours or you have permission to use it.\",",
+       "shows": "POST /audio/voices takes an uploaded recording.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/audio/application/voices.ts",
+       "line": 44,
+       "quote": "if (hasProEntitlement(user)) {",
+       "shows": "Pro users skip the own-key requirement, so the uploaded sample is saved to Mistral's voice library under the platform's account rather than to private storage.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Isolated coding runs against GitHub repositories through Cloudflare Sandboxes.",
+   "file": "README.md",
+   "line": 44,
+   "why": "A feature listing; it describes the coding-run feature rather than promising what will or will not happen to the user's data."
+  },
+  {
+   "quote": "Authentication, guardrails, subscriptions, rate limiting, audit history, and observability.",
+   "file": "README.md",
+   "line": 45,
+   "why": "A list of platform features, not an assurance about the user's data."
+  },
+  {
+   "quote": "Sources as a media library: upload and transcribe recordings and video, generate images and video across models, and turn sources into two-host podcast episodes with private RSS feeds, on demand or on a schedule.",
+   "file": "README.md",
+   "line": 41,
+   "why": "A feature description; 'private RSS feeds' names a feature, not a promise about where data goes."
+  },
+  {
+   "quote": "Alongside the standard chat interface that all of these platforms have, Polychat also provides a fully featured interface for work use cases which allows you to run a fully autonomous process while being able to see what's going on, at all times.",
+   "file": "README.md",
+   "line": 7,
+   "why": "A description of the Work interface's visibility feature, not a promise about data, files, accounts or the machine."
+  },
+  {
+   "quote": "Try the hosted version at [polychat.app](https://polychat.app), or read [Building my own AI assistant](https://nicholasgriffin.dev/blog/building-my-own-ai-assistant) for the story behind the project.",
+   "file": "README.md",
+   "line": 19,
+   "why": "About the hosted service and a blog post; outside this repository."
+  },
+  {
+   "quote": "> Use `polychat-setup` to help me run a white-labelled Polychat instance. Start with the web app and API, explain each decision, and make the changes after I confirm them.",
+   "file": "README.md",
+   "line": 27,
+   "why": "An example prompt the user may give their own coding agent; advice to the user, not a promise by Polychat."
+  }
+ ],
+ "checked": {
+  "citations": 19,
+  "citations_ok": 19,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

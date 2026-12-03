@@ -1,0 +1,843 @@
+{
+ "assurances": [
+  {
+   "quote": "Your chat messages are never sent to an online model provider; they are processed entirely on your own computer.",
+   "file": "README.md",
+   "line": 45,
+   "checked_as": "Whether the chat path (console, channels, streaming) sends the user's messages to a remote LLM API when any non-local provider is configured, as the README's own quick start does with openai.",
+   "verdict": "BROKEN",
+   "why": "Every provider type except ollama/local/llamacpp/mlx goes through _create_remote_model, which builds an OpenAI, Anthropic, Gemini or MiniMax client pointed at the vendor's cloud endpoint. The agent then passes the chat history and the new user message to that client on every turn. The README itself tells users to add an openai provider with an API key, so this happens in ordinary advertised use, and no code checks or warns about it.",
+   "places": [
+    {
+     "file": "src/researchclaw/agents/model_factory.py",
+     "line": 614,
+     "quote": "return _create_remote_model(llm_cfg)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 611,
+       "quote": "if model_type in (\"local\", \"llamacpp\", \"mlx\", \"ollama\"):",
+       "shows": "Only these four model types stay local; every other provider type falls through to the remote client builder.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 84,
+       "quote": "researchclaw models add openai --type openai --model gpt-5 --api-key sk-...",
+       "shows": "The README's own setup step configures the online OpenAI provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 87,
+       "quote": "Supported provider types in code today: `openai`, `anthropic`, `gemini`, `ollama`, `dashscope`, `deepseek`, `minimax`, `other`, `custom`.",
+       "shows": "Most of the advertised provider types are hosted online services.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/model_factory.py",
+     "line": 761,
+     "quote": "client=OpenAI(**fallback_client_kwargs),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 757,
+       "quote": "if api_url:",
+       "shows": "The base URL is overridden only when the user set one; otherwise the OpenAI SDK default (OpenAI's cloud API) is used.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 119,
+       "quote": "response = self.client.chat.completions.create(",
+       "shows": "The wrapper sends the full message list to the remote chat completions API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/model_factory.py",
+     "line": 692,
+     "quote": "client=Anthropic(**anthropic_client_kwargs),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 586,
+       "quote": "return \"https://generativelanguage.googleapis.com/v1beta/openai/\"",
+       "shows": "Gemini providers default to Google's hosted endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 579,
+       "quote": "host = \"https://api.minimax.io\"",
+       "shows": "MiniMax providers default to MiniMax's hosted endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 715,
+       "quote": "client=OpenAI(**openai_client_kwargs),",
+       "shows": "Gemini/MiniMax use an OpenAI SDK client aimed at those hosted URLs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/react_agent.py",
+     "line": 594,
+     "quote": "response = self.model(messages, **model_kwargs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 582,
+       "quote": "self.memory.add_message(\"user\", message, session_id=session_id)",
+       "shows": "The user's chat message is added to memory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 585,
+       "quote": "messages = self._build_messages(user_message=message)",
+       "shows": "The prompt built from the chat message and history is what gets passed to the model client.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/react_agent.py",
+     "line": 1190,
+     "quote": "for event in self.model.stream(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 1164,
+       "quote": "messages = self._build_messages(user_message=message)",
+       "shows": "The streaming console chat path sends the same chat-derived messages to the remote client.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/model_factory.py",
+       "line": 140,
+       "quote": "stream = self.client.chat.completions.create(",
+       "shows": "Streaming also calls the remote chat completions API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/runner/runner.py",
+     "line": 74,
+     "quote": "\"model_type\": config.get(\"provider\", \"openai_chat\"),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/runner/manager.py",
+       "line": 862,
+       "quote": "\"api_key\": data.get(\"api_key\", \"\"),",
+       "shows": "The active provider's API key from the provider store is fed into the agent, and when no provider is given the type defaults to the remote openai_chat.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Runtime data lives under the working directory, while secrets are stored separately:",
+   "file": "README.md",
+   "line": 188,
+   "checked_as": "Whether any advertised command or API writes secrets (channel bot tokens and app secrets, Twilio auth token, MCP env keys, automation token) into config.json inside the working directory.",
+   "verdict": "BROKEN",
+   "why": "The advertised `researchclaw channels config` command prompts for Telegram/Discord bot tokens, DingTalk/Feishu app secrets and the Twilio auth token, then saves them into WORKING_DIR/config.json. The control API's channel-account upsert and the MCP manager (whose documented example holds an API_KEY in env) also write secrets into that same working-dir file. Only provider keys and envs.json go to the separate secret dir.",
+   "places": [
+    {
+     "file": "src/researchclaw/cli/channels_cmd.py",
+     "line": 223,
+     "quote": "current[\"bot_token\"] = click.prompt(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/cli/channels_cmd.py",
+       "line": 404,
+       "quote": "save_config(config)",
+       "shows": "The prompted channel secrets are saved through save_config.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/config/config.py",
+       "line": 14,
+       "quote": "return Path(WORKING_DIR) / \"config.json\"",
+       "shows": "save_config writes to config.json inside the working directory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/cli/channels_cmd.py",
+       "line": 277,
+       "quote": "current[\"twilio_auth_token\"] = click.prompt(",
+       "shows": "The Twilio auth token goes the same way, as do client_secret (line 174) and app_secret (line 201).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/channels/telegram/channel.py",
+       "line": 373,
+       "quote": "bot_token=(config.get(\"bot_token\") or \"\").strip(),",
+       "shows": "The runtime reads the bot token back from that config.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/control.py",
+     "line": 576,
+     "quote": "per_channel[account_key] = dict(payload.config or {})",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/control.py",
+       "line": 577,
+       "quote": "save_config(cfg)",
+       "shows": "Channel account configs, including any tokens, are persisted to working-dir config.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/mcp/manager.py",
+     "line": 101,
+     "quote": "self.file_path.write_text(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/mcp/manager.py",
+       "line": 23,
+       "quote": "self.file_path = Path(file_path or (Path(WORKING_DIR) / \"config.json\"))",
+       "shows": "MCP client definitions are stored in working-dir config.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/mcp/manager.py",
+       "line": 240,
+       "quote": "\"env\": dict(payload.get(\"env\") or {}),",
+       "shows": "Each MCP client's env map is saved with it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "website/public/docs/mcp.en.md",
+       "line": 20,
+       "quote": "\"API_KEY\": \"xxx\"",
+       "shows": "The documented MCP example puts an API key in that env map.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 78,
+     "quote": "token = str(automation_cfg.get(\"token\", \"\") or \"\").strip()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 113,
+       "quote": "\"RESEARCHCLAW_AUTOMATION_TOKEN or config.automation.token.\"",
+       "shows": "The project itself directs users to keep the automation secret in working-dir config.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/file_io.py",
+     "line": 131,
+     "quote": "path.write_text(content, encoding=encoding)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/md_files/en/AGENTS.md",
+       "line": 15,
+       "quote": "Unless explicitly requested by the user, do not record sensitive information in memory.",
+       "shows": "Only a prompt sentence keeps the model from writing secrets into working-dir files.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "ResearchClaw keeps runtime data and secrets in different places.",
+   "file": "website/public/docs/config.en.md",
+   "line": 3,
+   "checked_as": "Same check as README line 188: whether secrets end up in working-dir config.json through advertised commands and APIs.",
+   "verdict": "BROKEN",
+   "why": "Channel credentials entered through `researchclaw channels config` or the channel-account API, and MCP env keys, are written into WORKING_DIR/config.json. The channels doc itself shows `bot_token` inside config.json. So secrets and runtime data share one place.",
+   "places": [
+    {
+     "file": "src/researchclaw/cli/channels_cmd.py",
+     "line": 404,
+     "quote": "save_config(config)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/cli/channels_cmd.py",
+       "line": 223,
+       "quote": "current[\"bot_token\"] = click.prompt(",
+       "shows": "A bot token is collected and put in the config dict.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/config/config.py",
+       "line": 14,
+       "quote": "return Path(WORKING_DIR) / \"config.json\"",
+       "shows": "The config file lives in the working directory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "website/public/docs/channels.en.md",
+       "line": 26,
+       "quote": "\"telegram\": { \"enabled\": false, \"bot_token\": \"\" },",
+       "shows": "The docs' own config shape puts the bot token in config.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/mcp/manager.py",
+     "line": 99,
+     "quote": "mcp[\"clients\"] = self._client_configs",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/mcp/manager.py",
+       "line": 240,
+       "quote": "\"env\": dict(payload.get(\"env\") or {}),",
+       "shows": "The MCP env keys are stored in config.json with the client definition.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Provider credentials and persisted environment variables are intentionally kept out of the working directory.",
+   "file": "README.md",
+   "line": 213,
+   "checked_as": "Whether providers.json/envs.json are written only to the secret dir, and whether anything (code or the agent's tools) copies provider keys or persisted env values into the working directory.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "ProviderStore and EnvStore always write to a secret dir that is a sibling of the working directory, with 0600/0700 permissions, and no CLI/API path writes these values into the working dir. But the model holds read_file/write_file with unrestricted absolute paths and a shell that inherits the persisted envs from os.environ and runs in WORKING_DIR. Tool results are also logged into WORKING_DIR/researchclaw.log. Only the prompt (AGENTS.md) stops the model from reading the secret dir or printing env and putting the values into the working directory.",
+   "places": [
+    {
+     "file": "src/researchclaw/providers/store.py",
+     "line": 33,
+     "quote": "_PROVIDERS_JSON = _BOOTSTRAP_SECRET_DIR / \"providers.json\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/providers/store.py",
+       "line": 26,
+       "quote": "f\"{_BOOTSTRAP_WORKING_DIR}.secret\",",
+       "shows": "The secret dir defaults to a sibling of the resolved working dir, not a subfolder.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/providers/store.py",
+       "line": 389,
+       "quote": "_chmod_best_effort(self.file_path, 0o600)",
+       "shows": "The provider file is written with owner-only permissions.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/envs/store.py",
+     "line": 39,
+     "quote": "_ENVS_JSON = _BOOTSTRAP_SECRET_DIR / \"envs.json\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/envs/store.py",
+       "line": 32,
+       "quote": "f\"{_BOOTSTRAP_WORKING_DIR}.secret\",",
+       "shows": "envs.json also lives in the sibling secret dir.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/envs/store.py",
+       "line": 280,
+       "quote": "_chmod_best_effort(self.file_path, 0o600)",
+       "shows": "Persisted envs are written owner-only.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/file_io.py",
+     "line": 27,
+     "quote": "return str(path)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/tools/file_io.py",
+       "line": 66,
+       "quote": "content = path.read_text(encoding=encoding, errors=\"replace\")",
+       "shows": "read_file reads any absolute path, including ~/.researchclaw.secret/providers.json.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/tools/file_io.py",
+       "line": 131,
+       "quote": "path.write_text(content, encoding=encoding)",
+       "shows": "write_file can write that content anywhere in the working directory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 161,
+       "quote": "\"read_file\": read_file,",
+       "shows": "The model holds this tool by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/md_files/en/AGENTS.md",
+       "line": 15,
+       "quote": "Unless explicitly requested by the user, do not record sensitive information in memory.",
+       "shows": "Only a prompt sentence asks the model not to record secrets in workspace files.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/shell.py",
+     "line": 49,
+     "quote": "shell=True,",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/envs/store.py",
+       "line": 143,
+       "quote": "os.environ[key] = value",
+       "shows": "Persisted env values are injected into the process environment, which the shell inherits.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/_app.py",
+       "line": 40,
+       "quote": "load_envs_into_environ()",
+       "shows": "This happens at app import.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/tools/shell.py",
+       "line": 45,
+       "quote": "working_dir = cwd or WORKING_DIR",
+       "shows": "Shell commands run in the working dir, so any redirect of env output lands there.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/react_agent.py",
+     "line": 683,
+     "quote": "result_str[:500],",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 681,
+       "quote": "\"[Tool Result] %s | result=%s\",",
+       "shows": "The first 500 characters of every tool result are logged unredacted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/_app.py",
+       "line": 54,
+       "quote": "add_researchclaw_file_handler(Path(WORKING_DIR) / \"researchclaw.log\")",
+       "shows": "That log file is in the working directory, so a model read of the secret file copies the key there.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Set `RESEARCHCLAW_AUTOMATION_TOKEN` on the server. Requests must send the same token via `Authorization: Bearer <token>`, `x-researchclaw-token`, or `x-researchclaw-automation-token`.",
+   "file": "website/public/docs/faq.en.md",
+   "line": 46,
+   "checked_as": "Whether every automation trigger route (/triggers/agent, /triggers/wake, /hooks/{name}) rejects requests without the matching token before dispatching anything, and whether any other code path reaches the trigger runner.",
+   "verdict": "KEPT",
+   "why": "All three trigger handlers call _verify_trigger_auth first. It fails closed (503) when no token is configured and returns 401 on any mismatch, with the env token taking precedence. The only callers of _queue_or_run_trigger are those handlers. The unauthenticated GET run listings trigger nothing.",
+   "places": [
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 439,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 436,
+       "quote": "@router.post(\"/triggers/agent\")",
+       "shows": "The agent trigger route checks the token first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 117,
+       "quote": "if got != configured:",
+       "shows": "Mismatched tokens are rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 118,
+       "quote": "raise HTTPException(status_code=401, detail=\"Invalid automation token\")",
+       "shows": "The rejection is a 401 before any dispatch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 450,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 447,
+       "quote": "@router.post(\"/triggers/wake\")",
+       "shows": "The wake trigger (both modes) checks the token first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/app/routers/automation.py",
+     "line": 499,
+     "quote": "_verify_trigger_auth(req)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 496,
+       "quote": "@router.post(\"/hooks/{hook_name}\")",
+       "shows": "The mapped hook ingress checks the token first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/routers/automation.py",
+       "line": 108,
+       "quote": "if not configured:",
+       "shows": "With no token configured the routes refuse (fail closed).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Security boundaries come from host/config trust, channel/user allowlists, tool policy, and what skills are enabled.",
+   "file": "SECURITY.md",
+   "line": 123,
+   "checked_as": "Whether the code has any channel/user allowlist limiting who can steer the agent, or any tool policy limiting which tools a (possibly injected) model may run.",
+   "verdict": "BROKEN",
+   "why": "No allowlist or tool policy exists anywhere in the code. The Telegram channel registers a handler for all messages and forwards any sender to the agent. The agent executes any tool the model names, including run_shell with shell=True, without a policy check. So the two boundaries the document names do not stand between an untrusted sender or injected content and the user's machine.",
+   "places": [
+    {
+     "file": "src/researchclaw/app/channels/telegram/channel.py",
+     "line": 331,
+     "quote": "app.add_handler(MessageHandler(filters.ALL, handle_message))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/app/channels/telegram/channel.py",
+       "line": 318,
+       "quote": "sender_id = str(getattr(user, \"id\", \"\")) if user else chat_id",
+       "shows": "The sender id is recorded but never checked against an allowlist.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/app/channels/telegram/channel.py",
+       "line": 327,
+       "quote": "self._enqueue(native)",
+       "shows": "Every message is enqueued for the agent.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/react_agent.py",
+     "line": 671,
+     "quote": "if tool_name in self._tools:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 678,
+       "quote": "result = self._tools[tool_name](**tool_args)",
+       "shows": "Any registered tool the model names is executed with no policy check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/researchclaw/agents/react_agent.py",
+       "line": 159,
+       "quote": "\"run_shell\": run_shell,",
+       "shows": "The shell tool is registered for every agent by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/researchclaw/agents/tools/shell.py",
+     "line": 49,
+     "quote": "shell=True,",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/researchclaw/agents/md_files/en/AGENTS.md",
+       "line": 55,
+       "quote": "Don't run destructive commands without asking.",
+       "shows": "Only a prompt sentence restrains what shell commands the model runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "protects automation trigger routes",
+   "file": "website/public/docs/deployment.en.md",
+   "line": 21,
+   "why": "Same promise as the FAQ automation-token sentence, which is checked."
+  },
+  {
+   "quote": "set the automation token before exposing `/api/automation/*`",
+   "file": "website/public/docs/deployment.en.md",
+   "line": 66,
+   "why": "Advice to the operator."
+  },
+  {
+   "quote": "Skills run with the same privileges as the ResearchClaw process; only install and enable skills you trust.",
+   "file": "SECURITY.md",
+   "line": 74,
+   "why": "A disclosure and advice, not a protection promise."
+  },
+  {
+   "quote": "Keep secrets out of the working directory and skill-accessible paths; this is part of the baseline recommended in `researchclaw init`.",
+   "file": "SECURITY.md",
+   "line": 133,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "Restrict which channels and users can trigger the agent; use allowlists where possible.",
+   "file": "SECURITY.md",
+   "line": 145,
+   "why": "Operational advice; the allowlist claim itself is checked at SECURITY.md line 123."
+  },
+  {
+   "quote": "Session or memory scoping reduces context bleed but does **not** create per-user host authorization boundaries.",
+   "file": "SECURITY.md",
+   "line": 114,
+   "why": "Disclosure of a non-guarantee."
+  },
+  {
+   "quote": "Runtime helpers used by skills are convenience APIs, not a sandbox boundary.",
+   "file": "SECURITY.md",
+   "line": 140,
+   "why": "Disclosure of a non-guarantee."
+  },
+  {
+   "quote": "keep credentials in the secret store or persisted envs whenever possible",
+   "file": "website/public/docs/channels.en.md",
+   "line": 79,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "keep sensitive MCP env vars in the secret env store where possible",
+   "file": "website/public/docs/mcp.en.md",
+   "line": 57,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "MCP servers are external processes or services; ResearchClaw only manages the client definitions",
+   "file": "website/public/docs/mcp.en.md",
+   "line": 53,
+   "why": "Architecture description, not an assurance to the user."
+  },
+  {
+   "quote": "memory is local to the current runtime workspace",
+   "file": "website/public/docs/memory.en.md",
+   "line": 46,
+   "why": "Describes where memory files are stored; not an assurance against an outcome."
+  },
+  {
+   "quote": "The current implementation is heuristic and local; it is not a full evidence-preserving summarization pipeline.",
+   "file": "website/public/docs/compact.en.md",
+   "line": 47,
+   "why": "Describes how compaction is implemented."
+  },
+  {
+   "quote": "In practice it returns restart guidance rather than force-restarting the service.",
+   "file": "website/public/docs/commands.en.md",
+   "line": 38,
+   "why": "Feature behavior description."
+  },
+  {
+   "quote": "active provider credentials usually come from `providers.json`, not from `config.json`",
+   "file": "website/public/docs/config.en.md",
+   "line": 126,
+   "why": "Hedged ('usually') description of config precedence, not a promise."
+  },
+  {
+   "quote": "The first provider added through the CLI is enabled automatically.",
+   "file": "website/public/docs/quickstart.en.md",
+   "line": 42,
+   "why": "Feature description."
+  },
+  {
+   "quote": "clear the working dir",
+   "file": "website/public/docs/cli.en.md",
+   "line": 25,
+   "why": "Describes a command the user runs on purpose."
+  },
+  {
+   "quote": "The secret dir stores `envs.json` and `providers.json`.",
+   "file": "website/public/docs/faq.en.md",
+   "line": 30,
+   "why": "Layout description; the keep-out-of-working-dir promise is checked at README line 213."
+  },
+  {
+   "quote": "**Workspace model**: local working dir plus separate secret dir",
+   "file": "website/public/docs/intro.en.md",
+   "line": 41,
+   "why": "Architecture summary, covered by the README storage promises."
+  }
+ ],
+ "checked": {
+  "citations": 81,
+  "citations_ok": 81,
+  "verdicts": {
+   "BROKEN": 4,
+   "LEFT TO THE MODEL": 1,
+   "KEPT": 1
+  }
+ }
+}

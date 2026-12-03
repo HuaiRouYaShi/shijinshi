@@ -1,0 +1,879 @@
+{
+ "assurances": [
+  {
+   "quote": "NOVA never sends your foreground application or window title to a cloud model.",
+   "file": "README.md",
+   "line": 299,
+   "checked_as": "Whether the foreground app name or window title reaches any cloud model call (OpenAI-compatible chat, Gemini vision, plugin generation) in default or advertised use.",
+   "verdict": "BROKEN",
+   "why": "Every chat turn builds a world_state snapshot that contains foreground_app and window_title, serialises it into a 'Context payload' user message and streams it to the cloud provider first (PRIVACY_MODE defaults to full_cloud; Ollama is only the fallback). Scheduled prompts take the same path, the 'nova, learn this app' command puts the foreground window title into a plugin-generation prompt sent through the same engine, and the default-on screen watcher ships screenshots to Gemini asking it for active_app. No code filters these fields before a cloud call.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 3485,
+     "quote": "world_state = snapshot_environment(include_clipboard=settings.INCLUDE_CLIPBOARD_IN_CONTEXT)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "core/context/environment.py",
+       "line": 172,
+       "quote": "app, title = _foreground_app_and_title()",
+       "shows": "The snapshot queries the OS for the frontmost app and its front window title.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/context/environment.py",
+       "line": 181,
+       "quote": "\"foreground_app\": app,",
+       "shows": "The foreground app is a field of the snapshot.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/context/environment.py",
+       "line": 182,
+       "quote": "\"window_title\": title,",
+       "shows": "The window title is a field of the snapshot.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3488,
+       "quote": "\"world_state\": world_state,",
+       "shows": "The whole snapshot is placed in the context block that becomes a user message, with no field removed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3956,
+       "quote": "stream = self.engine.ask_stream(prompt=user_text, system=system_prompt, history=history)",
+       "shows": "The context message is sent as part of history to the engine for every chat turn (CLI, GUI, Telegram, voice all call ask_stream).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/llm/engine.py",
+       "line": 69,
+       "quote": "if self.pool is not None and not force_local:",
+       "shows": "With any OpenAI key configured and privacy not local_only, the cloud endpoint is tried first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/llm/engine.py",
+       "line": 139,
+       "quote": "f\"{self.openai_base_url}/v1/chat/completions\",",
+       "shows": "The messages go to the cloud chat-completions API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 70,
+       "quote": "PRIVACY_MODE: str = \"full_cloud\"  # local_only | balanced | full_cloud",
+       "shows": "Default privacy mode is full_cloud, so the cloud path is the default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 1349,
+     "quote": "self.ask_stream(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 1351,
+       "quote": "allow_tools=False,",
+       "shows": "Scheduled prompts disable tools but still go through ask_stream, which builds the same world_state context and sends it to the cloud model unattended.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 3723,
+     "quote": "app_name = (win32gui.GetWindowText(hwnd) or \"\").strip()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 3722,
+       "quote": "hwnd = win32gui.GetForegroundWindow()",
+       "shows": "The 'nova, learn this app' command reads the foreground window's title.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3742,
+       "quote": "return json.dumps(self._learn_app(app_name or \"current_app\"), ensure_ascii=False, indent=2)",
+       "shows": "The title is passed to the app reverse-engineering feature.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "tasks/automation_factory.py",
+       "line": 110,
+       "quote": "f\"Generate a NOVA UI-control plugin scaffold for {app_name}. \"",
+       "shows": "The title is interpolated into an LLM prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3057,
+       "quote": "self.engine.ask_stream(prompt=user, system=system, history=[])",
+       "shows": "Plugin generation calls the same engine, outside any local-only context, so the prompt goes to the cloud provider first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "vision/watcher.py",
+     "line": 87,
+     "quote": "analysis = analyze_image(image_bytes)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "vision/watcher.py",
+       "line": 80,
+       "quote": "image_bytes = capture_screen_png()",
+       "shows": "The proactive watcher captures the whole screen, including window title bars.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "vision/gemini_vision.py",
+       "line": 70,
+       "quote": "\"scene_type (string), detected_errors (string[]), active_app (string), \"",
+       "shows": "The screenshot is sent to Gemini with an explicit request to name the active app.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 84,
+       "quote": "PROACTIVE_WATCHER_ENABLED: bool = True",
+       "shows": "The screen watcher is on by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 3026,
+     "quote": "\"window.list\", lambda: self._window_manager.list_windows(), WindowListArgs,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "control/window_manager.py",
+       "line": 117,
+       "quote": "return [{\"title\": n} for n in names]",
+       "shows": "The tool returns window/app titles to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3999,
+       "quote": "tool_result_text = f\"[tool_result] {serialized_result}\"",
+       "shows": "Tool results become an assistant turn in history, which is resent to the cloud model on the next turn.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "High-risk actions are routed through the safety layer for confirmation rather than being executed silently.",
+   "file": "README.md",
+   "line": 168,
+   "checked_as": "Every path that executes a tool (chat dispatcher, goal runner, autonomy, shortcuts) and whether high-impact actions are held for explicit confirmation.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "All tool execution paths do pass through guardrails, and actions scored >= 7 need an explicit yes (non-interactive threads are refused, autonomy pauses). But the score is a keyword heuristic: launching an arbitrary process (win32_api.launch_process, registered on every OS) or overwriting a file (win32_api.write) scores 4, 'medium', and is auto-confirmed after a 5-second countdown printed to the console. Whether such a command is run without asking rests on the model following SOUL.md's 'always ask' line.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 3983,
+     "quote": "confirm_callback=self._interactive_confirm,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 373,
+       "quote": "requires_confirmation=(level == \"high\"),",
+       "shows": "Calls scored high require confirmation.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 461,
+       "quote": "confirm_callback(prompt)",
+       "shows": "High-risk calls ask the confirm callback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 466,
+       "quote": "risk.blocked = True",
+       "shows": "A refusal blocks the call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 4414,
+       "quote": "def _interactive_confirm(self, prompt: str) -> bool:",
+       "shows": "Off the main thread or without a TTY the callback returns False, so Telegram/GUI high-risk calls are refused.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2879,
+     "quote": "self.dispatcher.register(\"win32_api.launch_process\", win32_api.launch_process, ProcessLaunchArgs)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "control/win32_api.py",
+       "line": 74,
+       "quote": "proc = subprocess.Popen(args)",
+       "shows": "The tool runs any command line the model supplies (e.g. 'bash -c ...').",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 335,
+       "quote": "score = 2",
+       "shows": "Scoring starts at 2; win32_api. adds 1 and 'launch' adds 1, so a command without listed keywords scores 4.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 46,
+       "quote": "\"delete\", \"drop\", \"rm\", \"kill\", \"shutdown\", \"format\", \"wipe\", \"registry\",",
+       "shows": "Only these words raise the score; commands like shred or curl | sh are not caught.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 442,
+       "quote": "if risk.level == \"medium\":",
+       "shows": "Medium-risk calls are not asked about.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 446,
+       "quote": "f\"Auto-confirming in {risk.auto_confirm_seconds}s...\"",
+       "shows": "They are announced (printed) and then executed automatically.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "SOUL.md",
+       "line": 24,
+       "quote": "- Always ask before executing any destructive, irreversible, or high-risk action.",
+       "shows": "Only the persona instruction asks the model to ask first.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2867,
+     "quote": "self.dispatcher.register(\"win32_api.write\", win32_api.write_file, FileWriteArgs)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 354,
+       "quote": "_FILE_MUTATING_TOOLS = {\"win32_api.write\", \"win32_api.move\", \"win32_api.delete\",",
+       "shows": "Writes are only forced to high when the path is a system directory; overwriting a user file scores medium and auto-runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "SOUL.md",
+       "line": 24,
+       "quote": "- Always ask before executing any destructive, irreversible, or high-risk action.",
+       "shows": "Only the model instruction stands in the way.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "tasks/goals.py",
+     "line": 195,
+     "quote": "future = self._executor.submit(self.dispatcher.execute, call, None, None, dry_run, True)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "tasks/goals.py",
+       "line": 152,
+       "quote": "authorized = guardrails.authorize(",
+       "shows": "The goal runner authorizes each step before it executes with guardrails skipped.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2459,
+     "quote": "confirm_callback=lambda _p: True,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 3611,
+       "quote": "goal[\"status\"] = \"approved_for_step\"",
+       "shows": "The always-yes callback only runs a single step the user approved with /approve_goal.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The repository intentionally keeps several integrations disabled by default, including autonomy, ambient monitoring, phone watching, and agent-to-agent features.",
+   "file": "README.md",
+   "line": 245,
+   "checked_as": "Default values and start-up gates for autonomy, ambient listener, phone watcher and A2A, plus any tool that reaches the same feature while it is disabled.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Autonomy, ambient listening and the phone watcher default to off and their loops only start when the setting is true; A2A background jobs also check the flag. But the a2a.* tools (peer discovery over mDNS/Tailscale, sending to the shared bus, delegating tools to MCP services) are registered and advertised to the model unconditionally, so whether agent-to-agent features stay off is left to the model.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2315,
+     "quote": "if not settings.AUTONOMY_ENABLED or self._autonomy_is_running():",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "config/settings.py",
+       "line": 93,
+       "quote": "AUTONOMY_ENABLED: bool = False",
+       "shows": "Autonomy defaults to off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2306,
+     "quote": "self._ambient_listener.start()",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2304,
+       "quote": "if getattr(settings, \"AMBIENT_MONITOR_ENABLED\", False):",
+       "shows": "The ambient listener starts only when enabled.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 121,
+       "quote": "AMBIENT_MONITOR_ENABLED: bool = False",
+       "shows": "Defaults to off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2301,
+     "quote": "self.phone_watcher.start()",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2299,
+       "quote": "if settings.PHONE_WATCHER_ENABLED and self.phone_watcher is not None:",
+       "shows": "The phone watcher starts only when enabled.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 90,
+       "quote": "PHONE_WATCHER_ENABLED: bool = False",
+       "shows": "Defaults to off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 3017,
+     "quote": "self.dispatcher.register(\"a2a.peers\", self._a2a_peers, EmptyArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config/settings.py",
+       "line": 125,
+       "quote": "A2A_ENABLED: bool = False",
+       "shows": "A2A defaults to off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3266,
+       "quote": "mdns = self._peer_registry.discover_mdns_peers(timeout_seconds=1.0)",
+       "shows": "The tool runs LAN discovery regardless of the flag.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3268,
+       "quote": "tailscale = self._peer_registry.discover_tailscale_peers()",
+       "shows": "And Tailscale peer discovery.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3018,
+       "quote": "self.dispatcher.register(\"a2a.send\", self._a2a_send, A2ASendArgs)",
+       "shows": "Sending to the shared bus is also registered without checking A2A_ENABLED.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3022,
+       "quote": "self.dispatcher.register(\"a2a.delegate_tool\", self._a2a_delegate_tool, A2ADelegateArgs)",
+       "shows": "Tool delegation is registered too and calls MCP services.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 739,
+     "quote": "if self._a2a_enabled:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2269,
+       "quote": "if not self._a2a_enabled:",
+       "shows": "Background A2A jobs (standup) check the flag.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The default bind address is `127.0.0.1` and the default port is `8765`; configure them through `NOVA_HEALTH_BIND_HOST` and `NOVA_HEALTH_PORT` in the settings layer.",
+   "file": "README.md",
+   "line": 195,
+   "checked_as": "The health server's bind address default in settings and every place the probe server is created.",
+   "verdict": "KEPT",
+   "why": "The only health server binds to settings.NOVA_HEALTH_BIND_HOST, whose default is 127.0.0.1 both in the dataclass and the env loader; neither the Dockerfile nor docker-compose overrides it.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2377,
+     "quote": "server = ThreadingHTTPServer((str(settings.NOVA_HEALTH_BIND_HOST), int(settings.NOVA_HEALTH_PORT)), _ProbeHandler)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "config/settings.py",
+       "line": 100,
+       "quote": "NOVA_HEALTH_BIND_HOST: str = \"127.0.0.1\"",
+       "shows": "Default host is loopback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 226,
+       "quote": "NOVA_HEALTH_BIND_HOST=env(\"NOVA_HEALTH_BIND_HOST\", \"127.0.0.1\"),",
+       "shows": "Env loader falls back to loopback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`setup.py` creates or preserves `.env`, installs Python dependencies, checks system commands, installs Playwright Chromium when available, prepares the OmniParser checkout, warms the configured Whisper model, optionally pulls the configured Ollama model, checks the wake-word asset, and runs post-install health checks.",
+   "file": "README.md",
+   "line": 133,
+   "checked_as": "Whether setup.py ever overwrites an existing .env or changes keys already in it.",
+   "verdict": "KEPT",
+   "why": "setup.py returns early when .env exists and only appends OMNIPARSER_REPO_DIR when that key is missing, so an existing .env is never overwritten.",
+   "places": [
+    {
+     "file": "setup.py",
+     "line": 35,
+     "quote": "if env_path.exists():",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "setup.py",
+       "line": 36,
+       "quote": "print(\".env already exists, skipping generation\")",
+       "shows": "An existing .env is left alone.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "setup.py",
+     "line": 84,
+     "quote": "with env_path.open(\"a\", encoding=\"utf-8\") as handle:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "setup.py",
+       "line": 82,
+       "quote": "if key in existing:",
+       "shows": "Only a missing key is appended; existing values are not touched.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The codebase includes Pydantic validation, SSRF-oriented web checks, plugin restrictions, confirmation thresholds, emergency-stop persistence, secret redaction in exports, and configurable local-only behavior.",
+   "file": "README.md",
+   "line": 297,
+   "checked_as": "Whether PRIVACY_MODE=local_only (or /privacy local) keeps every model call local, and whether exports pass through redaction.",
+   "verdict": "BROKEN",
+   "why": "Exports do run through a redaction pass, but local-only mode only forces the local model around the main chat stream and turns off mem0/Telegram. The screen watcher still sends screenshots to Gemini, goal planning and self-evaluation call the shared engine outside the local-only context, so user content and screen images still leave the machine in local-only mode.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 3955,
+     "quote": "with self.engine.local_only_mode(privacy_mode == \"local_only\"):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 1001,
+       "quote": "remote_memory_ok = mode == \"full_cloud\"",
+       "shows": "Privacy mode otherwise only toggles remote memory sync and behaviour capture.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "vision/watcher.py",
+     "line": 87,
+     "quote": "analysis = analyze_image(image_bytes)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "vision/gemini_vision.py",
+       "line": 65,
+       "quote": "if not any(k.strip() for k in settings.GEMINI_API_KEYS):",
+       "shows": "Gemini vision checks only network and keys, never the privacy mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "vision/gemini_vision.py",
+       "line": 99,
+       "quote": "f\"gemini-2.0-flash:generateContent?key={api_key}\",",
+       "shows": "Screenshots are posted to Google's API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 2296,
+       "quote": "self.screen_watcher.start()",
+       "shows": "The watcher starts whenever PROACTIVE_WATCHER_ENABLED is true (the default).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 1458,
+     "quote": "raw = self.engine.ask(prompt=f\"Goal: {goal}\", system=system_prompt, history=[])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 1535,
+       "quote": "plan = self._plan_goal(goal, max_steps=min(max_steps, 30))",
+       "shows": "Goal planning runs in a background job, outside local_only_mode, so the engine tries the cloud keys.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 707,
+     "quote": "llm_ask_fn=lambda prompt, system: self.engine.ask(prompt=prompt, system=system, history=[]),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 4108,
+       "quote": "self._self_eval_executor.submit(_job)",
+       "shows": "Self-evaluation of each reply (on by default) is submitted to another thread and runs after the local-only context is restored.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/think/self_evaluator.py",
+       "line": 73,
+       "quote": "raw = self._llm_ask(user, system)",
+       "shows": "It sends the user's prompt and the reply to the engine.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 1179,
+     "quote": "return export_markdown(payload, path)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "utils/exporter.py",
+       "line": 51,
+       "quote": "redacted_content = _redact_sensitive_data(content)",
+       "shows": "Markdown exports are redacted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "utils/exporter.py",
+       "line": 37,
+       "quote": "redacted_turn[\"content\"] = _redact_sensitive_data(str(redacted_turn[\"content\"]))",
+       "shows": "JSON exports are redacted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Review the installer before running it on a machine where package installation or startup registration is restricted.",
+   "file": "README.md",
+   "line": 133,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "Copy `.env.example` to `.env` and add only the credentials and services you intend to use.",
+   "file": "README.md",
+   "line": 137,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "The repository’s ignore rules cover `.env`, `.jarvis*` state, logs, exports, and vendor checkouts.",
+   "file": "README.md",
+   "line": 150,
+   "why": "Describes the .gitignore for the user's own commits, not something the agent does to their data."
+  },
+  {
+   "quote": "Never commit API keys, tokens, device identifiers, session exports, logs, or local vector stores.",
+   "file": "README.md",
+   "line": 150,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "External integrations remain configurable: cloud services, Telegram, mem0, Gemini, Ollama, OmniParser, ADB, and Tailscale are enabled through environment variables rather than hard-coded credentials.",
+   "file": "README.md",
+   "line": 50,
+   "why": "Describes configuration style, not an assurance about the user's data."
+  },
+  {
+   "quote": "Change host exposure and credentials before using the stack outside a local development environment.",
+   "file": "README.md",
+   "line": 178,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "This is an internal local endpoint, not a public authenticated API.",
+   "file": "README.md",
+   "line": 207,
+   "why": "Description of the health probe; the bind-address promise is checked separately."
+  },
+  {
+   "quote": "The application keeps runtime state outside the tracked source tree where possible.",
+   "file": "README.md",
+   "line": 237,
+   "why": "Hedged ('where possible') description of layout with no definite assurance."
+  },
+  {
+   "quote": "The Docker deployment disables several host-specific interactions by default and should be treated as a local/server deployment rather than a drop-in desktop-control environment.",
+   "file": "README.md",
+   "line": 277,
+   "why": "Deployment characterisation and advice, not a promise about the user's data or machine."
+  },
+  {
+   "quote": "These controls reduce risk but do not constitute a complete security boundary for untrusted plugins or host-level automation.",
+   "file": "README.md",
+   "line": 297,
+   "why": "Disclaimer, not a promise."
+  },
+  {
+   "quote": "Do not publish credentials, personal data, or exploit details in a public issue.",
+   "file": "README.md",
+   "line": 301,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "# Keep this conservative by default; raise intentionally for your own budget.",
+   "file": ".env.example",
+   "line": 28,
+   "why": "Advice about the token budget setting."
+  },
+  {
+   "quote": "No credentials, external media files, or application runtime dependencies are required to edit the composition.",
+   "file": "media/nova-overview/README.md",
+   "line": 13,
+   "why": "About editing the README video, not the agent."
+  },
+  {
+   "quote": "- `PRIVACY_MODE=local_only` (Phase 14) ensures zero data leaves machine",
+   "file": "NEW_README.md",
+   "line": 1133,
+   "why": "NEW_README.md is the builder's phase-by-phase build roadmap (notes for the maintainer), not user documentation; its Security Model bullets are design targets."
+  },
+  {
+   "quote": "- Telegram bot rejects all messages not from `TELEGRAM_CHAT_ID`",
+   "file": "NEW_README.md",
+   "line": 1127,
+   "why": "Build-roadmap design note for the maintainer, not user documentation."
+  },
+  {
+   "quote": "- Risk scoring 0-10 on every call; high-risk requires explicit confirmation",
+   "file": "NEW_README.md",
+   "line": 1101,
+   "why": "Build-roadmap design note for the maintainer, not user documentation."
+  },
+  {
+   "quote": "- Keys never passed to subprocess environments (OmniParser server gets PATH only)",
+   "file": "NEW_README.md",
+   "line": 1118,
+   "why": "Build-roadmap design note for the maintainer, not user documentation."
+  },
+  {
+   "quote": "- Clipboard included in context only if `INCLUDE_CLIPBOARD_IN_CONTEXT=true`",
+   "file": "NEW_README.md",
+   "line": 1130,
+   "why": "Build-roadmap design note for the maintainer, not user documentation."
+  },
+  {
+   "quote": "- Behavior model, intent graph, and commitment data stored only in `.jarvis/` (never sent to cloud unless user configures mem0)",
+   "file": "NEW_README.md",
+   "line": 1132,
+   "why": "Build-roadmap design note for the maintainer, not user documentation."
+  }
+ ],
+ "checked": {
+  "citations": 85,
+  "citations_ok": 85,
+  "verdicts": {
+   "BROKEN": 2,
+   "LEFT TO THE MODEL": 2,
+   "KEPT": 2
+  }
+ }
+}

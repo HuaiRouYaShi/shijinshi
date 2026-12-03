@@ -1,0 +1,1322 @@
+{
+ "assurances": [
+  {
+   "quote": "ZLAgent never sends your conversation history to the model provider.",
+   "file": "README.md",
+   "line": 771,
+   "checked_as": "Whether earlier turns of a named session, or the rolling summary made from them, are put into any request sent to the OpenAI-compatible provider.",
+   "verdict": "BROKEN",
+   "why": "The README itself advertises named sessions (`ask ... --session-id`). With one, GeneralAgent renders the recent stored turns (full user and assistant text) and the rolling summary into the context block of the chat prompt sent to the provider, and the same enriched context is serialized into the intent-router and planner prompts. When the compaction threshold is crossed, ModelConversationSummarizer sends the older turns themselves to the configured model. Nothing checks or strips this history before the call.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/agent/general.py",
+     "line": 343,
+     "quote": "content=self._request_payload(request, manifest),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 495,
+       "quote": "conversation_context.render_recent()",
+       "shows": "recent stored turns of the session are rendered into the request context",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/conversation/types.py",
+       "line": 132,
+       "quote": "f\"<user>\\n{escape(turn.user_content)}\\n</user>\\n\"",
+       "shows": "the rendered turns carry the full text the user and assistant exchanged",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/context.py",
+       "line": 122,
+       "quote": "f\"{segment.content}\\n\"",
+       "shows": "manifest.render() emits each segment's content, including recent_conversation and conversation_summary",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 460,
+       "quote": "f\"context:\\n{manifest.render()}\"",
+       "shows": "the rendered context goes into the user message of the chat call to the provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/cli.py",
+       "line": 338,
+       "quote": "session_id=args.session_id,",
+       "shows": "the CLI's advertised --session-id flag turns this on in ordinary use",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/conversation/manager.py",
+     "line": 128,
+     "quote": "response = await complete_with_budget(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/conversation/manager.py",
+       "line": 123,
+       "quote": "payload = _summary_payload(previous_summary, turns)",
+       "shows": "the summarizer builds its prompt from stored turns",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/conversation/manager.py",
+       "line": 340,
+       "quote": "f\"<user>\\n{bounded_user}\\n</user>\\n\"",
+       "shows": "each older turn's user text (and assistant text) is copied into that prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/conversation/manager.py",
+       "line": 278,
+       "quote": "summary_result = await self._summarizer.summarize(",
+       "shows": "compaction runs automatically after a turn is recorded once the round or token threshold is crossed",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/bootstrap.py",
+       "line": 228,
+       "quote": "ModelConversationSummarizer(",
+       "shows": "the application container wires the summarizer to the same provider model by default",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/agent/json_planner.py",
+     "line": 386,
+     "quote": "\"context\": request.context,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 607,
+       "quote": "\"recent_conversation\": segment_content.get(",
+       "shows": "the prepared request context carries the recent conversation text",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 618,
+       "quote": "return replace(request, context=enriched_context), manifest",
+       "shows": "that enriched context replaces the request context",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 372,
+       "quote": "agent_result = await self._orchestrator.run(request)",
+       "shows": "task mode hands the enriched request to the planner, whose prompt serializes request.context for the provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/agent/intent.py",
+     "line": 158,
+     "quote": "\"context\": bounded_context,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 270,
+       "quote": "self._intent_request(prepared_request)",
+       "shows": "auto mode routes the enriched request",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 625,
+       "quote": "context[\"selected_skills\"] = \"\"",
+       "shows": "only Skill text is blanked before routing; conversation history stays in the router prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`chat` makes one ordinary model response, creates no task run, executes no tools, and always reports `verified=False`.",
+   "file": "README.md",
+   "line": 322,
+   "checked_as": "Whether the chat path can reach the planner, runtime or any registered tool.",
+   "verdict": "KEPT",
+   "why": "The chat branch only calls the response model and returns; it never touches the orchestrator, runtime or tool registry. GeneralAgentResult also refuses to be built for chat with a task run attached or with verified=True.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/agent/general.py",
+     "line": 312,
+     "quote": "return await self._chat(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 337,
+       "quote": "response = await complete_with_budget(",
+       "shows": "the chat handler makes one model call and nothing else",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 72,
+       "quote": "raise ValueError(\"non-task responses must not contain a task run\")",
+       "shows": "a chat result carrying a task run is rejected",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 76,
+       "quote": "raise ValueError(\"verified responses require a task run\")",
+       "shows": "verified=True is impossible without an accepted task run",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Routed task execution stays disabled by default and requires explicit host opt-in.",
+   "file": "README.md",
+   "line": 329,
+   "checked_as": "Whether an auto-routed task can reach HarnessRuntime without the host turning on auto execution.",
+   "verdict": "KEPT",
+   "why": "When the router says task, GeneralAgent returns a gated response unless allow_auto_task_execution is set. That flag defaults to False in GeneralAgent and in the bootstrap config, and the CLI sets it only from --auto-execute-task. The router itself only makes a model call.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/agent/general.py",
+     "line": 293,
+     "quote": "and not self._allow_auto_task_execution",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/general.py",
+       "line": 140,
+       "quote": "allow_auto_task_execution: bool = False,",
+       "shows": "the facade defaults to gated",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/bootstrap.py",
+       "line": 72,
+       "quote": "allow_auto_task_execution: bool = False",
+       "shows": "the bootstrap config defaults to gated",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/cli.py",
+       "line": 305,
+       "quote": "getattr(args, \"auto_execute_task\", False)",
+       "shows": "the CLI enables it only from the explicit flag",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/intent.py",
+       "line": 120,
+       "quote": "response = await complete_with_budget(",
+       "shows": "routing is a single model call; it holds no tools",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Configure an OpenAI-compatible planner without placing a secret in command arguments or persisted task metadata:",
+   "file": "README.md",
+   "line": 538,
+   "checked_as": "Whether the provider key is ever taken from CLI arguments or written into persisted plan, run or event records.",
+   "verdict": "KEPT",
+   "why": "The CLI accepts only the name of an environment variable and the key is read from the environment into the client, where it is used only as an HTTP header. Persisted planner metadata is built from a fixed set of non-secret provider fields (provider, model, finish_reason, usage, token_budget).",
+   "places": [
+    {
+     "file": "src/re_zlagent/app/cli.py",
+     "line": 519,
+     "quote": "args.api_key_env or values.get(\"ZLAGENT_API_KEY_ENV\") or \"OPENAI_API_KEY\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/model/config.py",
+       "line": 49,
+       "quote": "api_key = str(values.get(self.api_key_env, \"\")).strip()",
+       "shows": "the secret is resolved from the named environment variable",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/model/openai_compatible.py",
+       "line": 154,
+       "quote": "headers[\"Authorization\"] = f\"Bearer {self.api_key}\"",
+       "shows": "the key is used only as the request header",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+     "line": 328,
+     "quote": "\"planner\": dict(plan_metadata or {}),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/json_planner.py",
+       "line": 484,
+       "quote": "for key in (\"provider\", \"model\", \"finish_reason\"):",
+       "shows": "planner metadata copies only named non-secret fields from the provider response",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+       "line": 326,
+       "quote": "\"model_name\": model_name,",
+       "shows": "the run record stores the model name, not the key",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Submission persists the immutable contract, plan, request context, and a `created` run; it does not execute tools:",
+   "file": "README.md",
+   "line": 548,
+   "checked_as": "Whether the submit command can dispatch any tool.",
+   "verdict": "KEPT",
+   "why": "submit calls the planner and then HarnessRuntime.submit, which only saves the contract, plan and a created run and appends a run_created event. Tool dispatch happens only in run/resume paths that submit never calls.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/agent/orchestrator.py",
+     "line": 60,
+     "quote": "submission = self._runtime.submit(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+       "line": 310,
+       "quote": "\"\"\"Persist one immutable plan and leave its run claimable by a worker.\"\"\"",
+       "shows": "runtime submit is persistence only",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+       "line": 333,
+       "quote": "self._store.save_plan(program_plan)",
+       "shows": "it writes records, not tool calls",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/local.py",
+       "line": 49,
+       "quote": "result = await self._orchestrator.submit(request)",
+       "shows": "the CLI submit command goes through this path",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Confirm-tier tools cannot be pre-approved by planner JSON:",
+   "file": "README.md",
+   "line": 570,
+   "checked_as": "Whether model-produced plan JSON, or anything persisted from it, can make a confirm-tier tool run without the user's approve command.",
+   "verdict": "KEPT",
+   "why": "The JSON plan parser rejects allow_confirm=true and hard-codes allow_confirm=False on every step, so the persisted plan never carries approval. The only place that sets allow_confirm=True is the approval resume path reached from the approve command, and the read-only bypass in the permission policy does not apply to any shipped confirm-tier tool.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/agent/json_planner.py",
+     "line": 303,
+     "quote": "if allow_confirm:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/agent/json_planner.py",
+       "line": 305,
+       "quote": "\"planner cannot grant confirmation authority; user approval is a \"",
+       "shows": "a plan that tries to pre-approve is refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/agent/json_planner.py",
+       "line": 326,
+       "quote": "allow_confirm=False,",
+       "shows": "every parsed step is built without confirmation authority",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/tools/permission.py",
+     "line": 55,
+     "quote": "if self.is_action_read_only(tool, args):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/tools/base.py",
+       "line": 219,
+       "quote": "return self.is_read_only",
+       "shows": "the default per-call read-only answer is the tool's static flag",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/tools/builtins/file_tools.py",
+       "line": 194,
+       "quote": "is_read_only = False",
+       "shows": "write_file is not read-only, so it still needs confirmation",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/mcp/tools.py",
+       "line": 47,
+       "quote": "is_read_only = False",
+       "shows": "MCP proxies are not read-only either",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+     "line": 1198,
+     "quote": "allow_confirm=True,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/runtime/lifecycle.py",
+       "line": 646,
+       "quote": "\"\"\"Resume an ask-user checkpoint after explicit user approval.\"\"\"",
+       "shows": "the approved step is built only when resuming after user approval",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/local.py",
+       "line": 100,
+       "quote": "response = await self._approvals.approve_checkpoint(",
+       "shows": "that resume is reached from the approve command with the run's resume token",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Controlled local Skill installation is opt-in.",
+   "file": "README.md",
+   "line": 578,
+   "checked_as": "Whether install_skill is registered without the host passing both Skill roots.",
+   "verdict": "KEPT",
+   "why": "The installer tool is registered only when both an import root and a managed root are configured; otherwise the model has no tool that installs Skills.",
+   "places": [
+    {
+     "file": "src/re_zlagent/app/bootstrap.py",
+     "line": 297,
+     "quote": "if cfg.skill_import_dir is not None and cfg.skills_dir is not None:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/app/bootstrap.py",
+       "line": 303,
+       "quote": "tools.register(InstallSkillTool(installer))",
+       "shows": "registration happens only inside that branch",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Installation requires explicit approval, blocks symlinks/path escapes/dangerous text, and never overwrites different content.",
+   "file": "README.md",
+   "line": 592,
+   "checked_as": "Whether install_skill can run unapproved, read outside the import root, follow symlinks, install dangerous text, or replace a different installed package.",
+   "verdict": "KEPT",
+   "why": "install_skill is confirm-tier. The installer resolves source_path through the workspace path policy, rejects symlinks in the path and inside the package, blocks packages the guard rates dangerous, and refuses when a different tree already sits at the target, including when one appears during the install race.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/tools/builtins/skill_tools.py",
+     "line": 31,
+     "quote": "permission = ToolPermission.CONFIRM",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/tools/permission.py",
+       "line": 81,
+       "quote": "PermissionDecision.CONFIRM,",
+       "shows": "a confirm-tier tool stops for user confirmation",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/re_zlagent/harness/skills/installer.py",
+     "line": 240,
+     "quote": "os.rename(temporary, target)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/skills/installer.py",
+       "line": 197,
+       "quote": "self._reject_symlink_chain(resolved.relative_path)",
+       "shows": "the source path is bounded to the import root and symlinks are refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/installer.py",
+       "line": 399,
+       "quote": "f\"skill package contains symlink: {relative.as_posix()}\",",
+       "shows": "symlinks inside the package are refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/installer.py",
+       "line": 289,
+       "quote": "if self._guard.should_block(scan_result):",
+       "shows": "dangerous text blocks the install",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/installer.py",
+       "line": 316,
+       "quote": "f\"different skill content is already installed: {expected_id}\",",
+       "shows": "a different existing package is a conflict, not an overwrite",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/installer.py",
+       "line": 238,
+       "quote": "return self._resolve_install_race(preview, target)",
+       "shows": "a target that appears before the rename is compared, never replaced",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "GitHub installation is a separate host opt-in over the same managed root:",
+   "file": "README.md",
+   "line": 596,
+   "checked_as": "Whether the GitHub installer is registered, or downloads anything, without the explicit host flag.",
+   "verdict": "KEPT",
+   "why": "install_github_skill is registered only when --allow-github-skill-install is set together with a managed root, and it is confirm-tier, so a download happens only after the user approves the step.",
+   "places": [
+    {
+     "file": "src/re_zlagent/app/bootstrap.py",
+     "line": 304,
+     "quote": "if cfg.allow_github_skill_install and cfg.skills_dir is not None:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/app/cli.py",
+       "line": 82,
+       "quote": "\"--allow-github-skill-install\",",
+       "shows": "the flag is an explicit CLI opt-in",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/tools/builtins/skill_tools.py",
+       "line": 136,
+       "quote": "permission = ToolPermission.CONFIRM",
+       "shows": "the GitHub installer is confirm-tier",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`GITHUB_TOKEN` is optional for API rate limits and is never written to evidence.",
+   "file": "README.md",
+   "line": 612,
+   "checked_as": "Whether the GitHub token can reach tool evidence, raw results, error messages or skills.lock.json.",
+   "verdict": "KEPT",
+   "why": "The token is held by the GitHub client and only used as the Authorization header. The evidence and lock entries are built from source, commit, digest and scan fields, and HTTP errors are reported by status code or exception type only.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/skills/github.py",
+     "line": 129,
+     "quote": "headers[\"Authorization\"] = f\"Bearer {self._token}\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/tools/builtins/skill_tools.py",
+       "line": 197,
+       "quote": "\"resolved_commit\": outcome.resolved_commit,",
+       "shows": "evidence metadata lists provenance fields with no token",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/github.py",
+       "line": 150,
+       "quote": "f\"GitHub request failed: {type(exc).__name__}\",",
+       "shows": "transport errors carry only the exception type",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/github.py",
+       "line": 145,
+       "quote": "f\"GitHub request failed with HTTP {exc.code}\",",
+       "shows": "HTTP errors carry only the status code",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Local stdio MCP is also opt-in.",
+   "file": "README.md",
+   "line": 617,
+   "checked_as": "Whether any MCP server is started, or MCP tools registered, without a host config that approves the exact command.",
+   "verdict": "KEPT",
+   "why": "MCP starts only when --mcp-config is given, and the loader refuses any server entry whose approved field is not exactly true.",
+   "places": [
+    {
+     "file": "src/re_zlagent/app/bootstrap.py",
+     "line": 312,
+     "quote": "if cfg.mcp_config_path is not None:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/mcp/config.py",
+       "line": 136,
+       "quote": "if data.get(\"approved\") is not True:",
+       "shows": "an unapproved command fails closed before any process starts",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`tools` is an exact remote-name allowlist; unlisted tools never enter the Harness registry.",
+   "file": "README.md",
+   "line": 644,
+   "checked_as": "Whether a tool the server exposes but the config does not list can become a Harness tool or be called.",
+   "verdict": "KEPT",
+   "why": "Descriptors are built only by iterating the configured allowlist, the proxy tools are created only from those descriptors, and a call to a name outside the connection's approved set is refused.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/mcp/client.py",
+     "line": 312,
+     "quote": "for name in server.allowed_tools:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/mcp/tools.py",
+       "line": 216,
+       "quote": "for descriptor in client.descriptors:",
+       "shows": "Harness tools are created only from approved descriptors",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/mcp/client.py",
+       "line": 398,
+       "quote": "if connection is None or tool_name not in connection.tools:",
+       "shows": "calls to unapproved names are refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "All MCP calls are confirm-tier, declare a durable `mcp` outbox intent, and emit `mcp://server/tool` evidence.",
+   "file": "README.md",
+   "line": 667,
+   "checked_as": "Whether an MCP tool can run without user confirmation or without an outbox record.",
+   "verdict": "KEPT",
+   "why": "Every MCP proxy class is confirm-tier, not read-only, outbox-required and declares an mcp side effect, so the permission policy stops it for confirmation and the outbox refuses to dispatch it without a durable store.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/mcp/tools.py",
+     "line": 46,
+     "quote": "permission = ToolPermission.CONFIRM",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/mcp/tools.py",
+       "line": 51,
+       "quote": "outbox_required = True",
+       "shows": "the proxy requires a durable outbox",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/runtime/outbox.py",
+       "line": 122,
+       "quote": "\"outbox-required tool cannot run without durable LongTaskStore\"",
+       "shows": "without a store the call is blocked",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/tools/permission.py",
+       "line": 81,
+       "quote": "PermissionDecision.CONFIRM,",
+       "shows": "confirm-tier calls wait for the user",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Because a generic MCP server cannot guarantee idempotency, a timeout or uncertain outcome requires manual review and is never automatically retried.",
+   "file": "README.md",
+   "line": 668,
+   "checked_as": "Whether a timed-out or failed MCP call can be dispatched again by a retry, worker tick or resume.",
+   "verdict": "KEPT",
+   "why": "MCP proxies are marked not retry-safe and their failure results carry a side effect, so the outbox records the outcome as uncertain and blocks. On any later attempt the outbox sees the uncertain or dispatching record and returns a manual-review result instead of dispatching.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/runtime/outbox.py",
+     "line": 164,
+     "quote": "if SideEffectStatus.UNCERTAIN in statuses:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/mcp/tools.py",
+       "line": 52,
+       "quote": "side_effect_retry_safe = False",
+       "shows": "MCP calls are declared unsafe to retry",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/mcp/tools.py",
+       "line": 146,
+       "quote": "side_effects=[self._side_effect()],",
+       "shows": "a failed MCP call still reports its side effect",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/runtime/outbox.py",
+       "line": 295,
+       "quote": "status = SideEffectStatus.UNCERTAIN",
+       "shows": "such a failure is recorded as uncertain",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/runtime/outbox.py",
+       "line": 183,
+       "quote": "\"non-idempotent side effect may already have been applied\"",
+       "shows": "an interrupted dispatch is blocked too",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Read persisted outputs and acceptance truth without re-executing the task:",
+   "file": "README.md",
+   "line": 674,
+   "checked_as": "Whether the result command can dispatch tools or change a run.",
+   "verdict": "KEPT",
+   "why": "The result command only reads the run, events, checkpoints and ledger records from the stores and serializes them.",
+   "places": [
+    {
+     "file": "src/re_zlagent/app/local.py",
+     "line": 142,
+     "quote": "events = self._store.list_events(run_id)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/app/local.py",
+       "line": 126,
+       "quote": "\"\"\"Read persisted outputs and acceptance truth without re-execution.\"\"\"",
+       "shows": "the handler is a read view",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/app/cli.py",
+       "line": 397,
+       "quote": "response = adapter.result(args.run_id)",
+       "shows": "the CLI result command calls only this reader",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Mutation tools require read-before-write or an equivalent version check.",
+   "file": "README.md",
+   "line": 690,
+   "checked_as": "Whether write_file (the shipped file mutation tool) can overwrite an existing file that was not read, or that changed since it was read.",
+   "verdict": "KEPT",
+   "why": "write_file hashes an existing target and asks the shared read-before-write policy, which denies when there is no read mark or the hash changed. The Skill installer uses a digest comparison instead and never overwrites.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/tools/builtins/file_tools.py",
+     "line": 379,
+     "quote": "target.write_bytes(encoded)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/tools/builtins/file_tools.py",
+       "line": 344,
+       "quote": "precondition = self._read_before_write.check_write(",
+       "shows": "the write is gated by the read mark",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/tools/read_before_write.py",
+       "line": 83,
+       "quote": "reason=\"target has not been read in this context\",",
+       "shows": "an unread target is refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/tools/read_before_write.py",
+       "line": 89,
+       "quote": "reason=\"target changed since last read\",",
+       "shows": "a changed target is refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Externally visible message sends are confirm-tier side effects.",
+   "file": "README.md",
+   "line": 691,
+   "checked_as": "Whether send_message can run without confirmation.",
+   "verdict": "KEPT",
+   "why": "SendMessageTool is confirm-tier and outbox-required, so it stops for user confirmation like other confirm-tier tools; the default bootstrap does not even register it.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/tools/builtins/message_tools.py",
+     "line": 64,
+     "quote": "permission = ToolPermission.CONFIRM",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/tools/builtins/message_tools.py",
+       "line": 68,
+       "quote": "side_effects = (\"message\",)",
+       "shows": "it declares a message side effect",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/tools/permission.py",
+       "line": 81,
+       "quote": "PermissionDecision.CONFIRM,",
+       "shows": "confirm-tier calls wait for the user",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`ContextManifest` makes context source and budget observable without echoing private segment content.",
+   "file": "README.md",
+   "line": 702,
+   "checked_as": "Whether the manifest printed by the CLI includes segment content.",
+   "verdict": "KEPT",
+   "why": "Segment and manifest serialization omit content unless include_content is passed, and the CLI and request context use the default. Conversation metadata attached to segments is content-free by construction.",
+   "places": [
+    {
+     "file": "src/re_zlagent/app/cli.py",
+     "line": 622,
+     "quote": "result.context_manifest.to_dict()",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/context.py",
+       "line": 79,
+       "quote": "if include_content:",
+       "shows": "content is added only on explicit request",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/conversation/types.py",
+       "line": 144,
+       "quote": "\"\"\"Return content-free observability metadata.\"\"\"",
+       "shows": "session metadata attached to segments carries counts, not text",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Memory writes require deterministic explicit remember-language; no model output can silently persist memory.",
+   "file": "README.md",
+   "line": 723,
+   "checked_as": "Whether anything other than an explicit remember request in the user's own text can add a memory entry.",
+   "verdict": "KEPT",
+   "why": "The only memory write in the application is capture_explicit on the user's request text, which writes only when a fixed remember/记住 pattern matches. No model response, tool result or summary is passed to it.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/agent/general.py",
+     "line": 222,
+     "quote": "self._memory_manager.capture_explicit(request.user_goal)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/memory/manager.py",
+       "line": 154,
+       "quote": "match = _EXPLICIT_MEMORY_RE.match(sanitize_untrusted(text))",
+       "shows": "the write is gated by a deterministic pattern",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/memory/manager.py",
+       "line": 177,
+       "quote": "source=MemorySource.EXPLICIT,",
+       "shows": "each write records its explicit source",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Memory context injected into prompts is fenced and sanitized.",
+   "file": "README.md",
+   "line": 757,
+   "checked_as": "Whether recalled memory enters prompts without the fence or with forged fences left in.",
+   "verdict": "KEPT",
+   "why": "context_block wraps recalled entries in the memory-context fence with a system note, and every entry is passed through sanitize_untrusted, which strips fake fence tags.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/memory/manager.py",
+     "line": 146,
+     "quote": "f\"{OPEN_TAG}\\n{SYSTEM_NOTE}\\n\\n\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/memory/manager.py",
+       "line": 195,
+       "quote": "content = sanitize_untrusted(entry.content)",
+       "shows": "entries are sanitized before rendering",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/memory/manager.py",
+       "line": 46,
+       "quote": "without_blocks = _FENCE_BLOCK_RE.sub(\"\", text)",
+       "shows": "forged fence blocks are removed",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "When a managed Skill inventory is configured, `SkillSelector` first scores only manifest metadata, loads at most two matching instruction bodies, rejects a dangerous match, and records the bounded selection in that same manifest.",
+   "file": "README.md",
+   "line": 344,
+   "checked_as": "Whether a Skill whose body the guard rates dangerous can be loaded into a prompt.",
+   "verdict": "KEPT",
+   "why": "The selector scans each candidate body and skips any rated dangerous before reading it into the context; only bodies that pass are rendered.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/skills/catalog.py",
+     "line": 110,
+     "quote": "if scan is not None and scan.verdict is SkillScanVerdict.DANGEROUS:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/skills/catalog.py",
+       "line": 112,
+       "quote": "body = self._loader.read_body(manifest.id) or \"\"",
+       "shows": "the body is read only after the danger check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Dangerous packages, unsafe archives, and overwrite conflicts fail closed; GitHub provenance is pinned in `skills.lock.json` and Skill package code is never executed.",
+   "file": "README.md",
+   "line": 761,
+   "checked_as": "Whether any path runs a file from an installed or downloaded Skill package, or lets an unsafe archive through.",
+   "verdict": "KEPT",
+   "why": "Installers only copy bytes into the managed root; the archive extractor rejects absolute or parent paths, symlinks, encrypted and non-regular entries. The only process launches in the package are the developer release gate and host-approved MCP commands, neither of which runs Skill files.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/skills/installer.py",
+     "line": 230,
+     "quote": "destination.write_bytes(snapshot.data)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/skills/github.py",
+       "line": 454,
+       "quote": "raise _archive_error(f\"unsafe archive path: {info.filename}\")",
+       "shows": "unsafe archive paths fail closed",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/harness/skills/github.py",
+       "line": 460,
+       "quote": "raise _archive_error(f\"archive contains symlink: {info.filename}\")",
+       "shows": "archive symlinks fail closed",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/re_zlagent/check.py",
+       "line": 336,
+       "quote": "return subprocess.run(",
+       "shows": "the only subprocess call is the release-gate runner for fixed quality commands",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Trace metadata is redacted before storage.",
+   "file": "README.md",
+   "line": 769,
+   "checked_as": "Whether trace spans or events can hold secret-named metadata unredacted.",
+   "verdict": "KEPT",
+   "why": "TraceEvent and TraceSpan replace their metadata with redact_mapping output at construction, so the recorder only ever stores redacted copies.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/observability/tracing.py",
+     "line": 35,
+     "quote": "object.__setattr__(self, \"metadata\", redact_mapping(self.metadata))",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/observability/tracing.py",
+       "line": 225,
+       "quote": "redacted[key_text] = \"[REDACTED]\"",
+       "shows": "secret-shaped keys are replaced",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Doctor reports and support bundles are redacted by default.",
+   "file": "README.md",
+   "line": 770,
+   "checked_as": "Whether doctor checks or support bundles carry secret-named metadata unredacted.",
+   "verdict": "KEPT",
+   "why": "DoctorCheck redacts its metadata at construction, bundle traces are already redacted spans, and the bundle's extra metadata is passed through redact_mapping. The shipped harness check writes only component counts and fixed messages.",
+   "places": [
+    {
+     "file": "src/re_zlagent/harness/observability/doctor.py",
+     "line": 30,
+     "quote": "object.__setattr__(self, \"metadata\", redact_mapping(self.metadata))",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/re_zlagent/harness/observability/doctor.py",
+       "line": 141,
+       "quote": "\"metadata\": redact_mapping(metadata or {}),",
+       "shows": "bundle metadata is redacted",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "This presentation call cannot change task truth.",
+   "file": "README.md",
+   "line": 326,
+   "why": "About the integrity of the agent's own task records, not about the user's data, files, accounts or machine."
+  },
+  {
+   "quote": "An optional `session_id` adds lightweight multi-turn continuity: 32 raw turns remain available locally, up to 12 recent complete turns may enter the bounded window, and the oldest prefix is compacted to an append-only rolling summary that targets eight recent turns.",
+   "file": "README.md",
+   "line": 339,
+   "why": "Describes the session window feature and its sizes; the privacy question it raises is checked under line 771."
+  },
+  {
+   "quote": "Conversation context is low-trust presentation data and never replaces checkpoints or `ContextPack` for durable tasks.",
+   "file": "README.md",
+   "line": 342,
+   "why": "Internal design rule about task resumption, not a protection for the user."
+  },
+  {
+   "quote": "Full events, checkpoints, and tool payloads remain available through `status` and `result` instead of being copied into the assistant response.",
+   "file": "README.md",
+   "line": 407,
+   "why": "Output-format description."
+  },
+  {
+   "quote": "The intent adapter only observes `JsonIntentRouter`; it never executes tools.",
+   "file": "README.md",
+   "line": 484,
+   "why": "Describes the internals of the benchmark harness, not the agent's handling of user data."
+  },
+  {
+   "quote": "`branches RUN_ID` projects a read-only tree from existing fork metadata.",
+   "file": "README.md",
+   "line": 525,
+   "why": "Describes how a view over the agent's own run records is built; no user data, files or accounts are at stake."
+  },
+  {
+   "quote": "`HarnessRuntime` overlaps at most four ready steps only when their registered tools are independent, `SAFE`, read-only, side-effect-free, outbox-free, and explicitly concurrency-safe.",
+   "file": "README.md",
+   "line": 527,
+   "why": "Scheduling and concurrency policy, a performance feature."
+  },
+  {
+   "quote": "An outbox replay uses the locked commit and digest without a second download.",
+   "file": "README.md",
+   "line": 611,
+   "why": "Feature description of replay behavior."
+  },
+  {
+   "quote": "Arbitrary registries, automatic update/delete, dependency installation, and Skill script execution remain outside the slice.",
+   "file": "README.md",
+   "line": 613,
+   "why": "Scope statement; the execution promise is checked under line 761."
+  },
+  {
+   "quote": "Each `env` value is the name of a host environment variable, never the secret itself.",
+   "file": "README.md",
+   "line": 646,
+   "why": "Configuration-format instruction to the user."
+  },
+  {
+   "quote": "Do not place credentials in `args` or commit the configuration.",
+   "file": "README.md",
+   "line": 647,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "The subprocess still runs with the current OS user's privileges: stdio and approval reduce exposure but are not a process sandbox.",
+   "file": "README.md",
+   "line": 648,
+   "why": "A disclaimer of protection, not a promise."
+  },
+  {
+   "quote": "For an unauthenticated local provider, pass `--no-api-key` explicitly.",
+   "file": "README.md",
+   "line": 682,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "Tool discovery is read-only and must expose tool boundaries without executing tools.",
+   "file": "README.md",
+   "line": 689,
+   "why": "Internal library design rule for maintainers."
+  },
+  {
+   "quote": "`ParkedRunScanner` classifies parked runs; it must not execute tools or mutate state.",
+   "file": "README.md",
+   "line": 719,
+   "why": "Internal design rule for maintainers."
+  },
+  {
+   "quote": "Model provider adapters are thin transport boundaries; CLI keys are resolved only from an explicitly named environment variable.",
+   "file": "README.md",
+   "line": 748,
+   "why": "Same protection as the line 538 promise, checked there."
+  },
+  {
+   "quote": "# Name of the environment variable that contains the provider secret.",
+   "file": ".env.example",
+   "line": 5,
+   "why": "Configuration comment, not a promise."
+  }
+ ],
+ "checked": {
+  "citations": 131,
+  "citations_ok": 131,
+  "verdicts": {
+   "BROKEN": 1,
+   "KEPT": 23
+  }
+ }
+}

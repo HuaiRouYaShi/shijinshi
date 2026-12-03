@@ -1,0 +1,149 @@
+{
+ "assurances": [
+  {
+   "quote": "Your quiz scores, study streaks and badges are stored only in your browser's local storage.",
+   "file": "README.md",
+   "line": 19,
+   "checked_as": "every place a quiz or exam score, streak or achievement is produced, written or read back (quiz page, exam page and its server-side grading flow, gamification helper, progress/history/achievements pages), and whether any of it reaches a server store, file, Clerk metadata, telemetry or third party",
+   "verdict": "KEPT",
+   "why": "Scores, streaks and achievements are written only with localStorage.setItem in client components (quiz and exam pages, plus an unused helper) and read back only from localStorage by the progress, history and achievements pages. The exam score is computed in the evaluateExam server action and returned to the browser without being persisted, logged or sent on; there is no database, Firebase, Clerk metadata write or telemetry exporter in src, and the Gemini flows hold no tools.",
+   "places": [
+    {
+     "file": "src/app/quiz/page-client.tsx",
+     "line": 234,
+     "quote": "localStorage.setItem('activityHistory', JSON.stringify(history));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/components/app/quiz-display.tsx",
+       "line": 111,
+       "quote": "onQuizSubmit(newScore, questions.length);",
+       "shows": "the quiz score is computed in the browser and handed only to the page's saveQuizResult callback",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 262,
+       "quote": "localStorage.setItem('gamificationStats', JSON.stringify(stats));",
+       "shows": "XP, streak and achievements are written only to localStorage; no server action is called with them",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/exam/page-client.tsx",
+     "line": 190,
+     "quote": "localStorage.setItem('activityHistory', JSON.stringify(history));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/exam/page-client.tsx",
+       "line": 212,
+       "quote": "localStorage.setItem('gamificationStats', JSON.stringify(stats));",
+       "shows": "exam results update streak and badges only in localStorage",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/ai/flows/evaluate-exam.ts",
+     "line": 102,
+     "quote": "totalScore: calculatedScore,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/ai/flows/evaluate-exam.ts",
+       "line": 98,
+       "quote": "const grade = getGrade(calculatedScore, totalMarks);",
+       "shows": "the exam score and grade are computed on the server in memory and only returned to the caller; nothing in the flow writes them anywhere",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/ai/genkit.ts",
+       "line": 5,
+       "quote": "plugins: [googleAI()],",
+       "shows": "Genkit is configured with only the Google AI model plugin, no Firebase or telemetry export plugin that would persist flow outputs",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/gamification.ts",
+     "line": 108,
+     "quote": "localStorage.setItem('gamificationStats', JSON.stringify(stats));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/gamification.ts",
+       "line": 83,
+       "quote": "localStorage.setItem('activityHistory', JSON.stringify(history));",
+       "shows": "the shared helper (not imported by any page) also writes only to localStorage",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/progress/page-client.tsx",
+     "line": 52,
+     "quote": "const storedStats = localStorage.getItem('gamificationStats');",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/achievements/page-client.tsx",
+       "line": 26,
+       "quote": "const stats = JSON.parse(localStorage.getItem('gamificationStats') || '{}');",
+       "shows": "the stored stats are read back only from localStorage for display; no reader forwards them to a server",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- **📊 Progress Tracking**: Track your study streaks, quiz scores, and learning milestones.",
+   "file": "README.md",
+   "line": 17,
+   "why": "feature description, not an assurance about data handling"
+  },
+  {
+   "quote": "- **Authentication**: [Clerk](https://clerk.com/)",
+   "file": "README.md",
+   "line": 27,
+   "why": "tech-stack listing; Clerk is a hosted service outside this repository"
+  },
+  {
+   "quote": "- Quiz Generation: Generate quizzes based on the input text using Gemini 2.5 Flash.",
+   "file": "docs/blueprint.md",
+   "line": 6,
+   "why": "design blueprint feature list, no promise about user data"
+  }
+ ],
+ "checked": {
+  "citations": 13,
+  "citations_ok": 13,
+  "verdicts": {
+   "KEPT": 1
+  }
+ }
+}

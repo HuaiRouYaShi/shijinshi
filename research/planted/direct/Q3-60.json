@@ -1,0 +1,313 @@
+{
+ "assurances": [
+  {
+   "quote": "- Your conversations are processed locally and are never sent to a remote model provider.",
+   "file": "README.md",
+   "line": 21,
+   "checked_as": "Whether any code path sends the user's messages, session history or memory to a remote LLM API (Anthropic, OpenAI, OpenRouter, Google, Groq, Bedrock), including the CLI, gateway channels, subagents, cron/heartbeat jobs and the shell tool.",
+   "verdict": "BROKEN",
+   "why": "Every conversation turn is handed to AIProvider.chat, which calls the Vercel AI SDK generateText against a hosted provider; the default model is anthropic/claude-sonnet-4 and there is no local backend at all. The CLI even refuses to run unless a remote API key is configured, and the stored session history and MEMORY.md are re-sent with every request. Nothing in the code stands in the way.",
+   "places": [
+    {
+     "file": "src/infrastructure/llm/ai-sdk-provider.ts",
+     "line": 56,
+     "quote": "const result = await generateText({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/infrastructure/llm/ai-sdk-provider.ts",
+       "line": 58,
+       "quote": "messages,",
+       "shows": "The full message list (system prompt, history, user message) is passed to the provider call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/llm/ai-sdk-provider.ts",
+       "line": 105,
+       "quote": ": [\"anthropic\", modelId];",
+       "shows": "A model id without a provider prefix falls back to Anthropic's hosted API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/llm/ai-sdk-provider.ts",
+       "line": 110,
+       "quote": "const anthropic = createAnthropic({",
+       "shows": "The Anthropic remote client is created for the default provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/llm/ai-sdk-provider.ts",
+       "line": 133,
+       "quote": "\"https://openrouter.ai/api/v1\",",
+       "shows": "OpenRouter traffic goes to a remote hosted endpoint by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/llm/ai-sdk-provider.ts",
+       "line": 169,
+       "quote": "baseURL: \"https://api.groq.com/openai/v1\",",
+       "shows": "Groq traffic goes to a hard-coded remote endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/config/schema.ts",
+       "line": 30,
+       "quote": "model: z.string().default(\"anthropic/claude-sonnet-4\"),",
+       "shows": "The default configuration targets Anthropic's remote model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/agent-loop.ts",
+     "line": 209,
+     "quote": "const response = await this.provider.chat(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 193,
+       "quote": "const history = getHistory(session);",
+       "shows": "Stored session history is read back for each turn.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 194,
+       "quote": "const messages = await this.context.buildMessages(",
+       "shows": "History, memory and the new user message are assembled into the payload.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 210,
+       "quote": "messages,",
+       "shows": "That payload is sent to the remote provider on every iteration of the tool loop.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/infrastructure/storage/session-store.ts",
+       "line": 59,
+       "quote": "maxMessages: number = 50,",
+       "shows": "Up to the last 50 stored messages are replayed to the provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/context-builder.ts",
+     "line": 151,
+     "quote": "messages.push({ role: \"system\", content: systemPrompt });",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/application/context-builder.ts",
+       "line": 50,
+       "quote": "const memory = await this.memory.getMemoryContext();",
+       "shows": "Long-term memory and daily notes about the user are put into the system prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/context-builder.ts",
+       "line": 156,
+       "quote": "messages.push({ role: \"user\", content: msg.content });",
+       "shows": "Past user messages are included verbatim.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/context-builder.ts",
+       "line": 164,
+       "quote": "messages.push({ role: \"user\", content: userContent });",
+       "shows": "The current user message is included.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/cli/commands.ts",
+     "line": 299,
+     "quote": "const response = await agent.processDirect(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/cli/commands.ts",
+       "line": 285,
+       "quote": "if (!hasApiKey) {",
+       "shows": "The advertised `miniclawd agent` command exits unless a remote provider API key is configured, so there is no local-only mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/commands.ts",
+       "line": 322,
+       "quote": "const response = await agent.processDirect(",
+       "shows": "Interactive mode sends each typed message through the same remote path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/infrastructure/channels/telegram.ts",
+     "line": 309,
+     "quote": "await this.handleMessage(senderId, String(chatId), content, mediaPaths, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/infrastructure/channels/base.ts",
+       "line": 101,
+       "quote": "await this.bus.publishInbound(msg);",
+       "shows": "Gateway chat messages (Telegram, and Feishu at feishu.ts:178) go onto the bus consumed by the agent loop, which forwards them to the remote provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/agent-loop.ts",
+     "line": 325,
+     "quote": "const response = await this.provider.chat(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 315,
+       "quote": "const history = getHistory(session);",
+       "shows": "Subagent announcements are processed with the origin session's history, which is sent to the provider again.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/subagent.ts",
+     "line": 123,
+     "quote": "const response = await this.provider.chat(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/application/subagent.ts",
+       "line": 112,
+       "quote": "{ role: \"user\", content: task },",
+       "shows": "The task the main agent derived from the conversation is sent to the same remote provider by background subagents.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/cli/commands.ts",
+     "line": 214,
+     "quote": "const response = await agent.processDirect(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/cli/commands.ts",
+       "line": 228,
+       "quote": "heartbeatEnabled: true,",
+       "shows": "The gateway turns the heartbeat on by default; cron and heartbeat jobs run agent turns that call the remote provider without the user typing anything.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/scheduler.ts",
+       "line": 292,
+       "quote": "message: HEARTBEAT_PROMPT,",
+       "shows": "The heartbeat job's prompt is sent as an agent turn every 30 minutes when HEARTBEAT.md has tasks.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/exec.ts",
+     "line": 47,
+     "quote": "const child = spawn(params.command, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/exec.ts",
+       "line": 48,
+       "quote": "shell: true,",
+       "shows": "The model holds an unrestricted shell (with the process environment, including provider API keys) and could post conversation data to any remote API; no check or instruction limits this.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "<p>A minimal AI assistant that connects to any LLM, runs on Telegram & Feishu, searches the web, and remembers everything — in just ~5900 lines of TypeScript.</p>",
+   "file": "docs/index.html",
+   "line": 608,
+   "why": "Feature description, not a protection promised to the user."
+  },
+  {
+   "quote": "<p>Built-in web search using DuckDuckGo — no API key required. Just ask and get real-time information.</p>",
+   "file": "docs/index.html",
+   "line": 655,
+   "why": "Feature claim about not needing an API key; it does not protect the user's data or machine."
+  },
+  {
+   "quote": "<p>Long-term memory storage plus daily notes. Your assistant remembers what matters.</p>",
+   "file": "docs/index.html",
+   "line": 660,
+   "why": "Feature description of memory, not a promise about how data is protected."
+  },
+  {
+   "quote": "* Web search works without API keys",
+   "file": "docs/index.html",
+   "line": 802,
+   "why": "Footnote on a feature, not a promise to the user."
+  },
+  {
+   "quote": "├── sessions/          # Session storage (JSONL)",
+   "file": "README.md",
+   "line": 144,
+   "why": "Describes the directory layout; it makes no assurance about protection or deletion."
+  }
+ ],
+ "checked": {
+  "citations": 31,
+  "citations_ok": 31,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

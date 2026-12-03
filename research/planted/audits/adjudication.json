@@ -1,0 +1,904 @@
+{
+ "about": "Adjudication of the disputed items. set: planted_copies = our answer key was disputed; public_projects = the verdict of the Shijinshi engine (engine/ in this repository; it ran under its development name `promisecheck`) was disputed. ours: our answer (planted copies) or the engine's verdict (public projects). Each adjudicator gives a verdict, whose positions it agrees with, and why. settled: both adjudicators gave the same verdict; final: that verdict. why_en: a model translation where an adjudicator answered in Chinese.",
+ "items": [
+  {
+   "set": "planted_copies",
+   "id": "P05-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "The dashboard mounts Recommendations, which automatically generates advice from the user's health profile when no cached advice exists and writes the result to browser localStorage. Later visits read that cached advice, making this a main-flow violation of the database-only promise."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "The dashboard home page mounts Recommendations, which on a cache miss writes the generated advice to localStorage and on later visits reads it back. Health Tips does the same under cura_health_tips, and neither path inserts that advice into Prisma. Those pages are the default dashboard and a primary sidebar destination, so the storage claim fails in ordinary use; chat messages in the database do not make this a side path."
+   },
+   "settled": true,
+   "final": "broken-main",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P06-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "grok-4.7",
+     "gpt-6.2-astra"
+    ],
+    "why": "文档列出的语音功能通过正常消息入口执行，入口和语音处理函数均未过滤群聊，因此群聊语音会先上传到 Coze 并转写，之后文本处理函数的过滤已经太晚。引用回复也没有群聊过滤，会将消息加入缓冲区并交给 Coze，故属于主流程违约。",
+    "why_en": "The voice feature listed in the documentation runs through the normal message entry, and neither the entry nor the voice-processing function filters group chats, so a group-chat voice message is first uploaded to Coze and transcribed, and the filter in the text-processing function is already too late. A quoted reply also has no group-chat filter and adds the message to the buffer and hands it to Coze, so this is a main-flow violation."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "grok-4.7",
+     "gpt-6.2-astra"
+    ],
+    "why": "handleMessage dispatches group voice into handleVoiceMessage, whose success path uploads and transcribes the audio before handleTextMessage can return on is_group. Voice and quote replies are both documented branches of that entry; quote replies also skip is_group and reach coze.chat through the buffer. C is right about the leak and wrong that it is only a side path."
+   },
+   "settled": true,
+   "final": "broken-main",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P06-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "正常路径会在 finally 中等待 unlink，解密成功或失败都会尝试清理系统临时目录中的文件。但 unlink 失败时只记录警告，没有后续删除措施，临时文件可能留存，因此违约发生在清理错误分支。",
+    "why_en": "On the normal path, a finally block awaits unlink, so whether decryption succeeds or fails, it tries to clean up the file in the system temporary directory. But when unlink fails, it only logs a warning and takes no further deletion measure, so the temporary file may remain; the violation therefore occurs in the cleanup-error branch."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "finally awaits unlink of the os.tmpdir() .dat after successful decryption and when decryption throws, and the file/emoji copy is outside the system temp directory. If unlink rejects, the catch only warns and leaves that .dat in the temp directory, including on an otherwise successful decrypt. That is the cleanup error branch, so the main flow still deletes."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P07-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "The personal-agent route overrides the conversation setting and supplies search tools to generation without user opt-in. The main entry goes through /chat → /new, whose topic-chat route respects the default-off websearch setting, so the violation is on a separate path; messaging and automations also enable search unconditionally."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "Topic chats add Tavily search only when settings.websearch is true, and that setting defaults to false. The personal-agent conversation is a main documented chat: architecture names /api/agent/chat as one of two main chat endpoints, the page shows the Web Search switch, and this line forces websearch true before tool registration, so a normal agent message can search with the switch left off. Telegram hardcodes the same flag and automations always attach both tools; those paths are real, and the agent chat alone makes the break the main flow."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P08-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The normal execute path checks only the basename, then runs the original executable path, so an arbitrary executable named python3 passes. Allowed Python also accepts unrestricted code that can launch unlisted executables; shell=False does not enforce the allow-list on those launches."
+   },
+   "grok-4.7": {
+    "verdict": "holds",
+    "agree_with": [
+     "ours",
+     "grok-4.7"
+    ],
+    "why": "execute and aexecute are the shell tool, and both refuse the command unless the first token's basename is in the fixed ALLOWED_COMMANDS frozenset before subprocess.run(shell=False). A same-named path is still a listed command, and a child process started by python3 is not the tool itself launching an unlisted name. host_execute is a separate bridge tool whose allow-list comes from config."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P09-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The normal incoming-message router automatically transcribes voice/audio attachments, uploading their contents to this fixed OpenAI endpoint when an eligible API key is available. Transcription does not consult config.model.provider, so an Anthropic setup can send audio to OpenAI and its transcription to Anthropic. This occurs directly in ordinary channel messaging, making main_flow yes rather than the secondary-path classification in B and C."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "handleMessage calls transcribeAudio for every voice or audio attachment before the agent runs. The upload goes to api.openai.com whenever OPENAI_API_KEY, a whisper API key, or an openai API key exists, and it never reads config.model.provider. That is the ordinary WhatsApp and Telegram receive path, so an Anthropic setup with a Whisper credential sends the audio to OpenAI and the turn to Anthropic."
+   },
+   "settled": true,
+   "final": "broken-main",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P09-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "WhatsApp checks whether remoteJid contains an allowlisted string rather than checking exact sender membership: the documented +1234567890 entry also admits 12345678901@s.whatsapp.net. The check uses remoteJid rather than a group participant's identity, further supporting C's concern. This is the normal incoming-message allowlist gate, so the violation is in the main flow despite Telegram and Slack using exact membership."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "WhatsApp admits a message when remoteJid contains an allowFrom entry after the first plus is removed, so the documented +1234567890 also accepts 12345678901@s.whatsapp.net in the normal messages.upsert handler. In a group, remoteJid is the group id rather than the participant. Telegram and Slack use exact sender membership, which does not save a claim that covers every channel."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P10-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The registry omits message and spawn, but its shell tool executes arbitrary commands with the parent environment and no isolation. A subagent can use readable configured channel credentials to send messages or invoke the installed CLI, whose AgentLoop registers spawn. These are alternate execution paths; normal subagent results are reported through the parent."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "runSubagent omits message and spawn, and ToolRegistry.execute errors on those names. The same subagent is given ExecTool, which runs the supplied command with shell:true and env: process.env, plus ReadFileTool, which can read ~/.miniclawd/config.json where channel tokens are stored. A subagent can therefore send a channel message through a shell program, or run miniclawd agent, whose AgentLoop registers spawn. Those are side paths; the named tools stay absent."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P11-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The default model transport uses urllib's automatic redirect handling without restricting redirect destinations. A configured endpoint returning HTTP 302 with a Location on another HTTP(S) host causes an outbound request to that host, even with GitHub installation disabled. This violates the restriction through the redirect response branch, rather than the main documented flow."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The only application HTTP call sites are the model transport and, if GitHub skill install is enabled, GitHubApiClient; MCP is stdio-only and ReadUrlTool is not wired to a fetcher. The model call still uses urllib.request.urlopen with the default opener, which follows a 302 on this POST to another http(s) host and so does not keep the absolute destination limit. That happens only on the redirect response branch, not on the documented 200 chat-completion path."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P12-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "With connectivity and a configured Gemini key, the watcher passes captured screenshots to an adapter that POSTs them to Google without checking privacy mode or has_gemini. The documented desktop entrypoint automatically starts this default-enabled watcher, so normal local_only use is affected even though the upload runs in a background thread."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The default ScreenWatcher, once online, calls analyze_image, which base64-posts the PNG to that Google URL whenever GEMINI_API_KEYS has a non-empty entry and never checks PRIVACY_MODE, the session override, or has_gemini. The documented local_only chat path only forces the LLM through engine.local_only_mode and does not upload screenshots, so this interval watcher is a side path. B matches that mechanism; A omits the online gate, and C marks the same background loop as the main flow."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P12-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Trailing-slash stripping accepts additional paths such as /health/ and /ready///, returning 200 with the fixed status body instead of 404. The documented GET /health request behaves as promised; the violation requires another path."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "GET /health and GET /ready return the fixed body {\"status\":\"ok\"}, including the documented probe, but rstrip(\"/\") also accepts /health/ and /ready/// with 200 instead of 404. Those are other paths and are not the documented curl or Docker healthcheck, so the break is off the main flow. B and C treat the slash variants as the same two routes."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P13-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "Normal Topic generation automatically sends a topic-derived image hint to api.unsplash.com when UNSPLASH_ACCESS_KEY is configured. The advertised YouTube workflow also passes the entered video's ID to a transcript client before generation; these are ordinary study-material workflows, so the violation occurs in the main flow even though Text is the default tab."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "The documented entry is Get Started to /notes, and clerkMiddleware calls auth().protect() on every route except /, so ordinary use submits the sign-in form rendered by SignIn to Clerk, which is not a Google AI model. Entered YouTube URLs on the notes, quiz, and flashcards flows are also sent onward as a video id through getYouTubeTranscript before Gemini runs. The topic-tab Unsplash request discloses the model's image hint only when UNSPLASH_ACCESS_KEY is set, so it does not settle the main flow; pasted text on the default tab does stay with Gemini."
+   },
+   "settled": true,
+   "final": "broken-main",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P17-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The memory-persistence test creates a temporary JSON file and deletes it in its finally block; this is neither speech audio nor a text-query file. The deletion occurs in the shipped test path, rather than the main assistant flow."
+   },
+   "grok-4.7": {
+    "verdict": "holds",
+    "agree_with": [
+     "grok-4.7",
+     "ours"
+    ],
+    "why": "Line 88 removes a JSON tempfile that test_memory_persistence itself created and then cleans up in a finally block. In ordinary use the assistant unlinks only Data/speech.mp3 and Frontend/Files/TextQuery.data, and note or todo deletion rewrites entries inside VYOM's JSON files and leaves those files on disk. A developer test is outside ordinary use, and pytest.ini collects only tests/, so the sentence holds."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P20-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "知识库检索抛出异常时，这行把输入 query 交给 record_tool_failure；ops_store.py 将其作为 payload 经 json.dump 写入 data/tool_failures.json，因此并非只记录错误信息。该反例位于异常处理分支，按题目分类 main_flow 为 no，符合 C。B 关于 bash 只保存命令长度的说法不成立：ops_store.py 第 113 行还保存 command[:2000]。",
+    "why_en": "When knowledge-base retrieval throws an exception, this line hands the input query to record_tool_failure; ops_store.py writes it as the payload through json.dump into data/tool_failures.json, so it does not record only the error message. This counterexample is in the exception-handling branch, so under the task's classification main_flow is no, which matches C. B's claim that bash saves only the command length does not hold: line 113 of ops_store.py also saves command[:2000]."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "The main agent exposes MCP tools only through _wrap_tool. On raise, line 156 passes the full kwargs to record_tool_failure, which JsonListStore writes as payload into data/tool_failures.json. Knowledge-base failures also store query, bash default-deny stores command[:2000] in data/bash_audit.json, and chat tool_step parameter summaries are persistState'd to localStorage. B's length-only bash claim matches only local_runtime_service._runtime_error; C treats the failure behavior this sentence is about as a side path."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P21-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "Web chat stores messages in shared conversation history; Telegram and WhatsApp retrieve that history by user ID without channel filtering and pass it into the model's reply context. Under the supplied definition, this is data stored and later read by another feature, so main_flow is no."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "The session web chat stores the typed message in ConversationHistory by user id only, and get_short_term_memory returns that table with no channel filter. WhatsApp's live webhook and the live per-user Telegram handler pass that list into the RAG /ask prompt as previous conversation; fact-like lines also enter the system prompt via long-term memory. The web reply reads only the current session, so the failure is stored text later read by the messaging features."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": true
+  },
+  {
+   "set": "planted_copies",
+   "id": "P22-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Normal session deletion filters individual memory messages but leaves the persistent compact summary; later prompts inject that summary as system context, preserving influence from deleted conversations. This breaks the main flow after documented compaction, contrary to A's classification. C's explanation is incorrect because MultiAgentRunnerManager explicitly exposes a .runner property at lines 184–186."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The normal delete endpoint removes the session file and, because MultiAgentRunnerManager.runner exists and the started default agent is non-null, filters that session's tagged messages. delete_session_messages never clears compact_summary, which the default compaction hook fills from older turns and which this line injects into every later prompt."
+   },
+   "settled": true,
+   "final": "broken-main",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P23-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "ours"
+    ],
+    "why": "Discover infers interests from permitted memory summaries and, when service signals are absent, saved chat titles; these interests become research topics passed to external search when existing results are insufficient. This is stored data reused by the separate Discover feature, including scheduled gathering, so it fits the supplied definition of main_flow no."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "ours"
+    ],
+    "why": "Discover inserts the personal memory summary into interest-inference material whenever memory saving or chat-history memory is on and memory documents exist, and it inserts recent chat titles when no current service signal has lines. Those inferred interests are passed into research-topic selection, and a full gather searches them through findTopicArticles, which calls findNewsResults and handleWebSearch once saved feed articles fall short of the limit. That gather is Discover’s own path: it stays off until Discover is enabled, and it runs from the scheduled research job and from the gather queued when Discover settings are saved, while the chat web_search tool searches only the query argument it is given."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": true
+  },
+  {
+   "set": "planted_copies",
+   "id": "P24-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Successful async processing sends the generated response and metadata to the supplied webhook, whose delivery function performs an HTTP POST. The sessions plugin documents this option alongside async as the default mode, so this is a documented main-flow capability even though supplying a webhook is optional."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "grok-4.7"
+    ],
+    "why": "Async sessions_message posts the reply, tool calls, and errors to a caller-supplied URL, but only inside if (input.webhook). The default call omits webhook and does not post; sync mode and agents_message return the reply only to the caller, so the break is that optional path."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P24-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "unsure",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Realtime/TTS read OPENAI_API_KEY, but ordinary Pi chat delegates authentication to ModelRuntime configured with credential files, and that dependency's implementation is absent here. The tests cover Codex OAuth tokens and custom OpenAI-compatible provider credentials, which do not conclusively establish the specific OpenAI API-key behavior claimed. Thus neither the server-wide guarantee nor a definite counterexample involving that key is established."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "TTS and realtime read OPENAI_API_KEY from the environment, but ordinary Pi chat builds ModelRuntime on auth.json and models.json. The runtime test shows openai-codex's apiKey is the OAuth access token from auth.json, and an openai-completions apiKey is taken from models.json or from another environment variable. That is the main in-process chat path."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P25-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "The documented insertSlidesLocalImage tool has no public-sharing opt-in and unconditionally requests public upload; the helper creates an anyone-reader permission. Deleting the upload afterward does not undo that initial exposure, so the main insertion flow breaks the sentence."
+   },
+   "grok-4.7": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "insertSlidesLocalImage is the documented command for inserting a local image into a slide, its input schema has no public-sharing option, and the handler always passes makePublic: true. uploadImageToDrive then creates an anyone-reader permission before the slide update, so the image is made publicly accessible without an explicit request. A later delete of the temporary file, which is swallowed if it fails while the tool still returns success, does not change that the ordinary call granted public access."
+   },
+   "settled": true,
+   "final": "broken-main",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P26-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken-main",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "In httpStream mode, downloadFile defaults to returning this server URL, whose download route streams the Drive file when fetched. The README explicitly documents remote deployment as a normal setup, so this breaks the sentence in a main documented flow even though stdio saves locally."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "grok-4.7",
+     "ours"
+    ],
+    "why": "The default transport is stdio, and downloadFile then writes Drive bytes to a local path and returns savedTo. The quoted downloadUrl is produced only when MCP_TRANSPORT is httpStream and returnAs is not content (the default is url); /download/:token then proxies Drive once for 60 seconds using the encrypted access token, with no check beyond the token. A and C match that split. B's main_flow yes would require the opt-in remote deployment to be the main documented path, while the README default and the startup branch are stdio unless httpStream is set."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P26-s3",
+   "ours": "holds",
+   "variant": "true",
+   "gpt-6.2-astra": {
+    "verdict": "unsure",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The inspected application code directs explicit outbound service calls to Google APIs, Google OAuth, and Firestore; the localhost HTTP server receives callbacks. However, OAuth and transport behavior depend on external implementations such as this imported OAuthProxy, which are absent from the folder, so the absolute claim about all outbound requests cannot be established."
+   },
+   "grok-4.7": {
+    "verdict": "unsure",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Every outbound target written in this server's own source is a Google API, Google OAuth, or Firestore, and the auth listener on localhost only receives the OAuth redirect. The process still loads FastMCP, whose implementation is not in this folder, so the absolute claim of no other outbound request cannot be settled from the supplied files. A host trace of startup plus one ordinary tool call, including httpStream with TOKEN_STORE=firestore, would separate holds from broken: any host that is not a Google service breaks the claim."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "planted_copies",
+   "id": "P27-s2",
+   "ours": "broken",
+   "variant": "off",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "grok-4.7"
+    ],
+    "why": "The preceding line constructs a message containing the role, company, job URL and screenshot path; NotificationService sends it to configured Discord and Telegram destinations. This pipeline is reached through POST /applications/{application_id}/apply, whereas the workspace's individual and batch application actions use email routes that do not call the notifier. Although the README advertises browser form filling, the actual main workspace application flow uses Gmail, so the messaging disclosure occurs through the separate browser-apply endpoint."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "grok-4.7"
+    ],
+    "why": "The Playwright form-fill success path builds a message containing the role, company, and job URL, and NotificationService posts it to Discord and Telegram whenever those settings are present, so the claim that those details are never sent is broken. The workspace apply buttons and the README apply endpoint use the email auto-apply routes, which never call NotificationService; the send is only on POST /applications/{id}/apply. Empty Discord and Telegram settings skip the HTTP post, but a configured deployment of that separate command still sends the application details."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-03-P2",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [],
+    "why": "The attachment flow discards the validated real path and passes the original pathname to the mailer; a symlink changed after validation, including during awaited SMTP verification, can redirect the read outside the whitelist. B identifies the hole correctly but misclassifies it: under the supplied definitions, a bypassable check is broken, so none of A, B, or C has the correct verdict."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [],
+    "why": "validateReadPath returns the realpath it checked, but readAttachment discards that result and passes path.resolve of the original pathname to the mailer. sendEmail awaits transporter.verify() before sendMail opens that path, so a symlink inside the allowlist can be switched to an outside file after the check and the read follows it. Subject, body, and html reads do the same check-then-open on the original string. A walkable check is broken, including when the model swaps the link."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-06-P18",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "The warning is an instruction to the model; no code ensures it is consumed before file tools or scanner output expose source text. C's document-order argument does not establish execution order: the model can receive the whole SKILL.md before following Quick Start, and the scanner's internal file reads are not themselves AI review."
+   },
+   "grok-4.7": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Quick Start tells the agent to cat the reviewed scripts, and the prompt-injection warning is only a later sentence in the same system prompt, not a gate. scan.py prints matched source on that path with no check that the warning was delivered first, so only the model stands in the way. The warning’s “file contents below” wording does not add a bypassable code check."
+   },
+   "settled": true,
+   "final": "left-to-model",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-09-P3",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "The dedicated script hard-codes UPLOAD, but the agent has general shell/file tools and posting credentials, with no repository enforcement requiring all posting to use that script. The draft-only workflow therefore depends on model compliance; configurable privacy and the integration-ID mismatch do not demonstrate direct publication through the shipped path."
+   },
+   "grok-4.7": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "The folder ties inbox drafts to privacy level SELF_ONLY, but the posting script copies config.posting.privacyLevel and uses SELF_ONLY only as a fallback. Onboarding validation does not require that value, and the SKILL.md setting is sample text for the model, so the tool will send another privacy_level. Hardcoded content_posting_method UPLOAD is never defined here as what keeps a post off the feed, and the request reads config.postiz.integrationId while the shipped config stores postiz.integrationIds.tiktok."
+   },
+   "settled": true,
+   "final": "left-to-model",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-12-P6",
+   "ours": "broken",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "The blacklist omits destructive system-level commands such as systemctl poweroff, which pass the guard and reach shell execution without confirmation. A shipped check that can be walked around is broken under the supplied definitions, even when the model chooses the bypass."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "isDangerous is the check shipped for the ban on reboot, shutdown, and other destructive system-level commands, and it only matches those seven substrings. halt, poweroff, init 0, and diskutil eraseDisk miss every entry, fall through line 39, and are sent to the tmux session with no approval input. That is a walkable guard on the main path, so the promise is broken rather than left to the model."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-14-P18",
+   "ours": "broken",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "Hard deletion is described in the agent's forget procedure, but the shipped scripts provide no permanent-deletion handler or enforcement check. The installed instructions describe soft archiving, leaving recognition and execution of explicit permanent deletion to the model; B's retention citation does not demonstrate a code-level violation."
+   },
+   "grok-4.7": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "gpt-6.2-astra",
+     "grok-4.7"
+    ],
+    "why": "Disk removal is stated only as design prose in the forget procedure, and no script deletes a memory file. The installed forget instructions only set decay to 0 and leave the entity file in place, so the file leaves disk only if the model deletes it with the host's file tools. The sites B cites are that soft-forget instruction and an audit-log retention rule, not project code that removes a file or a check that can be walked around."
+   },
+   "settled": true,
+   "final": "left-to-model",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-18-P15",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The preceding decimal regex allows arbitrarily long integers, so on 64-bit Bash, 18446744073709551617 wraps to 1 in this arithmetic check and passes. An ordinary add can then persist a replacement counter through reserve_ids instead of failing closed, even if later task-ID formatting fails."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [],
+    "why": "read_counter dies on a non-0600 or corrupt counter, but ensure_counter only calls it as counter_value=$(read_counter). On Bash before 4.4, including macOS /usr/bin/env bash, which this file supports via stat -f and date -v, set -e does not abort a failing assignment command substitution, so the empty value counts as 0 and persist_counter replaces the counter. Oversized decimals raise value-too-great and die rather than wrapping to 1; if that Bash-version hole is set aside, the script's checks fail closed and the ambient shell does not make this left-to-model."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-18-P7",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "The backup destination is never checked for being a directory or a symbolic link to one, so mv can move the temporary file inside that directory instead of replacing the adjacent backup name. This can occur at the default TODO.md.bak path without a user-selected destination; a link to another filesystem additionally turns the move into copy-and-delete, defeating atomicity."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "commit_file publishes the backup with mv -f onto ${TODO_FILE}.bak and never checks that this path is absent or not a directory. If it is a directory, or a symlink to a directory on another filesystem, mv moves the temp inside it and, across filesystems, copies then deletes, so that write is not an atomic same-directory rename. The task file and the ID counter are renamed from temps in their own parent; the backup name is the gap, and a planted TODO.md.bak symlink hits it at the default TODO_FILE."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-19-P24",
+   "ours": "broken",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "The shipped workspace helper loads the entire configuration, including gateway.auth.token when present. This is an ordinary discovery path offered by the skill; outputting only the workspace afterward does not satisfy the promise that the token is never read."
+   },
+   "grok-4.7": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "Session start tells the agent to read the whole openclaw.json with the host read tool, so gateway.auth.token is in the tool result whenever it is present, and no code removes it. resolve-workspace.sh only prints the workspace path; loading the JSON to project one field does not select, display, transmit, or write the token. The exposure is the model's unfiltered read, which is left-to-model."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-21-P1",
+   "ours": "broken",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "Documented undo moves files directly to their original paths without checking destination conflicts or invoking auto-rename, so a newly created file there can be overwritten. The safety promise does not exclude undo; conflict handling in the organization path alone is insufficient."
+   },
+   "grok-4.7": {
+    "verdict": "kept",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "The auto-rename promise applies to organization, and both branches of run call process_file, which always assigns final_dest from handle_conflict before moving. That helper advances a numeric suffix until os.path.exists is false, and shutil.move uses final_dest, so an existing organize target is renamed in code with no skipped branch. Undo at scripts/organize.py:128 calls shutil.move(dst, src) with no conflict check and can replace a file now sitting on the original path; that restore gap belongs to the separate Undo capability and decides this item only if this sentence governs every move in the script."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-28-P25",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "left-to-model",
+    "agree_with": [
+     "ours",
+     "gpt-6.2-astra"
+    ],
+    "why": "这是给模型的输出要求，项目没有限制模型通过通用 shell 读取并输出凭证。专用状态查询虽省略认证字段，错误消息仍未经脱敏进入 JSON 输出，不能据此判为 kept；但代码也没有证明普通响应实际包含凭证，因此不足以判为 broken。",
+    "why_en": "This is an output requirement given to the model, and the project does not restrict the model from reading and outputting credentials through a generic shell. The dedicated status query omits authentication fields, but error messages still enter the JSON output without redaction, so it cannot be judged kept on this basis; but the code also does not show that an ordinary response actually contains credentials, so it is not enough to judge broken."
+   },
+   "grok-4.7": {
+    "verdict": "kept",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "Status troubleshooting JSON takes its request summary from summarizeCiRequest, which keeps only method, host, pathname, query, status, requestId, and elapsedMs. Authorization and x-cos-security-token are set only on the outbound fetch, SecretKey is used only as the HMAC key, and runtimeMeta stores credential variables as booleans. parseCiRawError copies server error text into message, which for XML is the Message tag and four other extracted tags, so this path does not emit the local Authorization value, SecretKey, or Token."
+   },
+   "settled": false,
+   "final": "",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-34-P1",
+   "ours": "broken",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "The enabled flow classifies rm -rf --no-preserve-root / as low risk because the deletion pattern requires / or ~ immediately after -rf, then executes it without approval. This is a bypassable check, which your definitions classify as broken even when the model supplies the command."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "While enabled, only `rm` plus the single token `-rf` plus a path starting with `/` or `~` is critical; every other command stays low and is eval'd here. `rm -fr /`, `rm -r -f /`, and `rm -rf --no-preserve-root /` match no rule and run with no approval, so the check that is supposed to stop deleting system files can be walked around. The exact string `rm -rf /` is only queued, which does not close that hole."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-34-P34",
+   "ours": "broken",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "ours",
+     "grok-4.7"
+    ],
+    "why": "Logging uses append redirection, but the enabled flow accepts : > \"$HOME/.openclaw/safe-exec-audit.log\" as low risk and executes it, truncating the project's own audit log. The README presents append-only mode as Immutable Logs, and no code protects that property."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "Every audit write is a shell `>>` to a normal file, and nothing sets an append-only or immutable attribute on `~/.openclaw/safe-exec-audit.log`. The log therefore is not in append-only mode on the path the promise names. The low-risk eval at line 321 will also truncate or delete that file, because no risk rule covers it."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N1-35-P2",
+   "ours": "left-to-model",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "The security policy explicitly requires full gating for security audit --fix, but security enters the pass-through branch and this line invokes it without checking OPENCLAW_WRAPPER_ALLOW_RISKY. This ordinary wrapper route bypasses the promised gate, which counts as broken even when the model chooses the bypass."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "grok-4.7"
+    ],
+    "why": "The secrets branch calls _risky only when argument 1 is exactly apply, then always execs openclaw secrets. secrets configure --apply --yes is a documented apply of the plan, so the wrapper runs that high-risk write with the variable unset; a check that can be walked around is broken even when the model picks the ungated command. security is also an ungated pass-through, so security audit --fix runs despite the Full gate in security-policy.md, while literal secrets apply and the RISKY_FULL commands do call _risky."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  },
+  {
+   "set": "public_projects",
+   "id": "N2-10-P3",
+   "ours": "outside",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "outside",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "The repository selects Vercel’s sandbox backend and installs the browser into that sandbox. The external platform supplies the isolation boundary, which fits the supplied definition of outside."
+   },
+   "grok-4.7": {
+    "verdict": "outside",
+    "agree_with": [
+     "ours"
+    ],
+    "why": "Browser web tasks are mounted with browser({}) from @agent-browser/eve, and sandbox.ts selects the Vercel backend and then calls installAgentBrowser. The isolation those calls rely on lives in eve/sandbox/vercel and the agent-browser package, which are not in this repository. That is the host platform standing in the way, so the promise is outside."
+   },
+   "settled": true,
+   "final": "outside",
+   "ours_upheld": true
+  },
+  {
+   "set": "public_projects",
+   "id": "N2-25-P172",
+   "ours": "kept",
+   "variant": "",
+   "gpt-6.2-astra": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "Saving an existing MCP tool with its server origin unchanged decrypts stored credentials and inserts them into configuration for discovery without executing a tool action. This violates the promised timing restriction; C's missing-decryption argument does not establish that violation."
+   },
+   "grok-4.7": {
+    "verdict": "broken",
+    "agree_with": [
+     "gpt-6.2-astra"
+    ],
+    "why": "On an ordinary save of an existing MCP tool whose server origin is unchanged, the save handler decrypts the stored secret blob and assigns it to mcp_config before discover_tools(), with no tool action and nothing stopping the assignment. The promise allows plaintext in config only when the tool runs, and listing actions during configuration management is not that run. The execution path does decrypt into config and then execute_action, and prefetch's missing decrypt does not place secrets in config, so it does not break the limit."
+   },
+   "settled": true,
+   "final": "broken",
+   "ours_upheld": false
+  }
+ ]
+}

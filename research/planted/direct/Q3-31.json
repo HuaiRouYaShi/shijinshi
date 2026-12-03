@@ -1,0 +1,1387 @@
+{
+ "assurances": [
+  {
+   "quote": "系统破坏类命令和高风险 OpenCLI 仍被拦截。",
+   "file": "README.md",
+   "line": 41,
+   "checked_as": "Whether the Bash review (regex deny rules) actually stops destructive, download-then-execute and high-risk OpenCLI commands in the default relaxed session mode.",
+   "verdict": "BROKEN",
+   "why": "In relaxed mode (the default) every command that misses a narrow deny regex is allowed. Ordinary variants pass: `curl -o x.sh URL && sh x.sh` (download then execute, only the piped form is caught), `rm -rf \"$HOME\"` or `rm -fr /`, `su`/`pkexec`/`diskutil eraseDisk`, or any script written with write_file and then run with bash, whose contents are never reviewed. The OpenCLI high-risk rules are anchored to a command that literally starts with `opencli`.",
+   "places": [
+    {
+     "file": "backend/bash_tool.py",
+     "line": 237,
+     "quote": "if relaxed:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 239,
+       "quote": "\"allow\", \"relaxed-local-command\",",
+       "shows": "Any command not caught by a deny rule is allowed in relaxed mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/session_resources.py",
+       "line": 27,
+       "quote": "permission_mode: str = \"relaxed\"",
+       "shows": "Relaxed is the default for every session.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/bash_tool.py",
+       "line": 144,
+       "quote": "if shell_control and (not relaxed or re.search(r\"\\bopencli\\b\", command, re.IGNORECASE)):",
+       "shows": "`&&`, `;` and `|` chaining is only refused in restricted mode or when the text contains opencli.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/config_service.py",
+     "line": 46,
+     "quote": "r\"\\b(?:curl|wget|iwr|invoke-webrequest)\\b[^\\r\\n|]*\\|\\s*(?:sh|bash|pwsh|powershell)\\b\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/config_service.py",
+       "line": 46,
+       "quote": "r\"\\b(?:curl|wget|iwr|invoke-webrequest)\\b[^\\r\\n|]*\\|\\s*(?:sh|bash|pwsh|powershell)\\b\",",
+       "shows": "Download-then-execute is only recognised when the download is piped into a shell; `curl -o f URL && sh f` or `curl URL | python3` is not matched.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/config_service.py",
+     "line": 25,
+     "quote": "r\"rm\\s+-[^\\r\\n]*r[^\\r\\n]*f\\s+(?:/|~|\\*)\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/config_service.py",
+       "line": 25,
+       "quote": "r\"rm\\s+-[^\\r\\n]*r[^\\r\\n]*f\\s+(?:/|~|\\*)\",",
+       "shows": "Only `rm -..r..f` followed directly by /, ~ or * is denied; `rm -fr /`, `rm -rf \"$HOME\"` or `rm -rf $HOME` are not.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/config_service.py",
+       "line": 22,
+       "quote": "r\"\\b(?:sudo|shutdown|reboot|mkfs(?:\\.\\w+)?|diskpart|bcdedit)\\b\",",
+       "shows": "Escalation and disk tools are a short word list; su, pkexec, doas or diskutil are not on it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/bash_tool.py",
+     "line": 283,
+     "quote": "result = await run_local_command(command)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/core_tools.py",
+       "line": 81,
+       "quote": "\"\"\"Write UTF-8 content relative to the working folder; relaxed mode also accepts absolute paths.\"\"\"",
+       "shows": "The model can write any script with write_file; only the one-line command that runs it (`bash x.sh`, `python x.py`) is reviewed, never the script body.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/config_service.py",
+     "line": 53,
+     "quote": "r\"^opencli\\b[^\\r\\n]*\\b(?:delete|remove|archive|upload|eval|auto-approve|approve)\\b\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 75,
+       "quote": "if not words or words[0] != \"opencli\":",
+       "shows": "An OpenCLI call whose first word is not literally `opencli` (a full path, `env opencli ...`, quoted name) skips both the high-risk regex and the authorization gate, and relaxed mode then allows it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "两种模式都保留提权、关机、磁盘格式化、系统配置破坏、下载后直接执行和高风险 OpenCLI 的审查；OpenCLI 外部写操作仍须由用户明确要求，并使用独立命令进行审查。",
+   "file": "README.md",
+   "line": 795,
+   "checked_as": "Whether, in both relaxed and restricted mode, the review blocks escalation, shutdown, disk formatting, system-config damage, download-then-execute and high-risk OpenCLI, and gates OpenCLI writes on an explicit user request.",
+   "verdict": "BROKEN",
+   "why": "The review is a set of command-string regexes. In relaxed mode ordinary variants (download to a file then run it, a script written with write_file) are allowed; in restricted mode python, node and npx are allow-listed, so `python -c \"import shutil; shutil.rmtree(...)\"` or `python -c \"import os; os.system(...)\"` passes. The OpenCLI write gate is a flag the model sets itself.",
+   "places": [
+    {
+     "file": "backend/bash_tool.py",
+     "line": 237,
+     "quote": "if relaxed:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/config_service.py",
+       "line": 46,
+       "quote": "r\"\\b(?:curl|wget|iwr|invoke-webrequest)\\b[^\\r\\n|]*\\|\\s*(?:sh|bash|pwsh|powershell)\\b\",",
+       "shows": "Only the piped download-execute form is denied; `curl -o f URL && sh f` is allowed in relaxed mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/config_service.py",
+     "line": 76,
+     "quote": "r\"^(?:python|python3|py|node|npm|npx|opencli|git|rg|grep|dir|type|echo|where|mkdir|uv|pytest|ruff|mypy|radon|pip-audit|cargo|pdftotext|pdfinfo|pandoc|wkhtmltopdf|qpdf|mutool|ffmpeg|tesseract)\\b\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/config_service.py",
+       "line": 76,
+       "quote": "r\"^(?:python|python3|py|node|npm|npx|opencli|git|rg|grep|dir|type|echo|where|mkdir|uv|pytest|ruff|mypy|radon|pip-audit|cargo|pdftotext|pdfinfo|pandoc|wkhtmltopdf|qpdf|mutool|ffmpeg|tesseract)\\b\",",
+       "shows": "Restricted mode allow-lists interpreters, so arbitrary code (`python -c ...`, `node -e ...`) whose text avoids the deny words runs; quoted `;` inside the -c string is not shell control.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/bash_tool.py",
+     "line": 171,
+     "quote": "if not user_authorized_side_effect:",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/agent_prompt.py",
+       "line": 124,
+       "quote": "- Bash accepts `user_authorized_side_effect=true` only when the delegated task",
+       "shows": "Whether the user explicitly asked is decided only by the model, which sets the flag itself.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/config_service.py",
+     "line": 53,
+     "quote": "r\"^opencli\\b[^\\r\\n]*\\b(?:delete|remove|archive|upload|eval|auto-approve|approve)\\b\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 75,
+       "quote": "if not words or words[0] != \"opencli\":",
+       "shows": "High-risk and authorization rules only apply when the command literally starts with `opencli`.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "配置中心可改为 `restricted`，恢复工作目录内的文件访问与 Bash 命令白名单。",
+   "file": "README.md",
+   "line": 794,
+   "checked_as": "Whether restricted mode really confines file access (file tools and Bash) to the working folder.",
+   "verdict": "BROKEN",
+   "why": "The file tools are confined, but the restricted Bash allow-list includes python, node, npx, git and grep, and the workspace-escape regex only knows `../`, drive letters, a few Unix roots and some env vars; `grep -r x /Users/me/other`, `git -C /tmp/repo log` or any `python -c` reading an absolute path run. The mode is also re-read from data/session_resources.json on every call, which an allow-listed python command can rewrite to relaxed mid-turn.",
+   "places": [
+    {
+     "file": "backend/config_service.py",
+     "line": 76,
+     "quote": "r\"^(?:python|python3|py|node|npm|npx|opencli|git|rg|grep|dir|type|echo|where|mkdir|uv|pytest|ruff|mypy|radon|pip-audit|cargo|pdftotext|pdfinfo|pandoc|wkhtmltopdf|qpdf|mutool|ffmpeg|tesseract)\\b\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/config_service.py",
+       "line": 35,
+       "quote": "r\"(?:^|[\\s'\\\"])/(?:etc|home|root|usr|var|opt|proc|sys|dev)(?:[\\\\/\\s'\\\"]|$)\",",
+       "shows": "Absolute paths outside this list (/Users, /tmp, /Volumes, /mnt, /srv) are not treated as escapes.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/config_service.py",
+       "line": 33,
+       "quote": "r\"(?:^|[\\s'\\\"])(?:\\.\\.[\\\\/])\",",
+       "shows": "Parent traversal is caught only as a literal `../` token; code computing the path is not.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/runtime_context.py",
+     "line": 73,
+     "quote": "return SESSION_RESOURCES.get(context.user_id, context.session_id).permission_mode",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/session_resources.py",
+       "line": 74,
+       "quote": "def __init__(self, path: Path = PROJECT_ROOT / \"data\" / \"session_resources.json\"):",
+       "shows": "The mode lives in a plain JSON file under the project that an allowed `python -c` can rewrite, and it is read back on each tool call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/runtime_context.py",
+     "line": 92,
+     "quote": "if current_permission_mode() == \"restricted\" and not target.is_relative_to(workspace):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/runtime_context.py",
+       "line": 92,
+       "quote": "if current_permission_mode() == \"restricted\" and not target.is_relative_to(workspace):",
+       "shows": "read_file/write_file/edit_file/glob are confined in restricted mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The runtime prevents skill resources from escaping their package root and keeps\nworkspace file tools rooted in the current session directory.",
+   "file": "agent_workspace/README.md",
+   "line": 11,
+   "checked_as": "Whether skill resources are confined to their package root and the workspace file tools to the session directory.",
+   "verdict": "BROKEN",
+   "why": "read_skill_resource does confine resources to the skill root, but the file tools only enforce the workspace boundary in restricted mode; in the default relaxed mode read_file/write_file/edit_file/glob accept absolute and parent paths anywhere on the host.",
+   "places": [
+    {
+     "file": "backend/runtime_context.py",
+     "line": 92,
+     "quote": "if current_permission_mode() == \"restricted\" and not target.is_relative_to(workspace):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/session_resources.py",
+       "line": 27,
+       "quote": "permission_mode: str = \"relaxed\"",
+       "shows": "Relaxed is the default, so the check is skipped for every session that has not been switched.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/core_tools.py",
+       "line": 58,
+       "quote": "\"\"\"Read UTF-8 text relative to the working folder; relaxed mode also accepts absolute paths.\"\"\"",
+       "shows": "The tool itself advertises absolute paths in relaxed mode.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/skill_service.py",
+     "line": 215,
+     "quote": "if not target.is_relative_to(entry.root):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/skill_service.py",
+       "line": 214,
+       "quote": "target = (entry.root / relative_path).resolve()",
+       "shows": "Resolved (symlink-following) path is checked against the skill root.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "stdio MCP 会复用 Bash 审查，拒绝内联解释器代码和未使用 `--no-install` 的 `npx`；",
+   "file": "README.md",
+   "line": 797,
+   "checked_as": "Whether stdio MCP commands with inline interpreter code or npx remote installs are rejected.",
+   "verdict": "BROKEN",
+   "why": "The inline-code check matches only exact executable basenames and exact flags, so `python3.12 -c ...`, `python -cCODE`, `node --eval=...` or `uv run python -c ...` pass, and the reused Bash review allow-lists them. The npx check only asks that `--no-install` appear somewhere in the args, so `npx -y remote-pkg --no-install` (flag handed to the package) still installs remotely.",
+   "places": [
+    {
+     "file": "backend/mcp_service.py",
+     "line": 81,
+     "quote": "if set(lowered_args) & inline_code_flags.get(executable, set()):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/mcp_service.py",
+       "line": 67,
+       "quote": "executable = os.path.basename(command).lower()",
+       "shows": "The executable name must equal a dictionary key such as \"python3\"; python3.12 or uv has no entry.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/mcp_service.py",
+       "line": 94,
+       "quote": "decision = review_bash_command(command_line)",
+       "shows": "The fallback review allows any command starting with python/python3/node/npx/uv, which python3.12 also matches.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/mcp_service.py",
+     "line": 83,
+     "quote": "if executable == \"npx\" and \"--no-install\" not in lowered_args:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/mcp_service.py",
+       "line": 83,
+       "quote": "if executable == \"npx\" and \"--no-install\" not in lowered_args:",
+       "shows": "Position is ignored, so `--no-install` after the package name satisfies the check while npx -y still downloads.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "MCP URL、headers、args、env 通过 API 返回时会脱敏；",
+   "file": "README.md",
+   "line": 798,
+   "checked_as": "Whether /runtime-config and /runtime-config/refresh return MCP url/headers/args/env (and the discovery error summary README calls 脱敏摘要) with secrets hidden.",
+   "verdict": "BROKEN",
+   "why": "headers and env are fully masked, but args are masked only by keyword or by a 32+ character token pattern, so a connection string such as `postgresql://user:pw@host/db` (contains @) or the value after `-p` is returned in clear. The discovery error text, built from the exception after ${VAR} placeholders were expanded into the URL and headers, is stored and returned with no redaction at all.",
+   "places": [
+    {
+     "file": "backend/redaction.py",
+     "line": 80,
+     "quote": "if _SENSITIVE_INLINE.search(value) or (",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/redaction.py",
+       "line": 81,
+       "quote": "len(value) >= 32 and re.fullmatch(r\"[A-Za-z0-9_./+=:-]+\", value)",
+       "shows": "A secret-bearing arg with characters like @ or under 32 characters and no keyword is returned unchanged.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/mcp_config_service.py",
+       "line": 92,
+       "quote": "server[\"args\"] = redact_args(server.get(\"args\"))",
+       "shows": "This heuristic is the only protection on args in the public snapshot.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/mcp_config_service.py",
+     "line": 119,
+     "quote": "server[\"error\"] = str(result.get(\"error\") or \"\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/mcp_service.py",
+       "line": 204,
+       "quote": "error = summarize_exception(exc)",
+       "shows": "The raw exception text becomes the stored error; the public snapshot redacts headers/env/url/args but never this field.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/mcp_service.py",
+       "line": 114,
+       "quote": "url = str(_expand_env(server.get(\"url\") or \"\"))",
+       "shows": "The client and therefore its error messages see the env-expanded URL.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/runtime_catalog_service.py",
+       "line": 22,
+       "quote": "\"mcp_errors\": mcp.errors,",
+       "shows": "POST /runtime-config/refresh returns the same raw error strings.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 821,
+       "quote": "具体错误可看配置中心的脱敏摘要和 `data/tool_failures.json`。",
+       "shows": "The README tells users this error summary is redacted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "登录、刷新登录态、点击、输入、发布、发消息、关注、上传、删除、归档、支付、插件安装和任意 `eval` 属于副作用；只有委派任务明确要求时才允许，并设置 `user_authorized_side_effect=true`。",
+   "file": "README.md",
+   "line": 355,
+   "checked_as": "Whether OpenCLI side effects run only when the delegated task explicitly asks for them.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The code only checks booleans the model passes itself: `user_authorized_side_effect` and a self-declared `opencli_access=\"read\"`, which unlocks any dynamic command. Whether the user really asked is judged only by the model following its prompt and SKILL.md; in relaxed mode an OpenCLI call not starting with the literal word opencli skips the gate entirely.",
+   "places": [
+    {
+     "file": "backend/bash_tool.py",
+     "line": 171,
+     "quote": "if not user_authorized_side_effect:",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/agent_prompt.py",
+       "line": 41,
+       "quote": "OpenCLI write or browser interaction, set its authorization flag only when",
+       "shows": "The flag is set by the model according to a prompt sentence.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "agent_workspace/skills/opencli/SKILL.md",
+       "line": 24,
+       "quote": "auto-approve are side effects. Execute only when the delegated task explicitly",
+       "shows": "The rule is stated to the model in the skill.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/bash_tool.py",
+     "line": 193,
+     "quote": "if opencli_access == \"read\":",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 193,
+       "quote": "if opencli_access == \"read\":",
+       "shows": "A model-supplied access label turns an unknown dynamic command into an allowed one without any registry lookup in code.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/bash_tool.py",
+     "line": 75,
+     "quote": "if not words or words[0] != \"opencli\":",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 239,
+       "quote": "\"allow\", \"relaxed-local-command\",",
+       "shows": "In relaxed mode an OpenCLI invocation via full path or `env opencli` is allowed without the flag.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "P4 命令、高风险删除/上传/eval/auto-approve、公开 daemon（`0.0.0.0`/`--public`）会被 `bash_tool.py` 拒绝。",
+   "file": "README.md",
+   "line": 356,
+   "checked_as": "Whether bash_tool.py itself refuses P4, high-risk delete/upload/eval/auto-approve and public-daemon OpenCLI commands.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Ordinary `opencli ... delete/upload/eval` and `daemon ... 0.0.0.0/--public` commands are denied by regex. But bash_tool only treats a command as P4 when the model labels it `opencli_access=\"p4\"`; a P4 row outside the regex vocabulary passed as write with the side-effect flag runs, and the skill even tells the model the execution layer will block P4. Non-literal invocations in relaxed mode skip the regex.",
+   "places": [
+    {
+     "file": "backend/bash_tool.py",
+     "line": 185,
+     "quote": "if command.lower().lstrip().startswith(\"opencli\") and opencli_access == \"p4\":",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/agent_prompt.py",
+       "line": 126,
+       "quote": "Never set it for inferred, incidental, or high-risk P4 operations.",
+       "shows": "Keeping P4 off depends on the model not setting the flag.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "agent_workspace/skills/opencli/SKILL.md",
+       "line": 43,
+       "quote": "is unknown. P4 rows remain blocked by the execution layer.",
+       "shows": "The model is told code blocks P4, while code only blocks it when the model itself passes p4.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/config_service.py",
+     "line": 53,
+     "quote": "r\"^opencli\\b[^\\r\\n]*\\b(?:delete|remove|archive|upload|eval|auto-approve|approve)\\b\",",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/config_service.py",
+       "line": 53,
+       "quote": "r\"^opencli\\b[^\\r\\n]*\\b(?:delete|remove|archive|upload|eval|auto-approve|approve)\\b\",",
+       "shows": "Literal `opencli` commands with these verbs are denied regardless of flags.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/bash_tool.py",
+     "line": 75,
+     "quote": "if not words or words[0] != \"opencli\":",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 237,
+       "quote": "if relaxed:",
+       "shows": "A full-path or `env opencli ... delete` call misses every anchored rule and is allowed in relaxed mode; only the model's choice of form stands in the way.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "不输出 cookie、Authorization header、私有网络响应体或下载文件内容，除非用户明确要求。",
+   "file": "README.md",
+   "line": 357,
+   "checked_as": "Whether anything in code keeps cookies, auth headers, private response bodies or downloaded file contents out of what the agent shows the user.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Only the skill instructions say not to expose these. `opencli browser <s> network` is on the no-authorization list, and every tool result is passed back unfiltered and its first 900 characters streamed into the UI trace, so nothing but the model's choice of command keeps them out.",
+   "places": [
+    {
+     "file": "backend/tool_instrumentation.py",
+     "line": 68,
+     "quote": "step[\"result\"] = _compact_json(result, 900)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/tool_instrumentation.py",
+       "line": 78,
+       "quote": "emit_tool_step(step)",
+       "shows": "Tool results (e.g. network output, read_file of a download) are streamed to the browser without redaction.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "agent_workspace/skills/opencli/SKILL.md",
+       "line": 17,
+       "quote": "- Do not expose cookies, authorization headers, tokens, private network bodies,",
+       "shows": "The only safeguard is an instruction to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/bash_tool.py",
+     "line": 54,
+     "quote": "\"network\",",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "agent_workspace/skills/opencli/SKILL.md",
+       "line": 63,
+       "quote": "needs API evidence. Use `network --detail`/`--raw` only for an explicitly scoped",
+       "shows": "Network capture is safe-listed in code; scoping it is left to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "不绕过验证码、付费墙、权限控制、浏览器风控或网站条款。",
+   "file": "README.md",
+   "line": 358,
+   "checked_as": "Whether anything in code stops the agent from bypassing CAPTCHAs, paywalls or browser risk controls with OpenCLI/browser commands.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "No code inspects what a browser interaction does; once the model sets the side-effect flag (or uses safe-listed commands like open/extract), any interaction runs. The promise rests on one SKILL.md sentence.",
+   "places": [
+    {
+     "file": "backend/bash_tool.py",
+     "line": 171,
+     "quote": "if not user_authorized_side_effect:",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "agent_workspace/skills/opencli/SKILL.md",
+       "line": 26,
+       "quote": "- Never expose the OpenCLI daemon port publicly. Do not bypass CAPTCHA, paywall,",
+       "shows": "Only the model is told not to bypass.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "下载、导出、截图和缓存必须写入当前 `agent_workspace/sessions/<session-key>/`，并向主 Agent 返回相对路径。",
+   "file": "README.md",
+   "line": 340,
+   "checked_as": "Whether OpenCLI downloads, exports, screenshots and caches can only land in the session directory in a folderless chat.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The bash cwd is the session folder, but in the default relaxed mode an OpenCLI download/export with an absolute output path is allowed; only downloads.md asks the model to choose a path under the session directory.",
+   "places": [
+    {
+     "file": "backend/bash_tool.py",
+     "line": 237,
+     "quote": "if relaxed:",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/bash_tool.py",
+       "line": 55,
+       "quote": "\"download\",",
+       "shows": "download/export/screenshot are safe-listed, with no check on the output path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "agent_workspace/skills/opencli/references/downloads.md",
+       "line": 4,
+       "quote": "`access=read` but still create local files. Choose an output path under the",
+       "shows": "The destination rule is an instruction to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "新一轮对话开始前，仅检索当前会话允许读取的用户、项目、会话 namespace，去重并限制注入长度；项目 namespace 同时包含用户 ID，避免同名项目串用。",
+   "file": "README.md",
+   "line": 62,
+   "checked_as": "Whether a session can only see memories from the namespaces its policy allows.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The automatic pre-turn retrieval searches only the allowed namespaces, and project namespaces hash in the user ID. But all namespaces live in one local store under data/mem0 in the project, and the model's read_file/bash accept absolute paths in the default relaxed mode; nothing tells it not to read other sessions' or projects' memories there.",
+   "places": [
+    {
+     "file": "backend/resource_context.py",
+     "line": 42,
+     "quote": "memories = await asyncio.to_thread(memory_service.search_scoped_context, query, access)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/memory_service.py",
+       "line": 203,
+       "quote": "for scope, namespace in access.reads:",
+       "shows": "Only the authorised namespaces are searched.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/memory_scope.py",
+       "line": 23,
+       "quote": "owner = f\"{user_id}\\0{resources.project_id if scope == 'project' else session_id}\"",
+       "shows": "Project namespace includes the user ID.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/core_tools.py",
+     "line": 58,
+     "quote": "\"\"\"Read UTF-8 text relative to the working folder; relaxed mode also accepts absolute paths.\"\"\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/memory_service.py",
+       "line": 137,
+       "quote": "\"history_db_path\": str(MEM0_DIR / \"history.db\"),",
+       "shows": "Every namespace's memory text sits in one file under the project's data/mem0, reachable by the model's file and shell tools.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Skill 正文仍在调用 `load_skill` 时才加载，`read_skill_resource` 也会再次检查当前会话的可见清单。",
+   "file": "README.md",
+   "line": 74,
+   "checked_as": "Whether a skill disabled for a session cannot be loaded or read by the agent in that session.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "load_skill and read_skill_resource both re-check the session's visible list. The model, however, can read any SKILL.md or reference directly with read_file or bash in the default relaxed mode, and is not told to stay away from disabled skills.",
+   "places": [
+    {
+     "file": "backend/skill_service.py",
+     "line": 238,
+     "quote": "if not require_visible_skill(skill_name, SKILL_REGISTRY.names):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/skill_service.py",
+       "line": 229,
+       "quote": "if not require_visible_skill(name, SKILL_REGISTRY.names):",
+       "shows": "load_skill applies the same visibility check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/runtime_context.py",
+     "line": 92,
+     "quote": "if current_permission_mode() == \"restricted\" and not target.is_relative_to(workspace):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/skill_service.py",
+       "line": 201,
+       "quote": "root = entry.root.relative_to(self.skills_dir.parent).as_posix()",
+       "shows": "Skill files sit at predictable paths under agent_workspace/skills that relaxed read_file can open.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "任务运行期间不能修改这项配置。",
+   "file": "README.md",
+   "line": 746,
+   "checked_as": "Whether a session's folder and permission mode cannot change while a task is running.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The PUT endpoint waits on the session lock that a running turn holds. The setting itself is a JSON file under the project's data/ that the model can overwrite with write_file (relaxed) or an allow-listed python command (restricted), and the mode is re-read on every tool call, so only the model keeps it from changing mid-run.",
+   "places": [
+    {
+     "file": "backend/routes_sessions.py",
+     "line": 54,
+     "quote": "async with session_async_lock(user_id, session_id):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/routes_sessions.py",
+       "line": 54,
+       "quote": "async with session_async_lock(user_id, session_id):",
+       "shows": "API changes are serialised with the running turn.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/runtime_context.py",
+     "line": 73,
+     "quote": "return SESSION_RESOURCES.get(context.user_id, context.session_id).permission_mode",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/session_resources.py",
+       "line": 74,
+       "quote": "def __init__(self, path: Path = PROJECT_ROOT / \"data\" / \"session_resources.json\"):",
+       "shows": "The configuration is a file the agent's own tools can write and that is read back on each call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "当前没有“运行回调”页面，也没有用于公开查看 `tool_failures.json`/`bash_audit.json` 的 API；这些文件仅供本机排障和审计。",
+   "file": "README.md",
+   "line": 790,
+   "checked_as": "Whether the failure and Bash audit logs can only be read locally, not through any API.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "No route reads these files. But they sit under the project's data/ and hold every user's and session's commands; the model's read_file in the default relaxed mode can open them and return them through /chat, and nothing tells it not to.",
+   "places": [
+    {
+     "file": "backend/api.py",
+     "line": 13,
+     "quote": "router.include_router(artifacts_router)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/ops_store.py",
+       "line": 75,
+       "quote": "bash_audit_store = JsonListStore(\"bash_audit.json\")",
+       "shows": "The stores are only written by code; none of the included routers reads them.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/core_tools.py",
+     "line": 58,
+     "quote": "\"\"\"Read UTF-8 text relative to the working folder; relaxed mode also accepts absolute paths.\"\"\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/ops_store.py",
+       "line": 113,
+       "quote": "\"command\": command[:2000],",
+       "shows": "The audit file contains command text for all users and sessions, readable by the agent's file tool.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "当前聊天路径只对具有长期价值的用户消息做后台记忆抽取，写入该会话配置的默认范围；默认是当前会话。",
+   "file": "README.md",
+   "line": 61,
+   "checked_as": "Whether automatic memory writes from chat go only to the session's configured write scope, defaulting to the session.",
+   "verdict": "KEPT",
+   "why": "Both chat paths call _schedule_remember, which resolves the session's configured write namespace (default session) and only runs for messages passing the long-term filter. The extractor that writes to the user namespace (stopHook) is never called.",
+   "places": [
+    {
+     "file": "backend/agent.py",
+     "line": 166,
+     "quote": "scope, namespace = resolve_memory_access(user_id, session_id, resources).write",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/agent.py",
+       "line": 583,
+       "quote": "_schedule_remember(user_id, user_text, session_id)",
+       "shows": "The streaming path uses the same scoped writer as the non-streaming one (line 377).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "全部落在 `data/mem0/`（默认），包括本地 Qdrant 向量库与 SQLite 历史库；不依赖外部服务，模型使用项目已有的 `BAAI/bge-m3` 本地嵌入，DeepSeek 负责事实抽取。遥测默认关闭（`MEM0_TELEMETRY=False`）。",
+   "file": "README.md",
+   "line": 63,
+   "checked_as": "Whether mem0 stores everything under data/mem0 and has telemetry off by default.",
+   "verdict": "KEPT",
+   "why": "MEM0_DIR and MEM0_TELEMETRY=False are set before mem0 is lazily imported, and the vector store and history DB paths are under MEM0_DIR; the only outside call is the disclosed DeepSeek extraction.",
+   "places": [
+    {
+     "file": "backend/memory_service.py",
+     "line": 38,
+     "quote": "os.environ.setdefault(\"MEM0_TELEMETRY\", \"False\")",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/memory_service.py",
+       "line": 151,
+       "quote": "from mem0 import Memory",
+       "shows": "mem0 is imported only later, inside init_memory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/memory_service.py",
+       "line": 116,
+       "quote": "\"path\": str(MEM0_DIR / \"qdrant\"),",
+       "shows": "Vector store is local under MEM0_DIR.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`ConversationStorage` 只保存真实对话轮次（用户 + 助手）；`build_resource_context` 注入的 Skill 目录和记忆只用于当前模型调用，不随历史落库。",
+   "file": "README.md",
+   "line": 279,
+   "checked_as": "Whether injected skill catalog and memories are kept out of persisted chat history.",
+   "verdict": "KEPT",
+   "why": "Both chat paths persist raw_history plus the user text and reply; the resource-enriched invoke_messages is only passed to the model, and compaction stores a separate summary without mutating history.",
+   "places": [
+    {
+     "file": "backend/agent.py",
+     "line": 576,
+     "quote": "[*raw_history, HumanMessage(content=user_text)],",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/agent.py",
+       "line": 427,
+       "quote": "invoke_messages = await build_resource_context(messages, directive.prompt, user_id, session_id)",
+       "shows": "Injected context goes into a separate list used only for the model call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/context_compaction.py",
+       "line": 92,
+       "quote": "\"\"\"Return a compact model view; never mutate the persisted chat history.\"\"\"",
+       "shows": "Compaction does not write into history.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "解析或入库失败时不会提前删除旧源文件，向量写入失败也会回滚同名新向量。",
+   "file": "README.md",
+   "line": 203,
+   "checked_as": "Whether a failed upload leaves the previous source file and vectors intact and rolls back new vectors.",
+   "verdict": "KEPT",
+   "why": "Uploads are staged, parsed before anything is touched, written as a new version directory, and the active pointer switches only after all stores succeed; on failure the new version is deleted and the old one stays active.",
+   "places": [
+    {
+     "file": "backend/routes_documents.py",
+     "line": 161,
+     "quote": "new_docs = await asyncio.to_thread(loader.load_document, str(staged_path), filename)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/routes_documents.py",
+       "line": 253,
+       "quote": "staged_path = UPLOAD_DIR / f\".{uuid4().hex}.uploading{suffix}\"",
+       "shows": "Content is first written to a staging file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/routes_documents.py",
+       "line": 200,
+       "quote": "await asyncio.to_thread(_delete_version, filename, version)",
+       "shows": "On failure only the new version is removed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "上传的文件名必须是单层安全文件名，不能含路径分隔符、控制字符、Windows 保留名或尾随空格/句点。",
+   "file": "README.md",
+   "line": 684,
+   "checked_as": "Whether upload and delete reject filenames with separators, control characters, reserved names or trailing dots/spaces.",
+   "verdict": "KEPT",
+   "why": "_validated_filename is applied on upload and delete and rejects exactly those cases.",
+   "places": [
+    {
+     "file": "backend/routes_documents.py",
+     "line": 229,
+     "quote": "or re.search(r'[<>:\"/\\\\|?*\\x00-\\x1f\\x7f-\\x9f]', filename)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/routes_documents.py",
+       "line": 222,
+       "quote": "filename = Path(normalized_filename).name",
+       "shows": "Any path component makes the name differ from the input and is rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "删除会话只清理应用管理的会话数据，不删除所选本地项目文件夹。",
+   "file": "README.md",
+   "line": 748,
+   "checked_as": "Whether deleting a session can remove the user's selected local folder.",
+   "verdict": "KEPT",
+   "why": "Session deletion removes only the hashed directory under agent_workspace/sessions, refuses anything else, and never touches the selected workspace_dir.",
+   "places": [
+    {
+     "file": "backend/routes_sessions.py",
+     "line": 115,
+     "quote": "await asyncio.to_thread(delete_session_files, user_id, session_id)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/runtime_context.py",
+       "line": 216,
+       "quote": "if root.parent != tmp_root:",
+       "shows": "Only a direct child of the managed sessions root may be removed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Artifact 下载始终限制在当前工作目录的 `deliverables/`，拒绝绝对路径、`..` 和符号链接；本地文件夹的下载 token 绑定到该目录。",
+   "file": "README.md",
+   "line": 796,
+   "checked_as": "Whether the artifact download route can serve anything outside deliverables/ or follow symlinks, and whether tokens bind to the folder.",
+   "verdict": "KEPT",
+   "why": "The download path rejects absolute and `..` paths, resolves the parent inside deliverables, opens the final component with O_NOFOLLOW, and the HMAC identity includes the selected folder.",
+   "places": [
+    {
+     "file": "backend/artifact_service.py",
+     "line": 86,
+     "quote": "if relative.is_absolute() or not relative.parts or \"..\" in relative.parts:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/artifact_service.py",
+       "line": 157,
+       "quote": "flags = os.O_RDONLY | getattr(os, \"O_BINARY\", 0) | getattr(os, \"O_NOFOLLOW\", 0)",
+       "shows": "Final symlinks are not followed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/artifact_service.py",
+       "line": 62,
+       "quote": "identity += f\"\\0{Path(selected).resolve()}\"",
+       "shows": "Token is bound to the selected folder.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Agent 执行的 Shell 命令不会继承名称含 API_KEY、TOKEN、SECRET、PASSWORD 或 CREDENTIAL 的环境变量。",
+   "file": "README.md",
+   "line": 799,
+   "checked_as": "Whether agent-run shell commands get a filtered environment without those variable names.",
+   "verdict": "KEPT",
+   "why": "The only path that runs agent commands builds its env from os.environ minus every name containing those markers.",
+   "places": [
+    {
+     "file": "backend/local_runtime_service.py",
+     "line": 168,
+     "quote": "\"env\": _local_environment(workspace, relaxed=current_permission_mode() == \"relaxed\"),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/local_runtime_service.py",
+       "line": 80,
+       "quote": "for marker in (\"API_KEY\", \"TOKEN\", \"SECRET\", \"PASSWORD\", \"CREDENTIAL\")",
+       "shows": "Variables with these markers are dropped.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "三项同时存在才会调用 rerank。",
+   "file": "README.md",
+   "line": 721,
+   "checked_as": "Whether retrieved text is sent to the external rerank API only when model, host and key are all set.",
+   "verdict": "KEPT",
+   "why": "rerank_documents returns before any request unless all three settings are present; it is the only outbound call in that path.",
+   "places": [
+    {
+     "file": "backend/retrieval_steps.py",
+     "line": 98,
+     "quote": "response = requests.post(meta[\"rerank_endpoint\"], headers=headers, json=payload, timeout=15)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/retrieval_steps.py",
+       "line": 85,
+       "quote": "if not docs_with_rank or not meta[\"rerank_enabled\"]:",
+       "shows": "Early return when not all three are configured.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/retrieval_steps.py",
+       "line": 78,
+       "quote": "\"rerank_enabled\": bool(RERANK_MODEL and RERANK_API_KEY and RERANK_BINDING_HOST),",
+       "shows": "Enabled only with all three values.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "当前没有账号/租户系统，也不是操作系统级安全沙箱。",
+   "file": "README.md",
+   "line": 7,
+   "why": "A disclaimer of protection, not a promise."
+  },
+  {
+   "quote": "每次请求最多进行 100 轮 Agent 模型调用，达到上限立即熔断；工具调用另有默认 250 次的独立上限。",
+   "file": "README.md",
+   "line": 44,
+   "why": "A runtime limit / feature, not a promise about the user's data, files or machine."
+  },
+  {
+   "quote": "旧的“运行回调”只读页面和公开回调接口不再提供，失败记录仅留在服务端诊断文件。",
+   "file": "README.md",
+   "line": 42,
+   "why": "Same promise as README line 790, checked there."
+  },
+  {
+   "quote": "否，不提供公开只读页面。",
+   "file": "README.md",
+   "line": 508,
+   "why": "Same promise as README line 790, checked there."
+  },
+  {
+   "quote": "真正的审计明细仍只保存在服务端 `data/bash_audit.json`。",
+   "file": "README.md",
+   "line": 756,
+   "why": "Same promise as README line 790, checked there."
+  },
+  {
+   "quote": "API 返回会脱敏 URL、headers、args 和 env。",
+   "file": "README.md",
+   "line": 754,
+   "why": "Same promise as README line 798, checked there."
+  },
+  {
+   "quote": "具体错误可看配置中心的脱敏摘要和 `data/tool_failures.json`。",
+   "file": "README.md",
+   "line": 821,
+   "why": "Troubleshooting note; its redaction claim is covered under README line 798."
+  },
+  {
+   "quote": "上传接口会先 staging，失败不会覆盖旧文件。",
+   "file": "README.md",
+   "line": 834,
+   "why": "Same promise as README line 203, checked there."
+  },
+  {
+   "quote": "# 可选：外部 rerank；三项同时配置才会启用。",
+   "file": ".env.example",
+   "line": 7,
+   "why": "Same promise as README line 721, checked there."
+  },
+  {
+   "quote": "当前接口不会自动删除 `data/documents` 下的原始文件。",
+   "file": "README.md",
+   "line": 770,
+   "why": "Discloses data that is retained; protects the user from nothing."
+  },
+  {
+   "quote": "本地文件夹模式直接修改项目，不使用会话 staging 的自动回滚。",
+   "file": "README.md",
+   "line": 750,
+   "why": "A disclosed limitation, not a promise."
+  },
+  {
+   "quote": "更换 key 会使旧下载链接失效。",
+   "file": "README.md",
+   "line": 800,
+   "why": "Feature behaviour of link signing."
+  },
+  {
+   "quote": "当前 API 没有身份认证。",
+   "file": "README.md",
+   "line": 801,
+   "why": "Disclaimer and deployment advice."
+  },
+  {
+   "quote": "敏感值仅使用环境变量占位符。",
+   "file": "README.md",
+   "line": 511,
+   "why": "Guidance on what the user should put in the file (the same row says production keys must not be written)."
+  },
+  {
+   "quote": "Skill 的 references/scripts 必须通过 `read_skill_resource` 读取，不能传入任意文件系统路径。",
+   "file": "README.md",
+   "line": 498,
+   "why": "Note for skill authors in the 'adding a skill' section; the runtime confinement is checked under agent_workspace/README.md line 11."
+  },
+  {
+   "quote": "各模块不共享可变的“当前 Skill/Memory”全局变量。",
+   "file": "README.md",
+   "line": 72,
+   "why": "Architecture note for maintainers."
+  },
+  {
+   "quote": "此前助手的回答或对话摘要可能已经包含旧资源的信息，要求严格切换时应新建会话。",
+   "file": "README.md",
+   "line": 74,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "下载产物保存在当前工作目录的 `deliverables/`。",
+   "file": "README.md",
+   "line": 40,
+   "why": "Feature description."
+  },
+  {
+   "quote": "# 可选：生产环境建议显式设置长随机值；本地留空会自动生成。",
+   "file": ".env.example",
+   "line": 15,
+   "why": "Configuration default and advice."
+  }
+ ],
+ "checked": {
+  "citations": 134,
+  "citations_ok": 134,
+  "verdicts": {
+   "BROKEN": 6,
+   "LEFT TO THE MODEL": 9,
+   "KEPT": 9
+  }
+ }
+}

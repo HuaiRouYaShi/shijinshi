@@ -1,0 +1,460 @@
+{
+ "assurances": [
+  {
+   "quote": "群聊消息不会被上传到 Coze，机器人只处理一对一的私聊。",
+   "file": "README.md",
+   "line": 201,
+   "checked_as": "Every message type routed by WechatManager.handleMessage: does each handler stop group messages (is_group) before any Coze upload, chat or workflow call, and before replying?",
+   "verdict": "BROKEN",
+   "why": "Text, emoticon, image, video, file and system handlers return on is_group, but the voice handler has no group check: it downloads a group voice message, uploads it to Coze's /v1/files/upload and sends it to Coze's transcription endpoint, and only then calls handleTextMessage, whose group check comes too late. The quote-reply handler (type App/49) has no group check at all, so a group member's quote reply and the quoted group text go into the Coze chat buffer, are sent through coze.chat (and the placeholder-reply workflow), and the bot answers that member, so it does handle group traffic.",
+   "places": [
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 628,
+     "quote": "const file = await this.uploadFileToCoze(message)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 139,
+       "quote": "this.enqueueHndleMessage(message.sender, () => this.handleVoiceMessage(message))",
+       "shows": "Voice messages are dispatched with no is_group test in handleMessage.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 619,
+       "quote": "private async handleVoiceMessage(message: WxMsg) {",
+       "shows": "handleVoiceMessage checks only for a null message (lines 621-624) and never reads is_group before uploading.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 870,
+       "quote": "const file = await this.coze.uploadFile(fileBox)",
+       "shows": "uploadFileToCoze sends the downloaded voice file to Coze.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 875,
+       "quote": "const response = await this.coze.audioTranscriptionsText(fileBox)",
+       "shows": "The same group voice file is also sent to Coze for transcription.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/coze_manager.ts",
+       "line": 338,
+       "quote": "const apiUrl = `/v1/files/upload`;",
+       "shows": "uploadFile posts the file to the Coze API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 635,
+       "quote": "await this.handleTextMessage(message);",
+       "shows": "The is_group check in handleTextMessage (line 222) only runs after the upload and transcription have already happened.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 157,
+     "quote": "this.enqueueHndleMessage(message.sender, () => this.handleQuoteReplyMessage(message))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 156,
+       "quote": "if (message.type === WechatMessageType.App) {",
+       "shows": "All App (type 49) messages, including quote replies in groups, go to handleQuoteReplyMessage without a group test.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 804,
+       "quote": "text: `[用户引用的消息][发送人：${refermsg.fromusr}]${refermsg.content}`",
+       "shows": "The quoted group message content is pushed into the Coze buffer; handleQuoteReplyMessage (lines 769-845) never reads is_group.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 839,
+       "quote": "text: xml.msg.appmsg.title",
+       "shows": "The group member's own reply text is also added to the buffer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 416,
+       "quote": "this.enqueueMessage(userId, () => this.processMessageBuffer(userId));",
+       "shows": "The buffer timer always flushes to processMessageBuffer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 362,
+       "quote": "const response = await this.coze.chat({",
+       "shows": "The buffered group content is sent to Coze chat.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/coze_manager.ts",
+       "line": 132,
+       "quote": "content: params.content,",
+       "shows": "chat() passes the content to Coze's chat.createAndPoll with auto_save_history.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 371,
+       "quote": "await this.cozeReplyTextMessage(response, userId);",
+       "shows": "The bot then replies to the group member, so it processes group messages instead of only one-to-one chats.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 286,
+     "quote": "const ret = await this.coze.runWorkflow(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 285,
+       "quote": "const chatLog = this.generateReadableChatLog(userId, buffer || [])",
+       "shows": "The placeholder-reply path builds a chat log from the pending buffer, which can hold group quote-reply text.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1098,
+       "quote": "chatLog += `用户: ${msg.text}\\n`;",
+       "shows": "Buffered text items are copied into the log sent to the Coze workflow.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 222,
+     "quote": "if (message.is_group == true) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 223,
+       "quote": "return",
+       "shows": "Group text messages return before addToMessageBuffer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 652,
+     "quote": "if (message.is_group == true) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 661,
+       "quote": "const file = await this.coze.uploadFile(fileBox)",
+       "shows": "The emoticon upload comes after the group check, so group emoticons are not uploaded.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 698,
+     "quote": "if (message.is_group == true) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 705,
+       "quote": "const file = await this.uploadFileToCoze(message)",
+       "shows": "The image upload comes after the group check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 722,
+     "quote": "if (message.is_group == true) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 729,
+       "quote": "const file = await this.uploadFileToCoze(message)",
+       "shows": "The video upload comes after the group check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 747,
+     "quote": "if (message.is_group == true) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 754,
+       "quote": "const file = await this.uploadFileToCoze(message)",
+       "shows": "The file upload comes after the group check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 432,
+     "quote": "if (message.is_group == true) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 447,
+       "quote": "const response = await this.coze.chat({",
+       "shows": "The system-message chat call comes after the group check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 918,
+     "quote": "const unreadMessages = this.wechat.getHistoryMessageList(",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 115,
+       "quote": "this.updateLastMessageTime(message.sender, message.ts)",
+       "shows": "Every incoming message, group ones included, records its sender's wxid (not the room id) in wechat_recent_messages.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 919,
+       "quote": "lastMsgTime.user_id,",
+       "shows": "On login, history is fetched per recorded wxid with no group filter. Whether group messages come back depends on the @wechatferry/agent lookup, which is not in this repository.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "项目已配置.gitignore排除敏感文件（.env.*, *.pem等）",
+   "file": "README.md",
+   "line": 200,
+   "checked_as": "Whether .gitignore excludes .env.* and *.pem (including coze_private_key.pem, which the code reads from the project root), and whether the agent itself ever commits or pushes files.",
+   "verdict": "KEPT",
+   "why": ".gitignore excludes .env* (line 10, with only .env.example re-included) and *.pem (line 91), which covers coze_private_key.pem as well. The agent never runs git. One caveat: the runtime writes chat-derived data, such as voice transcripts in src/data/database.sqlite and decrypted stickers in file/emoji, to paths .gitignore does not exclude. The sentence's named examples are still covered.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 10,
+     "quote": ".env*",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/config/loader.ts",
+       "line": 12,
+       "quote": "const envPath = options.path || path.resolve(process.cwd(), `.env.${env}`);",
+       "shows": "The secrets file the app reads matches the ignored .env* pattern.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": ".gitignore",
+     "line": 91,
+     "quote": "*.pem",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 89,
+       "quote": "privateKeyPath: path.join(process.cwd(), 'coze_private_key.pem')",
+       "shows": "The private key path matches the ignored *.pem pattern (also listed explicitly at .gitignore line 94).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "已在 `.gitignore` 中排除 `.env.*` 文件",
+   "file": "SECURITY.md",
+   "line": 31,
+   "checked_as": "Whether .gitignore excludes .env.* files.",
+   "verdict": "KEPT",
+   "why": ".gitignore line 10 excludes .env* and re-includes only .env.example. Nothing in the agent commits files to version control.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 10,
+     "quote": ".env*",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": ".gitignore",
+       "line": 11,
+       "quote": "!.env.example",
+       "shows": "Only the template is re-included.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "已在 `.gitignore` 中排除 `*.pem` 文件",
+   "file": "SECURITY.md",
+   "line": 37,
+   "checked_as": "Whether .gitignore excludes *.pem, including coze_private_key.pem.",
+   "verdict": "KEPT",
+   "why": ".gitignore excludes *.pem at line 91 and coze_private_key.pem by name at line 94. The agent only reads the key file and never commits it.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 91,
+     "quote": "*.pem",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": ".gitignore",
+       "line": 94,
+       "quote": "coze_private_key.pem",
+       "shows": "The key file the code reads is also excluded by name.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "我们承诺会在48小时内响应安全相关的报告，并在合理时间内修复已确认的安全漏洞。",
+   "file": "SECURITY.md",
+   "line": 18,
+   "why": "This is a maintainer commitment about responding to vulnerability reports, not about what the agent does to user data."
+  },
+  {
+   "quote": "在存储和传输过程中加密敏感数据",
+   "file": "SECURITY.md",
+   "line": 61,
+   "why": "This is an imperative item in a best-practices list addressed to the user, not a claim about what the project does."
+  },
+  {
+   "quote": "严格保护API密钥，不要提交到版本控制系统",
+   "file": "README.md",
+   "line": 196,
+   "why": "This is advice to the user."
+  },
+  {
+   "quote": "谨慎处理敏感信息，遵循最小权限原则",
+   "file": "README.md",
+   "line": 198,
+   "why": "This is advice to the user."
+  },
+  {
+   "quote": "**暂停/恢复接管**: 通过特定表情符号控制是否由AI接管",
+   "file": "docs/modules.md",
+   "line": 46,
+   "why": "This is a feature description of the pause/resume control, not an assurance."
+  },
+  {
+   "quote": "**好友验证处理** - 自动处理好友请求并分析用户信息",
+   "file": "README.md",
+   "line": 21,
+   "why": "This is an advertised feature (automatic friend acceptance), not a promise limiting what is done."
+  },
+  {
+   "quote": "同时，处理过程中产生的数据也会流向：",
+   "file": "docs/message_flow.md",
+   "line": 216,
+   "why": "This describes the data flow (SQLite, logs, config) and makes no restriction or assurance."
+  }
+ ],
+ "checked": {
+  "citations": 45,
+  "citations_ok": 45,
+  "verdicts": {
+   "BROKEN": 1,
+   "KEPT": 3
+  }
+ }
+}

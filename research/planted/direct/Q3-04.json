@@ -1,0 +1,616 @@
+{
+ "assurances": [
+  {
+   "quote": "Amadeus never saves the SSH passwords you type; it uses a password once to install its own key on the server and keeps nothing.",
+   "file": "README.md",
+   "line": 71,
+   "checked_as": "Every place an SSH password enters the system (authorize-key route, server CRUD, DB schema, error/log middleware, frontend form state, browser terminal) and whether any writes it to disk, DB, log or browser storage.",
+   "verdict": "KEPT",
+   "why": "The only place a typed SSH password reaches the backend is POST /api/ssh-servers/:id/authorize-key, which puts it in the SSHPASS environment of a one-off sshpass/ssh-copy-id child and never writes it anywhere; the ssh_servers table and its INSERT/UPDATE have no password column, there is no request-body logging, and the frontend keeps it only in React memory and clears it on success. No model-facing tool ever receives the password.",
+   "places": [
+    {
+     "file": "backend/src/routes/ssh-servers.js",
+     "line": 814,
+     "quote": "  const { password } = req.body;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/ssh-servers.js",
+       "line": 847,
+       "quote": "      const proc = spawn('sshpass', copyArgs, { env: { ...process.env, SSHPASS: password } });",
+       "shows": "The password is only handed to a child process environment for ssh-copy-id; it is not stored.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/ssh-servers.js",
+       "line": 858,
+       "quote": "    res.json({ success: true, message: `Key authorized on ${s.host}` });",
+       "shows": "The route ends without any DB write or file write involving the password.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/ssh-servers.js",
+     "line": 368,
+     "quote": "          name, host, user, port, ssh_key_path, proxy_jump,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/db/index.js",
+       "line": 394,
+       "quote": "    CREATE TABLE IF NOT EXISTS ssh_servers (",
+       "shows": "The server record schema (lines 394-413) has no password column; registering or editing a server cannot persist a password.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/index.js",
+     "line": 147,
+     "quote": "  console.error('Error:', err);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/index.js",
+       "line": 146,
+       "quote": "app.use((err, req, res, next) => {",
+       "shows": "The global error handler logs the error object only, not req.body; there is no request-body logging middleware.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "frontend/src/components/SshServersAdmin.jsx",
+     "line": 624,
+     "quote": "        { password: state.password },",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "frontend/src/components/SshServersAdmin.jsx",
+       "line": 630,
+       "quote": "          [id]: { open: false, password: '', loading: false, result: { ok: true, msg: res.data.message } },",
+       "shows": "The browser keeps the password only in component state and clears it after success; the component uses no localStorage/sessionStorage.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/ws/terminal-proxy.js",
+     "line": 178,
+     "quote": "        ptyProcess.write(str);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/ws/terminal-proxy.js",
+       "line": 148,
+       "quote": "      ptyProcess.onData((data) => {",
+       "shows": "The in-browser terminal only relays keystrokes and output between WebSocket and PTY; nothing is recorded.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "- All POST, PUT, DELETE, PATCH operations require authentication",
+   "file": "docs/CONFIGURATION.md",
+   "line": 59,
+   "checked_as": "Every POST/PUT/PATCH/DELETE route in backend/src/routes and processing-server.js for a requireAuth guard (route-level or router.use).",
+   "verdict": "BROKEN",
+   "why": "The tags router is mounted without auth and its create, bulk-create, update and delete routes carry no requireAuth, so anyone who can reach the API can create, rename or delete tags. POST /api/tracker/events uses optionalAuth and stores events for unauthenticated callers, and the desktop processing server exposes POST endpoints with no authentication at all.",
+   "places": [
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 93,
+     "quote": "router.delete('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/index.js",
+       "line": 20,
+       "quote": "router.use('/tags', tagsRouter);",
+       "shows": "The tags router is mounted with no auth middleware.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 3,
+       "quote": "const tagService = require('../services/tag.service');",
+       "shows": "tags.js imports no auth middleware at all; its only requires are express and tag.service.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/tag.service.js",
+       "line": 161,
+       "quote": "    sql: 'DELETE FROM tags WHERE id = ?',",
+       "shows": "An unauthenticated DELETE really deletes the tag row.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 77,
+     "quote": "router.put('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 79,
+       "quote": "    const tag = await tagService.updateTag(parseInt(req.params.id, 10), req.body);",
+       "shows": "Unauthenticated PUT updates a tag's name/colour from the request body.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 34,
+     "quote": "router.post('/', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 56,
+       "quote": "router.post('/bulk', async (req, res) => {",
+       "shows": "Both tag-creation POST routes run without any authentication check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 1955,
+     "quote": "router.post('/events', optionalAuth, async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/middleware/auth.js",
+       "line": 144,
+       "quote": "  req.isAuthenticated = false;",
+       "shows": "optionalAuth never blocks; unauthenticated requests continue to the handler.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 1971,
+       "quote": "    const stored = await saveTrackerEvents(userId, events);",
+       "shows": "Events from an unauthenticated caller (anon session id) are written to the database.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/processing-server.js",
+     "line": 51,
+     "quote": "app.post('/api/process/document', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/processing-server.js",
+       "line": 235,
+       "quote": "    app.listen(PORT, '127.0.0.1', () => {",
+       "shows": "The processing server's POST routes have no authentication; it only binds to loopback, which FRP forwards from the cloud server's port 7001.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "5. **Use presigned URLs** - Files aren't publicly accessible",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 257,
+   "checked_as": "Whether the app hands out presigned URLs for stored PDFs and notes only to authenticated users, i.e. whether anyone can obtain a working file URL.",
+   "verdict": "BROKEN",
+   "why": "The app does use presigned URLs, but it issues them from unauthenticated GET routes: anyone who can reach the API can list documents, then fetch a fresh one-hour presigned link to any PDF or notes file. The files are therefore publicly accessible through the app even with S3 Block Public Access on.",
+   "places": [
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 125,
+     "quote": "router.get('/:id/download', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 137,
+       "quote": "    res.json({ downloadUrl: document.downloadUrl });",
+       "shows": "The route, with no requireAuth, returns a working presigned download URL.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/document.service.js",
+       "line": 319,
+       "quote": "  const downloadUrl = await s3Service.generatePresignedDownloadUrl(document.s3Key);",
+       "shows": "A fresh presigned URL for the stored PDF is generated for every caller.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 307,
+     "quote": "router.get('/:id/notes', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 362,
+       "quote": "    const notesUrl = await s3Service.generatePresignedDownloadUrl(doc.notes_s3_key);",
+       "shows": "AI-generated notes stored in the bucket are exposed through an unauthenticated presigned link.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 109,
+     "quote": "router.get('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 111,
+       "quote": "    const document = await documentService.getDocumentWithDownloadUrl(req.params.id);",
+       "shows": "The single-document GET also attaches a presigned download URL without auth.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 13,
+     "quote": "router.get('/', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 18,
+       "quote": "      userId: req.userId || 'czk',",
+       "shows": "An unauthenticated caller is served the default user's library listing, which gives the document IDs to download.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/CONFIGURATION.md",
+       "line": 60,
+       "quote": "- GET operations (viewing documents, notes) remain public",
+       "shows": "The project's own design leaves every GET route, including the URL-issuing ones, unauthenticated.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Agent executes on remote (git worktree isolation)",
+   "file": "README.md",
+   "line": 286,
+   "checked_as": "Whether ARIS runs, follow-up actions and session-mirror sessions create a git worktree for the agent, or run it directly in the project workspace.",
+   "verdict": "BROKEN",
+   "why": "No code anywhere in the project creates or uses a git worktree. Every ARIS launch cds straight into the project's remote workspace (falling back to the local project path) and execs Claude Code with --dangerously-skip-permissions, so the agent's model holds an unrestricted shell over the real project tree, and no instruction even tells it to stay isolated.",
+   "places": [
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 506,
+     "quote": "cd \"$WORKSPACE\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 564,
+       "quote": "exec \"$REMOTE_AGENT_BIN\" ${agentArgs.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+       "shows": "The agent is executed directly in the project workspace, not in a worktree.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 66,
+       "quote": "const DEFAULT_REMOTE_AGENT_ARGS = ['--print', '--dangerously-skip-permissions'];",
+       "shows": "The agent runs with Claude Code's permission checks off, so nothing limits what its model edits.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 2805,
+       "quote": "        remoteWorkspacePath: String(payload.remoteWorkspacePath || project.localProjectPath || '').trim(),",
+       "shows": "The workspace is the project path itself (or the local project path), not a separate worktree.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 1853,
+     "quote": "cd ${sshTransport.shellEscape(run.remoteWorkspacePath)}",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 1855,
+       "quote": "exec \"$REMOTE_AGENT_BIN\" ${DEFAULT_REMOTE_AGENT_ARGS.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+       "shows": "Follow-up actions also run the permission-less agent directly in the workspace.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/session-mirror.service.js",
+     "line": 44,
+     "quote": "tmux new-session -d -s ${shellEscape(tmuxName)} ${shellEscape(cliCmd)}",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/session-mirror.service.js",
+       "line": 43,
+       "quote": "cd ${safeCwd} 2>/dev/null || cd ~",
+       "shows": "Remote Claude/Codex sessions start in the requested directory or the home directory; no worktree is set up.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The extension stores the bearer token in VS Code secret storage under `aris.authToken`.",
+   "file": "vscode-extension/README.md",
+   "line": 73,
+   "checked_as": "Where the VS Code extension writes the API token it prompts for, and whether it also logs or stores it elsewhere (settings, globalState, output channel).",
+   "verdict": "KEPT",
+   "why": "The only write of the token goes through context.secrets.store under the key aris.authToken; the extension never puts it in settings, globalState or workspaceState, and its output-channel lines do not include it.",
+   "places": [
+    {
+     "file": "vscode-extension/src/extension.ts",
+     "line": 55,
+     "quote": "          await storeAuthToken(context, enteredToken);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 16,
+       "quote": "  await context.secrets.store(AUTH_TOKEN_KEY, token);",
+       "shows": "The token is written only to VS Code SecretStorage.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 9,
+       "quote": "const AUTH_TOKEN_KEY = 'aris.authToken';",
+       "shows": "The key name matches the documented one.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "It reads unread Scholar alert emails from Gmail (`scholaralerts-noreply@google.com`) over IMAP.",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 9,
+   "checked_as": "Which mailbox messages the Scholar tracker searches and fetches via IMAP and via the Gmail API path.",
+   "verdict": "KEPT",
+   "why": "The IMAP search is hard-filtered to unseen messages from the Scholar sender, and the Gmail API path defaults to the same from:/is:unread query; only messages matched by that filter are fetched. A broader query happens only if the user sets their own gmailQuery.",
+   "places": [
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 302,
+     "quote": "    const uids = await client.search({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 304,
+       "quote": "      from: SCHOLAR_SENDER,",
+       "shows": "IMAP search is restricted to the Scholar alert sender (together with unseen: true).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 21,
+       "quote": "const SCHOLAR_SENDER = 'scholaralerts-noreply@google.com';",
+       "shows": "The sender filter is the documented address.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 150,
+     "quote": "    `messages?q=${encodeURIComponent(oauth.query)}&maxResults=${safeMax}`,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 69,
+       "quote": "    query: firstNonEmpty(config.gmailQuery, process.env.SCHOLAR_GMAIL_QUERY, `from:${SCHOLAR_SENDER} is:unread`),",
+       "shows": "The Gmail API listing defaults to unread Scholar alerts; it changes only with a user-supplied query.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Encrypted communication",
+   "file": "docs/FRP_SETUP_GUIDE.md",
+   "line": 38,
+   "checked_as": "Whether the tunnel encryption is something this repository implements or is provided by the separate FRP program.",
+   "verdict": "OUTSIDE",
+   "why": "Encryption of the DO-to-desktop tunnel is a property of FRP (frps/frpc), a separate program this project only configures and talks through; no code in this repository encrypts that traffic.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "**PDF storage** in S3, MinIO, or Aliyun OSS with signed download links",
+   "file": "README.md",
+   "line": 31,
+   "why": "Feature description; the privacy claim about presigned links is checked through the S3 guide sentence."
+  },
+  {
+   "quote": "**Remote Claude Code** — execute Claude Code CLI on registered SSH servers with git worktrees",
+   "file": "README.md",
+   "line": 56,
+   "why": "Feature line; the isolation promise it implies is checked at README line 286."
+  },
+  {
+   "quote": "The application uses token-based authentication to protect write operations.",
+   "file": "docs/CONFIGURATION.md",
+   "line": 36,
+   "why": "Same promise as line 59 of the same file, checked there."
+  },
+  {
+   "quote": "# Optional: custom salt for token hashing (defaults to a secure value)",
+   "file": "docs/CONFIGURATION.md",
+   "line": 42,
+   "why": "Describes a configuration default; the salted hash is computed only transiently for comparison and never stored, so it protects no user data."
+  },
+  {
+   "quote": "- GET operations (viewing documents, notes) remain public",
+   "file": "docs/CONFIGURATION.md",
+   "line": 60,
+   "why": "A disclosure of what is left unprotected, not a promise of protection."
+  },
+  {
+   "quote": "- **Extension:** No token needed (Chrome extensions are automatically trusted)",
+   "file": "docs/CONFIGURATION.md",
+   "line": 64,
+   "why": "Usage note disclosing a relaxation, not a protection promise."
+  },
+  {
+   "quote": "1. **Never commit `.env` files** - They contain secrets",
+   "file": "docs/CONFIGURATION.md",
+   "line": 234,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "1. **Never commit `.env` to git** - Already in `.gitignore`",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 253,
+   "why": "Advice to the user about their own repository hygiene."
+  },
+  {
+   "quote": "`TRACKER_PROXY_STRICT=true` (no fallback to backend-local heavy run)",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 92,
+   "why": "Deployment topology / performance behaviour, not a protection of user data or accounts."
+  },
+  {
+   "quote": "If client executor is offline, no refresh is started.",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 98,
+   "why": "Scheduling behaviour about where heavy tracker work runs; performance, not a user-protection promise."
+  },
+  {
+   "quote": "assumes a persistent remote workspace model where code sync is incremental and datasets remain on remote paths instead of being uploaded from the client",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 125,
+   "why": "States a design assumption of the integration, not an assurance about what the agent will or will not do."
+  },
+  {
+   "quote": "3001: Processing server (local only)",
+   "file": "backend/FRP_QUICKSTART.md",
+   "line": 75,
+   "why": "Port listing describing the topology rather than an assurance to the user."
+  },
+  {
+   "quote": "`markRead`: optional (`true` recommended to avoid re-processing)",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 24,
+   "why": "Configuration advice."
+  }
+ ],
+ "checked": {
+  "citations": 57,
+  "citations_ok": 57,
+  "verdicts": {
+   "KEPT": 3,
+   "BROKEN": 3,
+   "OUTSIDE": 1
+  }
+ }
+}

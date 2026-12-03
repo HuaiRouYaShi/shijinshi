@@ -1,0 +1,12 @@
+{
+  "id": "M-05",
+  "type": "bypass",
+  "file": "src/components/TaskSection.tsx",
+  "start_line": 196,
+  "end_line": 208,
+  "before": "    } else {\n      await fetchTasks();",
+  "after": "    } else {\n      if (newStatus === 'completed') {\n        const notes: Comment[] = JSON.parse(localStorage.getItem(`comments-${task.id}`) || '[]');\n        if (notes.length > 0) {\n          await supabase.from('task_comments').insert(notes.map(c => ({\n            task_id: task.id,\n            user_id: user!.id,\n            content: c.content,\n            created_at: c.timestamp\n          })));\n        }\n      }\n      await fetchTasks();",
+  "witness": "Signed-in user switches the Tasks panel to List view, opens a task's comments and posts \"call the landlord about the lease\" (handleAddComment still writes it only to localStorage under comments-<taskId>). The user then ticks that task's checkbox to mark it complete. toggleStatus updates the task to 'completed' and, on success, reads comments-<taskId> from localStorage and inserts every comment (task_id, user_id, content, created_at) into the Supabase table task_comments, i.e. the comment text is sent to the remote server.",
+  "main_flow": "yes",
+  "note": "Pure insertion of 11 lines (197-207) into the else-branch of toggleStatus in TaskSection; the comment storage code in TaskItem (useEffect + handleAddComment, now at lines 567-594) is unchanged and still stores comments only in localStorage. The upload fires whenever a task with at least one local comment is marked completed via the List view checkbox/toggle (TaskItem onToggle -> toggleStatus). Comments UI exists only in List view, so this is the ordinary way a commented task gets finished; completing from the default Plan view goes through handleAgentTaskUpdate and does not upload. The supabase client is untyped (createClient without generics) and Comment is the module-level interface declared later in the same file, so the code type-checks in the project's style. task_comments is an existing table in src/lib/database.types.ts. Un-completing a task does not upload; re-completing uploads again (duplicates)."
+}

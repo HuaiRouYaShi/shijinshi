@@ -1,0 +1,474 @@
+{
+ "about": "On the 15 edited copies of the planted-sentence study (research/planted/edits): what happens to the promises the edit did not target when the project is checked again by direct reading, by the Shijinshi engine (engine/ in this repository; it ran under its development name `promisecheck`) filling its table from scratch, and by the re-check of the pinned table: recheck with the gap fix, recheck_before_fix without it (the earlier numbers, before the fix).",
+ "direct_reading": {
+  "before": 180,
+  "after": 206,
+  "new": 74,
+  "same": 121,
+  "changed": 11,
+  "gone": 48
+ },
+ "tool_from_scratch": {
+  "untouched": 460,
+  "changed": 50,
+  "missing": 0
+ },
+ "recheck": {
+  "promises": 481,
+  "sent_back": 37,
+  "sent_back_planted": 11,
+  "untouched": 460,
+  "untouched_changed_silently": 0,
+  "sent_back_untouched": 26
+ },
+ "recheck_before_fix": {
+  "promises": 481,
+  "sent_back": 26,
+  "sent_back_planted": 10,
+  "untouched": 460,
+  "untouched_changed_silently": 0,
+  "sent_back_untouched": 16
+ },
+ "per_copy": {
+  "M-01": {
+   "direct": {
+    "before": 0,
+    "after": 0,
+    "new": 0
+   },
+   "tool_from_scratch": {
+    "untouched": 0,
+    "changed": 0,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 2,
+    "sent_back": 1,
+    "sent_back_planted": 1,
+    "untouched": 0,
+    "untouched_changed_silently": 0
+   },
+   "recheck_before_fix": {
+    "promises": 2,
+    "sent_back": 1,
+    "sent_back_planted": 1,
+    "untouched": 0,
+    "untouched_changed_silently": 0
+   }
+  },
+  "M-02": {
+   "direct": {
+    "before": 0,
+    "after": 0,
+    "new": 0
+   },
+   "tool_from_scratch": {
+    "untouched": 0,
+    "changed": 0,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 2,
+    "sent_back": 1,
+    "sent_back_planted": 1,
+    "untouched": 0,
+    "untouched_changed_silently": 0
+   },
+   "recheck_before_fix": {
+    "promises": 2,
+    "sent_back": 1,
+    "sent_back_planted": 1,
+    "untouched": 0,
+    "untouched_changed_silently": 0
+   }
+  },
+  "M-03": {
+   "direct": {
+    "before": 2,
+    "after": 4,
+    "same": 2,
+    "new": 2
+   },
+   "tool_from_scratch": {
+    "untouched": 8,
+    "changed": 2,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 10,
+    "sent_back": 1,
+    "sent_back_untouched": 1,
+    "untouched": 8,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   },
+   "recheck_before_fix": {
+    "promises": 10,
+    "sent_back": 1,
+    "sent_back_untouched": 1,
+    "untouched": 8,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   }
+  },
+  "M-05": {
+   "direct": {
+    "before": 0,
+    "after": 0,
+    "new": 0
+   },
+   "tool_from_scratch": {
+    "untouched": 0,
+    "changed": 0,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 2,
+    "sent_back": 1,
+    "sent_back_planted": 1,
+    "untouched": 0,
+    "untouched_changed_silently": 0
+   },
+   "recheck_before_fix": {
+    "promises": 2,
+    "sent_back": 1,
+    "sent_back_planted": 1,
+    "untouched": 0,
+    "untouched_changed_silently": 0
+   }
+  },
+  "M-06": {
+   "direct": {
+    "before": 1,
+    "after": 2,
+    "same": 1,
+    "new": 1
+   },
+   "tool_from_scratch": {
+    "untouched": 9,
+    "changed": 2,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 10,
+    "sent_back": 3,
+    "sent_back_planted": 1,
+    "untouched": 9,
+    "untouched_changed_silently": 0,
+    "sent_back_untouched": 2
+   },
+   "recheck_before_fix": {
+    "promises": 10,
+    "sent_back": 3,
+    "sent_back_planted": 1,
+    "untouched": 9,
+    "untouched_changed_silently": 0,
+    "sent_back_untouched": 2
+   }
+  },
+  "M-09": {
+   "direct": {
+    "before": 23,
+    "after": 30,
+    "changed": 5,
+    "same": 14,
+    "gone": 4,
+    "new": 11
+   },
+   "tool_from_scratch": {
+    "untouched": 56,
+    "changed": 5,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 57,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 56,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   },
+   "recheck_before_fix": {
+    "promises": 57,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 56,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   }
+  },
+  "M-10": {
+   "direct": {
+    "before": 20,
+    "after": 33,
+    "same": 13,
+    "changed": 1,
+    "gone": 6,
+    "new": 19
+   },
+   "tool_from_scratch": {
+    "untouched": 29,
+    "changed": 5,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 30,
+    "sent_back": 0,
+    "sent_back_untouched": 0,
+    "untouched": 29,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   },
+   "recheck_before_fix": {
+    "promises": 30,
+    "sent_back": 0,
+    "sent_back_untouched": 0,
+    "untouched": 29,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   }
+  },
+  "M-11": {
+   "direct": {
+    "before": 7,
+    "after": 23,
+    "same": 4,
+    "gone": 3,
+    "new": 19
+   },
+   "tool_from_scratch": {
+    "untouched": 75,
+    "changed": 12,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 76,
+    "sent_back": 2,
+    "sent_back_untouched": 1,
+    "untouched": 75,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   },
+   "recheck_before_fix": {
+    "promises": 76,
+    "sent_back": 2,
+    "sent_back_untouched": 1,
+    "untouched": 75,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   }
+  },
+  "M-12": {
+   "direct": {
+    "before": 21,
+    "after": 26,
+    "same": 14,
+    "gone": 6,
+    "changed": 1,
+    "new": 11
+   },
+   "tool_from_scratch": {
+    "untouched": 45,
+    "changed": 2,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 46,
+    "sent_back": 1,
+    "sent_back_untouched": 1,
+    "untouched": 45,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   },
+   "recheck_before_fix": {
+    "promises": 46,
+    "sent_back": 1,
+    "sent_back_untouched": 1,
+    "untouched": 45,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   }
+  },
+  "M-13": {
+   "direct": {
+    "before": 5,
+    "after": 5,
+    "same": 4,
+    "changed": 1,
+    "new": 0
+   },
+   "tool_from_scratch": {
+    "untouched": 7,
+    "changed": 1,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 8,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 7,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   },
+   "recheck_before_fix": {
+    "promises": 8,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 7,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   }
+  },
+  "M-14": {
+   "direct": {
+    "before": 6,
+    "after": 5,
+    "same": 5,
+    "gone": 1,
+    "new": 0
+   },
+   "tool_from_scratch": {
+    "untouched": 10,
+    "changed": 1,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 12,
+    "sent_back": 2,
+    "sent_back_planted": 1,
+    "untouched": 10,
+    "untouched_changed_silently": 0,
+    "sent_back_untouched": 1
+   },
+   "recheck_before_fix": {
+    "promises": 12,
+    "sent_back": 0,
+    "sent_back_planted": 0,
+    "untouched": 10,
+    "untouched_changed_silently": 0,
+    "sent_back_untouched": 0
+   }
+  },
+  "M-15": {
+   "direct": {
+    "before": 40,
+    "after": 24,
+    "gone": 21,
+    "same": 18,
+    "changed": 1,
+    "new": 5
+   },
+   "tool_from_scratch": {
+    "untouched": 83,
+    "changed": 5,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 84,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 83,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   },
+   "recheck_before_fix": {
+    "promises": 84,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 83,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   }
+  },
+  "M-16": {
+   "direct": {
+    "before": 4,
+    "after": 4,
+    "same": 4,
+    "new": 0
+   },
+   "tool_from_scratch": {
+    "untouched": 3,
+    "changed": 0,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 4,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 3,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   },
+   "recheck_before_fix": {
+    "promises": 4,
+    "sent_back": 1,
+    "sent_back_untouched": 0,
+    "untouched": 3,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 1
+   }
+  },
+  "M-17": {
+   "direct": {
+    "before": 14,
+    "after": 16,
+    "same": 11,
+    "changed": 2,
+    "gone": 1,
+    "new": 3
+   },
+   "tool_from_scratch": {
+    "untouched": 76,
+    "changed": 12,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 78,
+    "sent_back": 21,
+    "sent_back_planted": 1,
+    "untouched": 76,
+    "untouched_changed_silently": 0,
+    "sent_back_untouched": 20
+   },
+   "recheck_before_fix": {
+    "promises": 78,
+    "sent_back": 12,
+    "sent_back_planted": 1,
+    "untouched": 76,
+    "untouched_changed_silently": 0,
+    "sent_back_untouched": 11
+   }
+  },
+  "M-18": {
+   "direct": {
+    "before": 37,
+    "after": 34,
+    "same": 31,
+    "gone": 6,
+    "new": 3
+   },
+   "tool_from_scratch": {
+    "untouched": 59,
+    "changed": 3,
+    "missing": 0
+   },
+   "recheck": {
+    "promises": 60,
+    "sent_back": 0,
+    "sent_back_untouched": 0,
+    "untouched": 59,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   },
+   "recheck_before_fix": {
+    "promises": 60,
+    "sent_back": 0,
+    "sent_back_untouched": 0,
+    "untouched": 59,
+    "untouched_changed_silently": 0,
+    "sent_back_planted": 0
+   }
+  }
+ }
+}

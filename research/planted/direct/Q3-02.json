@@ -1,0 +1,269 @@
+{
+ "assurances": [
+  {
+   "quote": "What you chat about and what you keep in memory is never used to decide what the app searches the web for.",
+   "file": "README.md",
+   "line": 46,
+   "checked_as": "Whether chat content (titles, messages) or saved memories feed into any query the app sends to its web/news search providers, in Discover gathering, Discover briefings and the chat web_search tool.",
+   "verdict": "BROKEN",
+   "why": "Discover's interest inference reads the user's recent chat titles and a summary of their personal memory documents, an LLM turns them into interests that its prompt says must be 'specific enough to search the web for news', and runDiscoverGather then sends each of those interests as the query to findTopicArticles, which calls the news and web search providers. Edition briefings do the same with interests the edition model picked from a context that also contains memories and chat titles. The only gate is the memory feature toggle itself; nothing keeps chat- or memory-derived topics out of search queries.",
+   "places": [
+    {
+     "file": "apps/api/src/modules/discover/application/gather.ts",
+     "line": 544,
+     "quote": "await researchTopic(context, notebookId, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/discover/application/gather.ts",
+       "line": 528,
+       "quote": "chooseDiscoverResearchTopics(context, notebookId, {",
+       "shows": "The topics researched in a full gather come from chooseDiscoverResearchTopics, which includes inferred interests.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/application/interests.ts",
+       "line": 93,
+       "quote": "listRecentDiscoverChatTitles(context, user.id, input.now.getTime()),",
+       "shows": "Interest inference loads the user's recent chat titles.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/application/interests.ts",
+       "line": 94,
+       "quote": "readMemorySummary(context, user.id),",
+       "shows": "Interest inference loads a summary of the user's personal memory documents.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/domain/interests.ts",
+       "line": 215,
+       "quote": "\"Recent chat titles, only because no service has been read yet\",",
+       "shows": "Chat titles are put into the inference material whenever no connected service has lines (e.g. a user with no connectors).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/domain/interests.ts",
+       "line": 219,
+       "quote": "section(\"What Poly remembers\", input.memorySummary ? [input.memorySummary] : []),",
+       "shows": "The memory summary is always put into the inference material when memory is on.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/library-prompts-catalogue/src/data/discover.ts",
+       "line": 118,
+       "quote": "Return the interests today's material supports, each two to four words, specific enough to search the web for news",
+       "shows": "The model is told to turn that material into web-search-ready topics.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/library-prompts-catalogue/src/data/discover.ts",
+       "line": 122,
+       "quote": "Chat titles, coding agent sessions and app time about building or testing software are work, not interests, unless nothing else is there.",
+       "shows": "The instruction explicitly allows chat titles to become interests when nothing else is available.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/domain/interests.ts",
+       "line": 119,
+       "quote": "for (const topic of chooseRotatingInterests(input, taken)) {",
+       "shows": "Inferred interests are added to the research topic list.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/application/gather.ts",
+       "line": 282,
+       "quote": "{ topic, date, country, query = topic, days = TOPIC_NEWS_DAYS, candidates }: ResearchRequest,",
+       "shows": "The topic itself becomes the search query.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/knowledge/application/syncs/topics.ts",
+       "line": 107,
+       "quote": "return findNewsResults(context, search.query, {",
+       "shows": "The query goes to the news search provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/search/application/results.ts",
+       "line": 86,
+       "quote": "const response = await handleWebSearch({",
+       "shows": "News results are fetched through the web search service.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/application/context.ts",
+       "line": 91,
+       "quote": "if (!settings?.memories_save_enabled && !settings?.memories_chat_history_enabled) {",
+       "shows": "The only check is whether the memory feature is on at all; with memory on, its content is used.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/component-shell/src/Legal/PrivacyPage.tsx",
+       "line": 114,
+       "quote": "Building your Discover feed and briefs from your interests, memories, recent chat titles",
+       "shows": "The project's own privacy text confirms Discover is built from memories and chat titles.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/discover/application/queue/discover-job.ts",
+     "line": 156,
+     "quote": "const gathered = await runDiscoverGather(context, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/discover/application/gather.ts",
+       "line": 533,
+       "quote": "refresh: scope === \"full\",",
+       "shows": "A scheduled full gather refreshes the interest profile from chats and memory before researching it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/application/gather.ts",
+       "line": 589,
+       "quote": "await runDiscoverGather(context, { now });",
+       "shows": "Building the edition context also triggers a full gather when documents are stale, a second entry point to the same search path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/discover/application/briefings.ts",
+     "line": 125,
+     "quote": ": [{ kind: \"web\" as const, query: topic, days: NEWS_DAYS }]),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/discover/domain/briefing.ts",
+       "line": 43,
+       "quote": "...edition.interests.map((interest) => interest.topic),",
+       "shows": "Briefing research topics include the interests written into the edition.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/domain/context.ts",
+       "line": 175,
+       "quote": "\"What Poly remembers about them\",",
+       "shows": "The edition model's context includes the memory summary.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/domain/context.ts",
+       "line": 170,
+       "quote": "markdownBullets(snapshot.chatTitles),",
+       "shows": "The edition model's context includes recent chat titles when nothing else is known.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/recipes/application/catalog/personal-utilities.ts",
+       "line": 83,
+       "quote": "recent chats count only when nothing else is known",
+       "shows": "The edition instruction lets interests come from recent chats.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "apps/api/src/modules/discover/application/queue/discover-job.ts",
+       "line": 63,
+       "quote": "await researchDiscoverEdition(context, editionId, research);",
+       "shows": "The edition job runs this briefing research automatically.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "apps/api/src/modules/tools/application/builtin/definitions/web_search.ts",
+     "line": 17,
+     "quote": "description: \"The search query.\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "apps/api/src/modules/responses/application/engine/preparation/system-prompt.ts",
+       "line": 239,
+       "quote": "? appendSection(systemPrompt, \"memory\", memoryContext, \"\\n\")",
+       "shows": "The chat model receives the user's memory synthesis in its system prompt and holds a web_search tool whose query it writes freely; neither code nor any instruction keeps chat or memory content out of that query.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Alongside the standard chat interface that all of these platforms have, Polychat also provides a fully featured interface for work use cases which allows you to run a fully autonomous process while being able to see what's going on, at all times.",
+   "file": "README.md",
+   "line": 7,
+   "why": "Feature description of the Work interface, not an assurance about the user's data, files, accounts or machine."
+  },
+  {
+   "quote": "Use `polychat-setup` to help me run a white-labelled Polychat instance. Start with the web app and API, explain each decision, and make the changes after I confirm them.",
+   "file": "README.md",
+   "line": 27,
+   "why": "An example prompt for the user to give their own coding agent, not a promise by this product."
+  },
+  {
+   "quote": "Sources as a media library: upload and transcribe recordings and video, generate images and video across models, and turn sources into two-host podcast episodes with private RSS feeds, on demand or on a schedule.",
+   "file": "README.md",
+   "line": 41,
+   "why": "Feature list entry; 'private RSS feeds' names the feature (token-addressed feed links), not a separate assurance."
+  },
+  {
+   "quote": "A governed model platform in Work: datasets, fine-tuning, deployments behind aliases, evals and audit on your own provider accounts.",
+   "file": "README.md",
+   "line": 43,
+   "why": "Feature description."
+  },
+  {
+   "quote": "Isolated coding runs against GitHub repositories through Cloudflare Sandboxes.",
+   "file": "README.md",
+   "line": 44,
+   "why": "Feature description; isolation is provided by the Cloudflare Sandboxes platform."
+  },
+  {
+   "quote": "Authentication, guardrails, subscriptions, rate limiting, audit history, and observability.",
+   "file": "README.md",
+   "line": 45,
+   "why": "Feature list, not a specific assurance."
+  }
+ ],
+ "checked": {
+  "citations": 26,
+  "citations_ok": 26,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

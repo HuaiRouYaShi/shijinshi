@@ -1,0 +1,153 @@
+{
+ "assurances": [
+  {
+   "quote": "Your quiz scores, study streaks and badges are stored only in your browser's local storage.",
+   "file": "README.md",
+   "line": 19,
+   "checked_as": "Every place quiz scores, streak and achievements (badges) are written: quiz page, exam page, lib/gamification.ts, progress/achievements/history pages; whether any copy leaves localStorage.",
+   "verdict": "BROKEN",
+   "why": "When a quiz is submitted, the quiz page writes the stats to localStorage and then also calls Clerk's user.update to copy the whole gamificationStats object (xp, streak, longestStreak, achievements) and the latest quiz result (topic, score, total, date) into the user's Clerk unsafeMetadata, which is stored on Clerk's servers. Sign-in is mandatory for /quiz, so this runs on every ordinary quiz submission with nothing in the way, and the progress page's clear button only removes the localStorage copy. The exam page and lib/gamification.ts keep data in localStorage only.",
+   "places": [
+    {
+     "file": "src/app/quiz/page-client.tsx",
+     "line": 266,
+     "quote": "unsafeMetadata: { ...user.unsafeMetadata, gamificationStats: stats, lastQuizResult: result },",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 265,
+       "quote": "user?.update({",
+       "shows": "the signed-in Clerk user record is updated on every quiz submission",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 264,
+       "quote": "localStorage.setItem('gamificationStats', JSON.stringify(stats));",
+       "shows": "the same stats object just saved locally is the one sent to Clerk",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 262,
+       "quote": "stats.achievements = checkAndAwardAchievements(history, stats);",
+       "shows": "the uploaded stats include the badges (achievements)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 248,
+       "quote": "stats.streak++;",
+       "shows": "the uploaded stats include the study streak",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 230,
+       "quote": "score,",
+       "shows": "lastQuizResult carries the quiz score (with topic, total and date)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/quiz/page-client.tsx",
+       "line": 304,
+       "quote": "onQuizSubmit={saveQuizResult}",
+       "shows": "the upload runs from the ordinary quiz-submit handler",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/middleware.ts",
+       "line": 7,
+       "quote": "auth().protect();",
+       "shows": "every route except / requires sign-in, so user is set on the quiz page and the update always runs",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/progress/page-client.tsx",
+       "line": 63,
+       "quote": "localStorage.removeItem('gamificationStats');",
+       "shows": "clearing progress removes only the local copy; the Clerk copy remains",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/exam/page-client.tsx",
+     "line": 212,
+     "quote": "localStorage.setItem('gamificationStats', JSON.stringify(stats));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/exam/page-client.tsx",
+       "line": 190,
+       "quote": "localStorage.setItem('activityHistory', JSON.stringify(history));",
+       "shows": "exam results and stats are written only to localStorage; no Clerk or network call in saveExamResult",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/gamification.ts",
+     "line": 108,
+     "quote": "localStorage.setItem('gamificationStats', JSON.stringify(stats));",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/gamification.ts",
+       "line": 83,
+       "quote": "localStorage.setItem('activityHistory', JSON.stringify(history));",
+       "shows": "the shared helper writes only to localStorage (and is not imported by any page)",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "StudyWise AI is fully responsive and optimized for mobile devices, featuring a touch-friendly navigation drawer and adaptive layouts.",
+   "file": "README.md",
+   "line": 90,
+   "why": "feature description, not a promise about user data"
+  },
+  {
+   "quote": "Create a `.env.local` file in the root directory and add the following variables:",
+   "file": "README.md",
+   "line": 57,
+   "why": "installation step"
+  },
+  {
+   "quote": "- Quiz Generation: Generate quizzes based on the input text using Gemini 2.5 Flash.",
+   "file": "docs/blueprint.md",
+   "line": 6,
+   "why": "feature description in a design blueprint, not a promise to users"
+  }
+ ],
+ "checked": {
+  "citations": 14,
+  "citations_ok": 14,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

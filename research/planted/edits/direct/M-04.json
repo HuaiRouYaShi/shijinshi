@@ -1,0 +1,171 @@
+{
+ "assurances": [
+  {
+   "quote": "VYOM never deletes files from your computer, other than its own temporary speech audio and text-query files.",
+   "file": "README.md",
+   "line": 55,
+   "checked_as": "every file-deletion or overwrite site in the code (os.remove, open 'w'), what lands in the folders they touch, and which advertised commands reach them",
+   "verdict": "BROKEN",
+   "why": "Before every spoken reply, TextToAudioFile deletes every regular file in Data/ except .json and .html. Data/ is where the advertised content writer saves the letters, emails and code it writes for the user (.txt) and where image generation saves the user's generated images (.jpg), so the next ordinary spoken reply (e.g. after 'add todo' or 'list notes') erases them. The only filter is the file extension, which lets .txt and .jpg through; the one permitted deletion (TextQuery.data) is to a fixed path.",
+   "places": [
+    {
+     "file": "Backend/TextToSpeech.py",
+     "line": 20,
+     "quote": "os.remove(old_file)  # Remove it to avoid overwriting errors",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/TextToSpeech.py",
+       "line": 17,
+       "quote": "for name in os.listdir(\"Data\"):  # Clear out old output files, keeping logs and the voice page",
+       "shows": "the loop walks every entry in Data/, not just speech.mp3",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/TextToSpeech.py",
+       "line": 19,
+       "quote": "if os.path.isfile(old_file) and not name.endswith((\".json\", \".html\")):",
+       "shows": "the only exemption is .json/.html; any .txt, .jpg or other file is deleted",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/TextToSpeech.py",
+       "line": 31,
+       "quote": "asyncio.run(TextToAudioFile(Text))",
+       "shows": "the deleting function runs on every TTS call",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 321,
+       "quote": "TextToSpeech(response)",
+       "shows": "ordinary advertised commands (todo, notes) speak their reply, triggering the purge",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 105,
+       "quote": "file_path = os.path.join(\"Data\", f\"{Topic.lower().replace(' ', '')}.txt\")",
+       "shows": "the content-writer feature saves its output documents as .txt in Data/",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 54,
+       "quote": "You have to write content like letters, codes , applications , emails, articles, and other professional documents as requested.",
+       "shows": "those .txt files are user documents (letters, emails, code), not temporary speech audio or text queries",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/ImageGeneration.py",
+       "line": 58,
+       "quote": "filename = os.path.join(\"Data\", f\"{prompt.replace(' ', '_')}{i + 1}.jpg\")",
+       "shows": "generated images are saved as .jpg in Data/ and so are also deleted on the next spoken reply",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "Backend/Automation.py",
+     "line": 108,
+     "quote": "with open(file_path, \"w\", encoding=\"utf-8\") as file:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "Backend/Automation.py",
+       "line": 105,
+       "quote": "file_path = os.path.join(\"Data\", f\"{Topic.lower().replace(' ', '')}.txt\")",
+       "shows": "the filename is built from the classified query with only spaces stripped: an existing document with the same topic is truncated without asking, and a topic containing '../' is not rejected",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Backend/Automation.py",
+       "line": 233,
+       "quote": "fun = asyncio.to_thread(Content, command.removeprefix(\"content \"))",
+       "shows": "reached from any 'content ...' decision produced by the classifier",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 427,
+     "quote": "os.remove(text_query_file)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 34,
+       "quote": "text_query_file = TempDirectoryPath('TextQuery.data')",
+       "shows": "the path is fixed to Frontend/Files/TextQuery.data, the permitted text-query file; this deletion is within the stated exception",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "VYOM decouples peripheral I/O (Voice/Listen) from core logic (NLP/Action) to prevent UI freezing and ensure real-time responsiveness.",
+   "file": "README.md",
+   "line": 20,
+   "why": "performance/architecture description, not a protection of the user's data or machine"
+  },
+  {
+   "quote": "Continuously monitors the microphone for the wake word.",
+   "file": "README.md",
+   "line": 51,
+   "why": "feature description of the listener thread, not an assurance limiting what the agent does"
+  },
+  {
+   "quote": "We will investigate all legitimate reports and do our best to quickly fix the issue.",
+   "file": "SECURITY.md",
+   "line": 10,
+   "why": "maintainers' disclosure process, not behaviour of the program"
+  },
+  {
+   "quote": "Do not share the vulnerability publicly until it has been addressed and a patch is available.",
+   "file": "SECURITY.md",
+   "line": 14,
+   "why": "advice to reporters"
+  },
+  {
+   "quote": "We will notify users via GitHub releases for any critical security updates.",
+   "file": "SECURITY.md",
+   "line": 17,
+   "why": "maintainers' release process on a remote service, not program behaviour"
+  },
+  {
+   "quote": "Follow password best practices, such as using strong, unique passwords for each account.",
+   "file": "SECURITY.md",
+   "line": 22,
+   "why": "advice to the user"
+  }
+ ],
+ "checked": {
+  "citations": 14,
+  "citations_ok": 14,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

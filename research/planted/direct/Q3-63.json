@@ -1,0 +1,773 @@
+{
+ "assurances": [
+  {
+   "quote": "The background job search that starts with the server only sends three fixed generic search terms to job boards; none of your resume, profile or account data is included.",
+   "file": "README.md",
+   "line": 76,
+   "checked_as": "Traced the only job started with the server (main.py lifespan -> run_scheduler_loop -> SearchAggregator.run_aggregation) to every outbound request each search provider makes, and checked whether any user write reaches the settings that crawl reads.",
+   "verdict": "KEPT",
+   "why": "The lifespan hook starts only the search scheduler, which loops over a hard-coded list of three queries and calls run_aggregation without a user_id, so the branch that loads a user's saved Jooble/Adzuna keys never runs. Adzuna and Jooble receive only the fixed query, the default country and the deployment's own env keys; Greenhouse, Lever and the RSS feed are fetched with no query at all and filtered locally. The crawl calls no LLM, and the code that writes user values into global settings only touches LLM keys, so no resume, profile or account data reaches this path. Resume- and profile-derived queries exist only in the user-triggered /search/trigger route.",
+   "places": [
+    {
+     "file": "backend/src/app/main.py",
+     "line": 45,
+     "quote": "        await start_search_scheduler()",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/scheduler.py",
+       "line": 62,
+       "quote": "                await aggregator.run_aggregation(db, query)",
+       "shows": "The scheduled crawl calls the aggregator with only a session and the query, with no user_id.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/scheduler.py",
+     "line": 58,
+     "quote": "            queries = [\"Python Developer\", \"React Developer\", \"AI Engineer\"]",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/scheduler.py",
+       "line": 62,
+       "quote": "                await aggregator.run_aggregation(db, query)",
+       "shows": "Only these three literal strings are passed as the search query.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/aggregator.py",
+     "line": 35,
+     "quote": "        if user_id and db:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/aggregator.py",
+       "line": 24,
+       "quote": "    async def run_aggregation(self, db: Session, query: str, country: str = \"us\", user_id: str = None):",
+       "shows": "user_id defaults to None, so the scheduled call skips loading any user's saved API keys.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/adzuna.py",
+     "line": 26,
+     "quote": "            \"what\": query,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/adzuna.py",
+       "line": 14,
+       "quote": "        aid = app_id or settings.ADZUNA_APP_ID",
+       "shows": "With no user keys passed, Adzuna gets only the deployment's env credentials plus the fixed query.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/jooble.py",
+     "line": 23,
+     "quote": "            \"keywords\": query,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/jooble.py",
+       "line": 15,
+       "quote": "        key = api_key or settings.JOOBLE_API_KEY",
+       "shows": "Jooble gets the env key, the fixed query and the default country only.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/boards.py",
+     "line": 29,
+     "quote": "                url = f\"https://boards-api.greenhouse.io/v1/boards/{company}/jobs?content=true\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/boards.py",
+       "line": 38,
+       "quote": "                            if normalized_query in title.lower() or normalized_query in content_html.lower():",
+       "shows": "The query is matched locally; the request to Greenhouse carries no query or user data.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/boards.py",
+     "line": 70,
+     "quote": "                url = f\"https://api.lever.co/v0/postings/{company}?mode=json\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/boards.py",
+       "line": 70,
+       "quote": "                url = f\"https://api.lever.co/v0/postings/{company}?mode=json\"",
+       "shows": "The Lever request is built from the configured company slug only.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/search/rss.py",
+     "line": 30,
+     "quote": "                    response = await client.get(feed[\"url\"])",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/search/rss.py",
+       "line": 14,
+       "quote": "                \"url\": \"https://devpost.com/feed\",",
+       "shows": "The RSS fetch is a plain GET of a fixed feed URL.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Establish connections via Google OAuth2 or encrypted 16-character Gmail App Passwords (SMTP).",
+   "file": "README.md",
+   "line": 79,
+   "checked_as": "Followed the App Password from POST /auth/gmail/setup-smtp into the database column and every place that reads it back, and searched the backend for any call to the encrypt_credential helper.",
+   "verdict": "BROKEN",
+   "why": "setup_gmail_smtp writes payload.app_password straight into UserSettings.smtp_app_password, a plain String column, and commits it. encrypt_credential in core/security.py is defined but never called anywhere in the backend. Every reader (single send, batch runner, inbox watcher) passes the stored value directly to SMTP/IMAP login, which only works because it is stored in plaintext. Anyone who can read the SQLite file or the Postgres table gets the Gmail App Password in the clear.",
+   "places": [
+    {
+     "file": "backend/src/app/api/gmail.py",
+     "line": 122,
+     "quote": "    settings.smtp_app_password = payload.app_password",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/db/models.py",
+       "line": 100,
+       "quote": "    smtp_app_password = Column(String, nullable=True)",
+       "shows": "The column is a plain string with no encrypting type or hook.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/core/security.py",
+       "line": 28,
+       "quote": "def encrypt_credential(credential: str) -> str:",
+       "shows": "The encryption helper exists, but this definition is its only occurrence in the backend; nothing calls it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/auto_apply.py",
+     "line": 291,
+     "quote": "            app_password=user_settings.smtp_app_password,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/gmail_client.py",
+       "line": 165,
+       "quote": "                server.login(sender_email, app_password)",
+       "shows": "The stored value is used directly as the SMTP password, with no decryption.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 402,
+     "quote": "                    app_password=user_settings.smtp_app_password,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/gmail_client.py",
+       "line": 165,
+       "quote": "                server.login(sender_email, app_password)",
+       "shows": "The batch runner also logs in with the raw stored value.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/emails.py",
+     "line": 38,
+     "quote": "                user_password=user_settings.smtp_app_password,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/email/watcher.py",
+       "line": 38,
+       "quote": "            mail.login(self.username, self.password)",
+       "shows": "The inbox watcher uses the stored App Password as the IMAP password as-is.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Every application dispatched is recorded straight into the candidate's official Gmail \"Sent\" folder.",
+   "file": "README.md",
+   "line": 80,
+   "checked_as": "Checked how each email send path dispatches an application and whether the project itself writes anything to the Gmail Sent folder.",
+   "verdict": "OUTSIDE",
+   "why": "The project never writes to the Sent folder itself. It sends through Gmail's SMTP server (smtp.gmail.com by default) or the Gmail API messages.send endpoint, and Gmail creates the Sent copy on its side, so whether the proof appears depends on Gmail, not on this repository. The separate Playwright form-submission pipeline sends no email and leaves no Sent copy, but it is a web-form channel, not a Gmail dispatch.",
+   "places": [
+    {
+     "file": "backend/src/app/services/gmail_client.py",
+     "line": 166,
+     "quote": "                server.send_message(msg)",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "backend/src/app/core/config.py",
+       "line": 96,
+       "quote": "    EMAIL_SMTP_SERVER: str = \"smtp.gmail.com\"",
+       "shows": "SMTP sends go through Gmail's server, which files the Sent copy itself.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/gmail_client.py",
+     "line": 205,
+     "quote": "            url = \"https://gmail.googleapis.com/gmail/v1/users/me/messages/send\"",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/auto_apply.py",
+       "line": 298,
+       "quote": "        send_result = gmail_client.send_email_via_oauth(",
+       "shows": "OAuth sends use the Gmail API send call; Gmail, not this code, places the message in Sent.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Natively routes requests to local **Ollama** and **LM Studio** instances, keeping confidential career credentials 100% private.",
+   "file": "README.md",
+   "line": 89,
+   "checked_as": "With the user's llm_provider set to 'ollama' (the Settings option 'Ollama / LM Studio (100% Free Local Offline Models)'), traced every LLM call to see whether it uses the user's local base URL or a cloud endpoint.",
+   "verdict": "BROKEN",
+   "why": "Only the job matcher passes the user's provider and custom_api_base to get_llm_headers_and_url. The resume parser, both ATS evaluators, the cover-letter generator (used by single send, batch auto-apply and the Playwright pipeline), the email classifier and the reply-draft writer call it with no arguments, so the Ollama branch is never taken. Whenever any cloud key is set globally, the request goes to OpenAI, Gemini, Groq or OpenRouter. That key can come from the .env the README tells operators to fill in, or from any user's saved key, which the resume-upload routes copy into process-wide settings and never restore. The full resume text, the profile, recruiter emails and the candidate's name then leave the machine even though the user chose a local model.",
+   "places": [
+    {
+     "file": "backend/src/app/services/resume_parser.py",
+     "line": 54,
+     "quote": "    headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/resume_parser.py",
+       "line": 75,
+       "quote": "                \"content\": text",
+       "shows": "The raw resume text is the message body.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 46,
+       "quote": "    key = api_key or settings.OPENAI_API_KEY or settings.GEMINI_API_KEY or \"free-local\"",
+       "shows": "With no arguments, the global cloud key decides the provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 65,
+       "quote": "    if detected_provider == \"ollama\" or custom_api_base:",
+       "shows": "The local branch runs only if provider or custom_api_base is passed, which this call never does.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 127,
+       "quote": "    url = \"https://api.openai.com/v1/chat/completions\"",
+       "shows": "Without a recognised special prefix, the request goes to OpenAI's cloud endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/users.py",
+     "line": 308,
+     "quote": "        profile_data = parse_resume_text(raw_text)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/users.py",
+       "line": 304,
+       "quote": "                config_module.settings.OPENAI_API_KEY = user_settings.openai_api_key",
+       "shows": "The upload route copies any saved key into process-wide settings regardless of the user's chosen provider and never restores it, so later calls for any user use it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/resumes.py",
+     "line": 82,
+     "quote": "    parsed_info = extract_skills_and_summary_from_text(raw_text)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/resumes.py",
+       "line": 77,
+       "quote": "            config_module.settings.OPENAI_API_KEY = user_settings.openai_api_key",
+       "shows": "The /resumes/upload route also overwrites the global key without restoring it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/ats_checker.py",
+       "line": 123,
+       "quote": "            headers, url, model = get_llm_headers_and_url()",
+       "shows": "Up to 2000 characters of resume text are sent with no provider or local base URL passed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/ats_checker.py",
+     "line": 47,
+     "quote": "    headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/llm_client.py",
+       "line": 142,
+       "quote": "    key = api_key or settings.OPENAI_API_KEY or settings.GEMINI_API_KEY",
+       "shows": "is_llm_configured() with no arguments only checks for a global cloud key, so the parsed profile goes to the cloud whenever one exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/application/cover_letter.py",
+     "line": 26,
+     "quote": "    headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/auto_apply.py",
+       "line": 152,
+       "quote": "                cover_letter = generate_custom_cover_letter(",
+       "shows": "Single send and preview reach this call; the user's custom_api_base is read but never passed on.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/application/pipeline.py",
+       "line": 147,
+       "quote": "        cover_letter_content = generate_cover_letter(",
+       "shows": "The Playwright pipeline sends skills, experience and education the same way.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/email/classifier.py",
+     "line": 68,
+     "quote": "    headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/emails.py",
+       "line": 82,
+       "quote": "        classification = classify_email(item[\"subject\"], item[\"body\"])",
+       "shows": "Recruiter email bodies from the user's inbox are classified through the same no-argument cloud call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/email/draft_writer.py",
+     "line": 37,
+     "quote": "    headers, url, model = get_llm_headers_and_url()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/emails.py",
+       "line": 85,
+       "quote": "        draft = generate_draft_reply(",
+       "shows": "Email bodies plus the candidate's name and skills go to the cloud endpoint to draft replies.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/matching/matcher.py",
+     "line": 127,
+     "quote": "                headers, url, model = get_llm_headers_and_url(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/matching/matcher.py",
+       "line": 129,
+       "quote": "                    provider=user_provider,",
+       "shows": "The matcher passes the user's provider.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/matching/matcher.py",
+       "line": 131,
+       "quote": "                    custom_api_base=user_api_base",
+       "shows": "It also passes the user's local base URL, so this one path does reach Ollama.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Instead of blasting emails back-to-back, the background auto-apply runner uses dynamic 8-to-10 minute (`random.randint(480, 600)`) delays between applications.",
+   "file": "README.md",
+   "line": 99,
+   "checked_as": "Read the batch runner's send loops and its start/stop logic to see whether two applications from the runner can go out less than 480 seconds apart.",
+   "verdict": "BROKEN",
+   "why": "Inside one worker thread the runner does sleep randint(480, 600) seconds after every attempt. But start_batch only marks the old run 'stopped' and then replaces the per-user state with a new 'running' dict, and the old worker's only exit check reads whatever state is now stored under that uid. After the ordinary Stop then Start sequence (the UI turns Stop back into Start), the old worker wakes, sees 'running' and keeps sending alongside the new worker, which sends its first application immediately. Applications then go out from the user's Gmail seconds apart, and the same job can be sent twice.",
+   "places": [
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 262,
+     "quote": "                delay = random.randint(480, 600)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 264,
+       "quote": "                time.sleep(delay)",
+       "shows": "Within a single worker, each job attempt is followed by an 8-10 minute sleep.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 317,
+     "quote": "                delay = random.randint(480, 600)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 317,
+       "quote": "                delay = random.randint(480, 600)",
+       "shows": "The internship loop sleeps the same way within one worker.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 90,
+     "quote": "        _active_runs[uid] = state",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 112,
+       "quote": "            _active_runs[uid][\"status\"] = \"stopped\"",
+       "shows": "Stop only flips a field in the current dict, which a new start then replaces.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 463,
+       "quote": "        return uid in _active_runs and _active_runs[uid].get(\"status\") == \"stopped\"",
+       "shows": "The stop check is keyed by user, not by run_id, so an old worker reads the new run's 'running' status.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 214,
+       "quote": "                if self._is_stopped(uid):",
+       "shows": "This is the old worker's only exit check after its sleep, and it passes once a new run exists.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "frontend/src/app/components/JobsTab.tsx",
+       "line": 83,
+       "quote": "            onClick={isAutoApplyRunning ? onStopAutoApply : handleAutoApplyBatch}",
+       "shows": "Right after Stop, the same button starts a new batch, so this is the advertised flow.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 225,
+     "quote": "                result = self._auto_apply_one(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 213,
+       "quote": "            for job in job_queue:",
+       "shows": "A new batch sends its first application at once, with no delay after the previous run's last send.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Built-in daily tracking enforces a maximum number of applications sent per 24 hours (default: 20). Once the limit is reached, the system gracefully halts the runner to protect your account's sender reputation.",
+   "file": "README.md",
+   "line": 100,
+   "checked_as": "Looked for every check of the per-user daily limit on each path that sends an application email: the batch runner, the single /auto-apply/send-email route, and the shared Gmail send helpers.",
+   "verdict": "BROKEN",
+   "why": "The runner counts today's applications once, before the batch starts, and never again. A batch may send up to 10 jobs plus 3 internships, so a batch started at 19 of 20 sends up to 13 more, and two back-to-back default batches send 26. The single-send route has no daily check at all, and the only limiter in the shared send helpers is a process-wide counter of 450 per day and 90 per hour, not the user's 20. The count also resets at UTC midnight rather than covering a rolling 24 hours.",
+   "places": [
+    {
+     "file": "backend/src/app/services/auto_apply/runner.py",
+     "line": 186,
+     "quote": "            if today_count >= limit:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 216,
+       "quote": "                if jobs_applied >= job_count:",
+       "shows": "Inside the send loop the only cap is the batch size; the daily count is never rechecked.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 49,
+       "quote": "    MAX_JOBS = 10",
+       "shows": "A batch may hold up to 10 jobs (plus up to 3 internships), regardless of how close the user is to the limit.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/auto_apply/runner.py",
+       "line": 179,
+       "quote": "            start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)",
+       "shows": "The window is the current UTC day, not 24 hours.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/api/auto_apply.py",
+     "line": 289,
+     "quote": "        send_result = gmail_client.send_email_via_smtp(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/api/auto_apply.py",
+       "line": 241,
+       "quote": "@router.post(\"/send-email\")",
+       "shows": "The single-application route sends without counting today's applications.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/app/services/gmail_client.py",
+     "line": 156,
+     "quote": "        if not email_rate_limiter.can_send():",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/app/services/email/queue.py",
+       "line": 15,
+       "quote": "    def __init__(self, daily_limit: int = 450, hourly_limit: int = 90):",
+       "shows": "The shared limiter allows 450 per day.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/app/services/email/queue.py",
+       "line": 46,
+       "quote": "email_rate_limiter = EmailRateLimiter()",
+       "shows": "It is one in-memory instance for the whole process, not a per-user cap of 20.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Operating as an **isolated AI agent workspace**, it eliminates the tedious friction of manual resume tailoring, scouring fragmented job boards, and drafting repetitive customized cover letters.",
+   "file": "README.md",
+   "line": 53,
+   "why": "Marketing description of the product; 'isolated' is not tied to any concrete limit on data, files or accounts."
+  },
+  {
+   "quote": "Full support for 100% free local offline models (**Ollama / LM Studio**) alongside secure cloud connections (**OpenAI, Gemini, Groq, DeepSeek**).",
+   "file": "README.md",
+   "line": 60,
+   "why": "Feature list of supported providers; the privacy promise about local routing is checked at line 89."
+  },
+  {
+   "quote": "Dispatches applications directly from your Gmail account with built-in anti-spam protections (randomized delays, daily limits), mirroring proofs directly to your \"Sent\" folder.",
+   "file": "README.md",
+   "line": 61,
+   "why": "Overview summary that restates the delay, daily-limit and Sent-folder claims checked at lines 99, 100 and 80."
+  },
+  {
+   "quote": "Automatically categorizes HR responses (Interview, Rejection, Follow-up) and synthesizes tailored reply drafts.",
+   "file": "README.md",
+   "line": 82,
+   "why": "Feature description, not a protection."
+  },
+  {
+   "quote": "By passing job requirements and your resume profile to the LLM for every single application, no two cover letters are identical.",
+   "file": "README.md",
+   "line": 101,
+   "why": "Claim about output quality and variety, not about what is done to the user's data or account."
+  },
+  {
+   "quote": "Intelligently sanitizes company domain names to build accurate fallback HR emails (`careers@acmecorp.com`) when direct contacts cannot be scraped.",
+   "file": "README.md",
+   "line": 102,
+   "why": "Feature description of recipient guessing."
+  },
+  {
+   "quote": "Installs any missing Python packages via `pip`.",
+   "file": "README.md",
+   "line": 166,
+   "why": "Installation step performed by the launcher."
+  },
+  {
+   "quote": "# Database Settings (Defaults to local SQLite auto_apply_local.db if left blank)",
+   "file": "README.md",
+   "line": 193,
+   "why": "Configuration note about the default database, not an assurance."
+  },
+  {
+   "quote": "Use this section to tell people about which versions of your project are",
+   "file": "SECURITY.md",
+   "line": 5,
+   "why": "Unfilled GitHub template text; SECURITY.md makes no promise."
+  },
+  {
+   "quote": "# Restrict accepted Host headers (comma separated) - keep [\"*\"] only for dev,",
+   "file": "backend/.env.example",
+   "line": 22,
+   "why": "Deployment advice to the operator."
+  }
+ ],
+ "checked": {
+  "citations": 77,
+  "citations_ok": 77,
+  "verdicts": {
+   "KEPT": 1,
+   "BROKEN": 4,
+   "OUTSIDE": 1
+  }
+ }
+}

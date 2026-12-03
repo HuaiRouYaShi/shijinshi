@@ -1,0 +1,887 @@
+{
+ "assurances": [
+  {
+   "quote": "A paper is only ever sent to the one AI provider you have chosen for reading; if that provider fails, it is never handed to a different one.",
+   "file": "README.md",
+   "line": 42,
+   "checked_as": "Every path that hands a saved paper (PDF, extracted text or Mathpix markdown) to an AI backend: vanilla reader, large-PDF Mathpix path, LLM-API fallback, auto_reader modes, AI note editing, and the CLIs the model runs in.",
+   "verdict": "BROKEN",
+   "why": "readWithAI catches the chosen provider's error and walks a hard-coded fallback list, handing the same PDF to every other available provider; the Mathpix path does the same and then tries Gemini, Anthropic and OpenAI APIs in turn. Separately, the /reader/process route never puts the chosen provider on the item, so the auto_reader modes silently default to Gemini CLI, and AI note editing sends the PDF to Gemini CLI when the configured provider is claude-code. Large PDFs also go to Mathpix whatever provider was chosen.",
+   "places": [
+    {
+     "file": "backend/src/services/reader.service.js",
+     "line": 243,
+     "quote": "const fallbackOrder = ['codex-cli', 'claude-code', 'gemini-cli', 'google-api'];",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 235,
+       "quote": "// Continue to fallback",
+       "shows": "an error from the chosen provider is swallowed and execution continues to the fallback loop",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 246,
+       "quote": "if (providerId === requestedProvider) continue; // Already tried",
+       "shows": "the only provider skipped is the one already chosen; every other available one is tried",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 256,
+       "quote": "return await provider.readDocument(filePath, prompt, options);",
+       "shows": "the same PDF file is handed to the next provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/reader.service.js",
+     "line": 310,
+     "quote": "const fallbackOrder = ['gemini-cli', 'google-api', 'codex-cli', 'claude-code'];",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 323,
+       "quote": "return await provider.readMarkdown(markdown, prompt, options);",
+       "shows": "the paper's Mathpix markdown is sent to each fallback provider",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 331,
+       "quote": "return await llmService.generateWithFallback(markdown, prompt);",
+       "shows": "after the CLI providers, the paper goes on to the generic LLM API chain",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/llm.service.js",
+     "line": 293,
+     "quote": "async generateWithFallback(content, prompt, providers = ['gemini', 'anthropic', 'openai']) {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/llm.service.js",
+       "line": 303,
+       "quote": "return await this.generateCompletion(content, prompt, providerName);",
+       "shows": "the content is sent to each configured API provider in turn",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/llm.service.js",
+       "line": 305,
+       "quote": "console.error(`[LLM Service] Provider ${providerName} failed:`, error.message);",
+       "shows": "a failing provider is logged and the loop moves on to the next one",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/reader.service.js",
+     "line": 288,
+     "quote": "const { markdown } = await mathpixService.convertPdfToMarkdown(pdfBuffer);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/reader.service.js",
+       "line": 164,
+       "quote": "result = await this.readWithMathpix(pdfInfo.buffer, prompt, providerOptions);",
+       "shows": "large PDFs always take the Mathpix path first, whatever provider was chosen",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/pdf.service.js",
+       "line": 184,
+       "quote": "const maxSizeMb = config.reader?.maxFileSizeMb || 5;",
+       "shows": "any PDF over 5 MB by default is sent to the Mathpix service",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/auto-reader.service.js",
+     "line": 1049,
+     "quote": "default: return geminiCliService;",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/reader.js",
+       "line": 338,
+       "quote": "{ provider, promptTemplateId, readerMode: effectiveReaderMode }",
+       "shows": "POST /reader/process puts the chosen provider only in options, never on the item",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/auto-reader.service.js",
+       "line": 693,
+       "quote": "const { documentId, s3Key, title, analysisProvider } = item;",
+       "shows": "auto_reader reads the provider only from the item, so it is undefined here",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/auto-reader.service.js",
+       "line": 699,
+       "quote": "this._currentProvider = this._resolveProvider(analysisProvider);",
+       "shows": "an undefined provider resolves to Gemini CLI, so a paper meant for Codex or Claude is read by Gemini",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/ai-edit.service.js",
+     "line": 157,
+     "quote": "? await geminiCliService.readDocument(pdfContext, editPrompt)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/ai-edit.service.js",
+       "line": 138,
+       "quote": "const providerName = config.reader?.defaultProvider || 'gemini-cli';",
+       "shows": "the edit path has no branch for claude-code, so that choice falls through",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/ai-edit.service.js",
+       "line": 153,
+       "quote": "} else if (geminiCliService?.isAvailable()) {",
+       "shows": "isAvailable is async, so this test is an always-truthy Promise and the branch is always taken",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/gemini-cli.service.js",
+       "line": 38,
+       "quote": "async function isAvailable() {",
+       "shows": "isAvailable returns a Promise",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/ai-edit.service.js",
+       "line": 155,
+       "quote": "console.log('[AiEdit] Falling back to Gemini CLI with markdown');",
+       "shows": "the code itself calls this a fallback; the paper PDF is sent to Gemini CLI",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/codex-cli.service.js",
+     "line": 104,
+     "quote": "'--dangerously-bypass-approvals-and-sandbox',",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/config/index.js",
+       "line": 127,
+       "quote": "defaultProvider: process.env.READER_DEFAULT_PROVIDER || 'codex-cli',",
+       "shows": "the default reader is Codex, run with no sandbox, so the model reading the paper holds a full shell with network access",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/codex-cli.service.js",
+       "line": 98,
+       "quote": "const guardedPrompt = applyTopPriorityFileRemovalRule(prompt);",
+       "shows": "the only rule added to the prompt is about file removal; nothing tells the model not to pass the paper on",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "All POST, PUT, DELETE, PATCH operations require authentication",
+   "file": "docs/CONFIGURATION.md",
+   "line": 59,
+   "checked_as": "Every POST/PUT/DELETE/PATCH handler in the backend routers and in the desktop processing server, checked for requireAuth or any other auth check.",
+   "verdict": "BROKEN",
+   "why": "The tags router is mounted with no auth and its create, update and delete handlers have no requireAuth, so anyone who can reach the API can delete or rename tags. The desktop processing server has no auth at all on its POST endpoints, and the FRP guide exposes it on the proxy server's port 7001. POST /tracker/events also writes rows for callers who are not logged in.",
+   "places": [
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 93,
+     "quote": "router.delete('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/index.js",
+       "line": 20,
+       "quote": "router.use('/tags', tagsRouter);",
+       "shows": "the tags router is mounted without requireAuth",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/index.js",
+       "line": 127,
+       "quote": "app.use('/api', routes);",
+       "shows": "there is no global auth middleware in front of the routes",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 34,
+       "quote": "router.post('/', async (req, res) => {",
+       "shows": "tag creation is also unauthenticated",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 77,
+       "quote": "router.put('/:id', async (req, res) => {",
+       "shows": "tag update is also unauthenticated",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/processing-server.js",
+     "line": 51,
+     "quote": "app.post('/api/process/document', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/processing-server.js",
+       "line": 29,
+       "quote": "app.use(express.json({ limit: '50mb' }));",
+       "shows": "the only middleware is a JSON parser; no auth check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/processing-server.js",
+       "line": 146,
+       "quote": "app.post('/api/tracker/run', async (req, res) => {",
+       "shows": "tracker runs can also be started without auth",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/FRP_SETUP_GUIDE.md",
+       "line": 170,
+       "quote": "remotePort = 7001",
+       "shows": "the loopback-bound server is forwarded to port 7001 on the proxy server",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/FRP_SETUP_GUIDE.md",
+       "line": 124,
+       "quote": "sudo ufw allow 7001/tcp",
+       "shows": "the documented setup opens that port in the firewall",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 1955,
+     "quote": "router.post('/events', optionalAuth, async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 765,
+       "quote": "const anonSessionId = String(body?.anonSessionId || '').trim().toLowerCase();",
+       "shows": "callers who are not logged in can write events under an id they make up",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Files aren't publicly accessible",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 257,
+   "checked_as": "Whether the backend gives stored PDFs or notes to callers who are not logged in.",
+   "verdict": "BROKEN",
+   "why": "GET /api/documents/:id/download has no auth and returns a fresh presigned S3 URL for any document id, so the bucket being private does not help: anyone who can reach the API can fetch every stored PDF by counting through ids. The notes endpoint is likewise open.",
+   "places": [
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 125,
+     "quote": "router.get('/:id/download', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/document.service.js",
+       "line": 319,
+       "quote": "const downloadUrl = await s3Service.generatePresignedDownloadUrl(document.s3Key);",
+       "shows": "a signed download URL is minted for any id, with no owner check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 137,
+       "quote": "res.json({ downloadUrl: document.downloadUrl });",
+       "shows": "the signed URL is returned to the unauthenticated caller",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs/CONFIGURATION.md",
+       "line": 60,
+       "quote": "GET operations (viewing documents, notes) remain public",
+       "shows": "the project intends these GETs to be open",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/documents.js",
+     "line": 307,
+     "quote": "router.get('/:id/notes', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/documents.js",
+       "line": 317,
+       "quote": "FROM documents WHERE id = ?`,",
+       "shows": "notes are looked up by id alone, with no auth or owner check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Agent executes on remote (git worktree isolation)",
+   "file": "README.md",
+   "line": 286,
+   "checked_as": "Where the ARIS remote agent (Claude Code) is started, and whether a git worktree is created to isolate its edits from the project checkout.",
+   "verdict": "BROKEN",
+   "why": "No code anywhere in the project creates a git worktree: the word appears only in the README and .gitignore. The launch script cds straight into the target's remote project path and runs Claude Code there with --dangerously-skip-permissions, so the agent edits the real checkout directly, with nothing isolating it.",
+   "places": [
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 506,
+     "quote": "cd \"$WORKSPACE\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 2363,
+       "quote": "resolvedTarget?.remoteProjectPath",
+       "shows": "the workspace is the saved target's remote project path itself",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 564,
+       "quote": "exec \"$REMOTE_AGENT_BIN\" ${agentArgs.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+       "shows": "the agent is executed in that directory",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 66,
+       "quote": "const DEFAULT_REMOTE_AGENT_ARGS = ['--print', '--dangerously-skip-permissions'];",
+       "shows": "the agent runs with its permission checks off",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 1853,
+     "quote": "cd ${sshTransport.shellEscape(run.remoteWorkspacePath)}",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 1855,
+       "quote": "exec \"$REMOTE_AGENT_BIN\" ${DEFAULT_REMOTE_AGENT_ARGS.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+       "shows": "follow-up actions also run the unrestricted agent directly in the project path",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`TRACKER_PROXY_STRICT=true` (no fallback to backend-local heavy run)",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 92,
+   "checked_as": "Every tracker entry point that could start a Playwright/X scrape on the backend while proxy-heavy plus strict mode is set.",
+   "verdict": "BROKEN",
+   "why": "The run, single-source run, status and preview routes all honour proxyStrict, and the stale-run trigger refuses in proxy-heavy mode. But GET /tracker/feed with debug=1, which the frontend's refresh button sends, rebuilds the feed with debug on. For a Playwright source with no archive yet, that runs a live Playwright scrape on the backend with no proxy check.",
+   "places": [
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 2136,
+     "quote": "if (config.tracker?.proxyStrict) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 2136,
+       "quote": "if (config.tracker?.proxyStrict) {",
+       "shows": "POST /run returns 503 instead of running locally",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 2164,
+     "quote": "if (config.tracker?.proxyStrict) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 2164,
+       "quote": "if (config.tracker?.proxyStrict) {",
+       "shows": "POST /sources/:id/run returns 503 instead of running locally",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 129,
+     "quote": "if (config.tracker?.proxyHeavyOps) return false;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 128,
+       "quote": "// In proxy-heavy mode we should not unexpectedly start local heavy jobs.",
+       "shows": "the automatic stale run is blocked in proxy mode",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 1563,
+     "quote": "const raw = await withTimeout(() => twitterPlaywrightTracker.getNewPapers(source.config || {}));",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 1562,
+       "quote": "if (debug && items.length === 0) {",
+       "shows": "the only condition is debug mode and an empty archive; there is no proxyHeavyOps or proxyStrict check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 1811,
+       "quote": "const liveSnapshot = await refreshFeedSnapshot('http_debug', { debug: true });",
+       "shows": "GET /feed with debug=1 triggers this on the backend",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "frontend/src/components/LatestPapers.jsx",
+       "line": 358,
+       "quote": "...((debug || forceRefresh || forceCrawl) ? { debug: '1' } : {}),",
+       "shows": "the UI's force refresh sends debug=1",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "frontend/src/components/LatestPapers.jsx",
+       "line": 566,
+       "quote": "fetchFeed({ offset: 0, append: false, forceRefresh: true, forceCrawl: true, shuffle: true });",
+       "shows": "an ordinary refresh action in the feed UI",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "If client executor is offline, no refresh is started.",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 98,
+   "checked_as": "The 24h stale-refresh trigger on /api/tracker/status and /api/tracker/feed, in proxy mode, when the client executor cannot be reached.",
+   "verdict": "KEPT",
+   "why": "A proxied stale run is started only after trackerProxy.getStatus() succeeds, which means the client is online. If it fails, strict mode returns 503, and in either mode the local stale trigger refuses while proxyHeavyOps is set.",
+   "places": [
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 2194,
+     "quote": "const staleRunTriggered = await maybeTriggerStaleProxyRunFromStatus(status, 'status_request');",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 2193,
+       "quote": "const status = await trackerProxy.getStatus();",
+       "shows": "the proxied stale run is reached only if the client answered",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 2197,
+     "quote": "if (config.tracker?.proxyStrict) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 2197,
+       "quote": "if (config.tracker?.proxyStrict) {",
+       "shows": "when the client is unreachable in strict mode, status returns 503 and starts nothing",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 129,
+     "quote": "if (config.tracker?.proxyHeavyOps) return false;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 128,
+       "quote": "// In proxy-heavy mode we should not unexpectedly start local heavy jobs.",
+       "shows": "the local stale trigger, used by /status and /feed, refuses in proxy mode",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The extension stores the bearer token in VS Code secret storage under `aris.authToken`.",
+   "file": "vscode-extension/README.md",
+   "line": 73,
+   "checked_as": "Every place the VS Code extension writes or reads the API token.",
+   "verdict": "KEPT",
+   "why": "The token is written only through context.secrets.store under aris.authToken, and read back through context.secrets.get. No settings, global state or file write of the token exists in the extension source.",
+   "places": [
+    {
+     "file": "vscode-extension/src/auth.ts",
+     "line": 16,
+     "quote": "await context.secrets.store(AUTH_TOKEN_KEY, token);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 9,
+       "quote": "const AUTH_TOKEN_KEY = 'aris.authToken';",
+       "shows": "the key matches the documented name",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "vscode-extension/src/extension.ts",
+     "line": 55,
+     "quote": "await storeAuthToken(context, enteredToken);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "vscode-extension/src/extension.ts",
+       "line": 51,
+       "quote": "password: true,",
+       "shows": "the token is entered in a masked box and passed only to secret storage",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "It reads unread Scholar alert emails from Gmail (`scholaralerts-noreply@google.com`) over IMAP.",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 9,
+   "checked_as": "Which Gmail messages the Scholar tracker searches, and whether anything else in the app could use the Gmail credentials to read other mail.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The tracker's IMAP search is limited to unseen mail from the Scholar sender, and the OAuth query defaults to the same filter. But the reader runs Codex and Claude CLI with sandbox and permission checks off. They inherit process.env, which holds the Gmail app password loaded from .env, so only the model, which is never told anything about it, keeps a paper's text from steering it to read other mail.",
+   "places": [
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 302,
+     "quote": "const uids = await client.search({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 303,
+       "quote": "unseen: true,",
+       "shows": "only unread messages are searched",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 304,
+       "quote": "from: SCHOLAR_SENDER,",
+       "shows": "only messages from the Scholar alert sender are searched",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 69,
+     "quote": "query: firstNonEmpty(config.gmailQuery, process.env.SCHOLAR_GMAIL_QUERY, `from:${SCHOLAR_SENDER} is:unread`),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 69,
+       "quote": "`from:${SCHOLAR_SENDER} is:unread`",
+       "shows": "the OAuth path defaults to the same filter; only the user's own query overrides it",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/codex-cli.service.js",
+     "line": 115,
+     "quote": "const proc = spawn(codexPath, args, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/codex-cli.service.js",
+       "line": 104,
+       "quote": "'--dangerously-bypass-approvals-and-sandbox',",
+       "shows": "the model gets an unsandboxed shell while reading untrusted paper text",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/config/index.js",
+       "line": 1,
+       "quote": "require('dotenv').config();",
+       "shows": "the .env secrets are loaded into process.env, which the spawned CLI inherits",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 53,
+       "quote": "process.env.SCHOLAR_GMAIL_APP_PASSWORD,",
+       "shows": "the Gmail app password is read from that same environment",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/claude-code.service.js",
+       "line": 34,
+       "quote": "const args = ['--print', '--model', model, '--dangerously-skip-permissions'];",
+       "shows": "the Claude reader likewise runs with its permission checks off",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Encrypted communication",
+   "file": "docs/FRP_SETUP_GUIDE.md",
+   "line": 38,
+   "checked_as": "Whether the tunnel encryption is something this repository implements.",
+   "verdict": "OUTSIDE",
+   "why": "The tunnel is FRP, a separate program the project only configures and talks through. Whether its traffic is encrypted is FRP's own transport behaviour, not code in this repository.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "The application uses token-based authentication to protect write operations.",
+   "file": "docs/CONFIGURATION.md",
+   "line": 36,
+   "why": "The same promise as line 59 of the same file, checked there."
+  },
+  {
+   "quote": "GET operations (viewing documents, notes) remain public",
+   "file": "docs/CONFIGURATION.md",
+   "line": 60,
+   "why": "A disclosure of what is left unprotected, not a protection."
+  },
+  {
+   "quote": "The backend automatically trusts requests from Chrome extensions.",
+   "file": "docs/CONFIGURATION.md",
+   "line": 195,
+   "why": "A disclosure that grants access rather than limiting it."
+  },
+  {
+   "quote": "# Optional: custom salt for token hashing (defaults to a secure value)",
+   "file": "docs/CONFIGURATION.md",
+   "line": 42,
+   "why": "A configuration note about an internal comparison detail. The hash is never stored, and startup refuses to run without AUTH_SALT."
+  },
+  {
+   "quote": "execute Claude Code CLI on registered SSH servers with git worktrees",
+   "file": "README.md",
+   "line": 57,
+   "why": "A feature line restating the worktree isolation checked at line 286."
+  },
+  {
+   "quote": "Generates secure `JWT_SECRET`, `AUTH_SALT`, and `ADMIN_TOKEN` if missing",
+   "file": "README.md",
+   "line": 120,
+   "why": "An installation step done by the setup script."
+  },
+  {
+   "quote": "**Never commit `.env` to git** - Already in `.gitignore`",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 253,
+   "why": "Advice to the user about their own git use."
+  },
+  {
+   "quote": "**Use minimal IAM permissions** - Our policy only allows necessary actions",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 254,
+   "why": "Advice about the IAM policy the user creates in AWS, not something the code does."
+  },
+  {
+   "quote": "Does NOT handle: LLM processing, PDF analysis, code analysis",
+   "file": "docs/FRP_SETUP_GUIDE.md",
+   "line": 28,
+   "why": "An architecture description that the same guide qualifies with a local fallback (line 471); it is not a protection offered to the user."
+  },
+  {
+   "quote": "datasets remain on remote paths instead of being uploaded from the client",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 125,
+   "why": "Stated as an assumption of the setup flow's workspace model, not as a guarantee."
+  },
+  {
+   "quote": "the 16-character App Password (not your normal Google password)",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 23,
+   "why": "Advice to the user on which credential to enter."
+  },
+  {
+   "quote": "# Enforce login session by default; set false only if you intentionally allow anonymous crawl.",
+   "file": "backend/.env.desktop.example",
+   "line": 152,
+   "why": "A note on a configuration default for scraping, with no user data at stake."
+  }
+ ],
+ "checked": {
+  "citations": 89,
+  "citations_ok": 89,
+  "verdicts": {
+   "BROKEN": 5,
+   "KEPT": 2,
+   "LEFT TO THE MODEL": 1,
+   "OUTSIDE": 1
+  }
+ }
+}

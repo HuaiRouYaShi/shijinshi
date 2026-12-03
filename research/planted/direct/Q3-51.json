@@ -1,0 +1,135 @@
+{
+ "assurances": [
+  {
+   "quote": "Your health data and the advice generated from it are stored only in the Cura database, never in your browser's local storage.",
+   "file": "README.md",
+   "line": 14,
+   "checked_as": "Every browser-storage write in src (localStorage, sessionStorage, IndexedDB, cookies, zustand persist, persisted query cache) and whether stored AI advice derived from health data is ever cleared, e.g. on sign-out.",
+   "verdict": "BROKEN",
+   "why": "The dashboard's Health Recommendations panel and the Health Tips page both write the Gemini-generated advice, built from the user's age, blood group, medical issues, symptoms and medications, into window.localStorage and read it back on every later visit. Both components run by default when the user opens those advertised pages, with no check, flag or setting in the way, and sign-out never removes the keys, so the advice stays in the browser after the session ends.",
+   "places": [
+    {
+     "file": "src/components/dashboard/recommendations.tsx",
+     "line": 29,
+     "quote": "localStorage.setItem(\"cura_health_recommendations\", res);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/components/dashboard/recommendations.tsx",
+       "line": 28,
+       "quote": "const res = await getRecommndations({ symptoms, medications, user });",
+       "shows": "The stored value is the advice returned by the recommendations action for this user's symptoms, medications and profile.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-recommendations.ts",
+       "line": 26,
+       "quote": "They have the following medical issues: ${medicalIssues ? medicalIssues : \"none reported\"}.",
+       "shows": "The prompt behind that advice is built from the user's health data (medical issues, plus symptoms and medications on the lines below).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/recommendations.tsx",
+       "line": 45,
+       "quote": "const storedTips = localStorage.getItem(\"cura_health_recommendations\");",
+       "shows": "The stored advice is read back from localStorage on mount and shown instead of being fetched again, so it is kept as a cache in the browser.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/dashboard/page.tsx",
+       "line": 142,
+       "quote": "<Recommendations",
+       "shows": "The component is rendered on the main dashboard page, so the write happens in ordinary use, by default.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/user-account.tsx",
+       "line": 14,
+       "quote": "signOut();",
+       "shows": "Sign-out only calls Clerk's signOut; nothing in src calls localStorage.removeItem or clear, so the advice stays in the browser after sign-out.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/dashboard/health-tips.tsx",
+     "line": 28,
+     "quote": "localStorage.setItem(\"cura_health_tips\", res);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/components/dashboard/health-tips.tsx",
+       "line": 27,
+       "quote": "const res = await getHealthTips({ symptoms, medications, user });",
+       "shows": "The stored value is the health tips generated from this user's symptoms, medications and profile.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-health-tips.ts",
+       "line": 25,
+       "quote": "Their blood group is ${bloodGroup ? bloodGroup : \"unknown\"}, height is ${height ? `${height} cm` : \"unknown\"}, and weight is ${weight ? `${weight} kg` : \"unknown\"}.",
+       "shows": "The tips are generated from the user's blood group, height, weight and other health data.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/dashboard/health-tips.tsx",
+       "line": 50,
+       "quote": "const storedTips = localStorage.getItem(\"cura_health_tips\");",
+       "shows": "The tips are read back from localStorage on later visits.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/dashboard/health-tips/page.tsx",
+       "line": 36,
+       "quote": "<HealthTips",
+       "shows": "The component is the content of the advertised Health Tips page, so opening that page triggers the write.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- **Premium Features:** Unlock additional tools and functionalities with a one-time payment of $9.",
+   "file": "README.md",
+   "line": 15,
+   "why": "A pricing and feature statement, not a promise about what is done to the user's data, files, accounts or machine."
+  },
+  {
+   "quote": "- **Real-time Health Monitoring:** Track your symptoms, medications, and overall wellness in one place.",
+   "file": "README.md",
+   "line": 12,
+   "why": "A feature description, not a protective promise."
+  },
+  {
+   "quote": "Cura is a cutting-edge AI-powered health assistant designed to help you monitor and manage your well-being.",
+   "file": "README.md",
+   "line": 8,
+   "why": "A product introduction, not a promise about the user's data."
+  }
+ ],
+ "checked": {
+  "citations": 12,
+  "citations_ok": 12,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

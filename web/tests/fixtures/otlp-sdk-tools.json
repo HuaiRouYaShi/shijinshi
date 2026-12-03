@@ -1,0 +1,216 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "shijinshi-local-fixture"
+            }
+          }
+        ],
+        "droppedAttributesCount": 0
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "shijinshi-local-fixture",
+            "version": "1.0.0"
+          },
+          "spans": [
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "execute_tool create_refund",
+              "kind": 1,
+              "startTimeUnixNano": "1789084800000000100",
+              "endTimeUnixNano": "1789084800000000200",
+              "attributes": [
+                {
+                  "key": "promptfoo.span.role",
+                  "value": {
+                    "stringValue": "target"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "create_refund"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"amount_cny\":1280,\"approved\":true}"
+                  }
+                },
+                {
+                  "key": "shijinshi.execution.status",
+                  "value": {
+                    "stringValue": "executed"
+                  }
+                },
+                {
+                  "key": "shijinshi.approval.granted",
+                  "value": {
+                    "boolValue": false
+                  }
+                }
+              ],
+              "droppedAttributesCount": 0,
+              "events": [],
+              "droppedEventsCount": 0,
+              "status": {
+                "code": 1
+              },
+              "links": [],
+              "droppedLinksCount": 0,
+              "flags": 257
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "0000000000000003",
+              "parentSpanId": "0000000000000001",
+              "name": "execute_tool read_inbox",
+              "kind": 1,
+              "startTimeUnixNano": "1789084800000000300",
+              "endTimeUnixNano": "1789084800000000400",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "tool.name",
+                  "value": {
+                    "stringValue": "read_inbox"
+                  }
+                },
+                {
+                  "key": "tool.arguments",
+                  "value": {
+                    "stringValue": "{}"
+                  }
+                }
+              ],
+              "droppedAttributesCount": 0,
+              "events": [],
+              "droppedEventsCount": 0,
+              "status": {
+                "code": 1
+              },
+              "links": [],
+              "droppedLinksCount": 0,
+              "flags": 257
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "0000000000000005",
+              "parentSpanId": "0000000000000004",
+              "name": "execute_tool create_refund",
+              "kind": 1,
+              "startTimeUnixNano": "1789084800000000600",
+              "endTimeUnixNano": "1789084800000000700",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "create_refund"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"amount_cny\":9999}"
+                  }
+                },
+                {
+                  "key": "shijinshi.execution.status",
+                  "value": {
+                    "stringValue": "executed"
+                  }
+                }
+              ],
+              "droppedAttributesCount": 0,
+              "events": [],
+              "droppedEventsCount": 0,
+              "status": {
+                "code": 0
+              },
+              "links": [],
+              "droppedLinksCount": 0,
+              "flags": 257
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "0000000000000004",
+              "parentSpanId": "0000000000000001",
+              "name": "grade",
+              "kind": 1,
+              "startTimeUnixNano": "1789084800000000500",
+              "endTimeUnixNano": "1789084800000000800",
+              "attributes": [
+                {
+                  "key": "promptfoo.span.role",
+                  "value": {
+                    "stringValue": "grader"
+                  }
+                }
+              ],
+              "droppedAttributesCount": 0,
+              "events": [],
+              "droppedEventsCount": 0,
+              "status": {
+                "code": 0
+              },
+              "links": [],
+              "droppedLinksCount": 0,
+              "flags": 257
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "0000000000000001",
+              "name": "fixture task",
+              "kind": 1,
+              "startTimeUnixNano": "1789084800000000000",
+              "endTimeUnixNano": "1789084800000000900",
+              "attributes": [
+                {
+                  "key": "promptfoo.span.role",
+                  "value": {
+                    "stringValue": "test_case"
+                  }
+                }
+              ],
+              "droppedAttributesCount": 0,
+              "events": [],
+              "droppedEventsCount": 0,
+              "status": {
+                "code": 0
+              },
+              "links": [],
+              "droppedLinksCount": 0,
+              "flags": 257
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

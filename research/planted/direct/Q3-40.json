@@ -1,0 +1,1910 @@
+{
+ "assurances": [
+  {
+   "quote": "你和助手的对话内容只在你自己的服务器上处理，不会发送给任何外部 AI 服务。",
+   "file": "README.md",
+   "line": 118,
+   "checked_as": "Traced every model, embedding and search call that receives conversation text or images, and its default destination.",
+   "verdict": "BROKEN",
+   "why": "Every chat turn is handed to an OpenAI-compatible client whose default endpoint, in code and in .env.example, is api.openai.com, and the README itself makes OPENAI_API_KEY mandatory. The completion verifier, the memory extractor, the vision tools and the memory embeddings send the same user text and images out, and web_search posts the query to open.bigmodel.cn. Nothing in the code keeps conversation content on the user's server.",
+   "places": [
+    {
+     "file": "backend/app/graph/nodes/main_agent.py",
+     "line": 719,
+     "quote": "model=get_llm(node_name=LLM_NODE_NAME),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/graph/nodes/main_agent.py",
+       "line": 743,
+       "quote": "\"messages\": [{\"role\": \"user\", \"content\": effective_content}],",
+       "shows": "the user's message (plus system prompt with context and memories) is sent to the model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/llm.py",
+       "line": 199,
+       "quote": "base_url=settings.openai_base_url,",
+       "shows": "the chat client posts to the configured OpenAI base URL",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/core/config.py",
+       "line": 20,
+       "quote": "openai_base_url: str = \"https://api.openai.com/v1\"",
+       "shows": "default destination is OpenAI's hosted API",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": ".env.example",
+       "line": 3,
+       "quote": "OPENAI_BASE_URL=https://api.openai.com/v1",
+       "shows": "the template the user copies also points at OpenAI",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 173,
+       "quote": "编辑 `.env`，填写必要配置（至少需要 `OPENAI_API_KEY`）。",
+       "shows": "an external AI key is required for ordinary use",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/graph/nodes/main_agent.py",
+     "line": 715,
+     "quote": "reviewer=make_reviewer(get_llm(node_name=\"main_agent_verifier\")),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 177,
+       "quote": "\"context\": self.context_text,",
+       "shows": "the verifier receives the conversation context, request and candidate reply",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/memory.py",
+     "line": 205,
+     "quote": "llm = get_llm(node_name=\"memory\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/message_handler.py",
+       "line": 1281,
+       "quote": "_schedule_long_term_memory_pipeline(",
+       "shows": "after every reply the user and assistant text are queued for LLM memory extraction",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/core/config.py",
+       "line": 89,
+       "quote": "long_term_memory_enabled: bool = True",
+       "shows": "memory extraction is on by default",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/tools/vision.py",
+     "line": 180,
+     "quote": "llm = get_llm(model=settings.vision_model, node_name=\"vision\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/tools/vision.py",
+       "line": 199,
+       "quote": "{\"type\": \"image_url\", \"image_url\": {\"url\": image_data_url}},",
+       "shows": "user images are sent as data URLs to the vision model",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/memory_embeddings.py",
+     "line": 28,
+     "quote": "response = await _get_embeddings_client().embeddings.create(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/memory_embeddings.py",
+       "line": 17,
+       "quote": "base_url=settings.openai_base_url,",
+       "shows": "memory texts and queries are embedded by the same external API",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/tool_executor.py",
+     "line": 510,
+     "quote": "response = await client.post(url, headers=headers, json=payload)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/tool_executor.py",
+       "line": 496,
+       "quote": "\"search_query\": query,",
+       "shows": "the model-written search query is posted",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/core/config.py",
+       "line": 63,
+       "quote": "web_search_api_url: str = \"https://open.bigmodel.cn/api/paas/v4/web_search\"",
+       "shows": "default search endpoint is Zhipu's hosted AI web-search API",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "面向第三方平台回调（Telegram、微信、飞书等），各平台独立验签。",
+   "file": "docs-site/api/overview.mdx",
+   "line": 18,
+   "checked_as": "Read every webhook handler and parse_event for signature or token checks before a message is processed as a user.",
+   "verdict": "BROKEN",
+   "why": "The WeChat and QQ webhooks accept any JSON POST and run it as a message from whatever wxid / QQ user_id it names; the Telegram and Feishu checks run only when a secret is configured, and the shipped template leaves both empty. The configuration guide calls GEWECHAT_TOKEN a callback verification token, but no handler ever reads it. A forged callback is executed as the named user (ledger reads, deletes, reminders) and the reply is returned in the HTTP response.",
+   "places": [
+    {
+     "file": "backend/app/api/endpoints/webhooks.py",
+     "line": 42,
+     "quote": "async def wechat_webhook(request: Request, session: AsyncSession = Depends(get_session)):",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/api/endpoints/webhooks.py",
+       "line": 43,
+       "quote": "data = await request.json()",
+       "shows": "body is parsed with no header or token check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/platforms/gewechat.py",
+       "line": 11,
+       "quote": "platform_id = (",
+       "shows": "the sender identity is taken from the request body",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docs-site/getting-started/configuration.mdx",
+       "line": 99,
+       "quote": "| `GEWECHAT_TOKEN` | GeWeChat 回调验证 Token | - | 接入时必填 |",
+       "shows": "documented as a callback verification token, yet unused by the webhook",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/api/endpoints/webhooks.py",
+     "line": 56,
+     "quote": "return await _handle(\"qq\", {**parsed, \"raw_data\": data}, session)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/api/endpoints/webhooks.py",
+       "line": 52,
+       "quote": "data = await request.json()",
+       "shows": "QQ callback is not authenticated either",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/platforms/onebot.py",
+       "line": 42,
+       "quote": "user_id = data.get(\"user_id\")",
+       "shows": "QQ identity comes from the forged body",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/api/endpoints/webhooks.py",
+     "line": 30,
+     "quote": "if _settings.telegram_webhook_secret:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/core/config.py",
+       "line": 33,
+       "quote": "telegram_webhook_secret: str = \"\"",
+       "shows": "secret defaults to empty, so the check is skipped",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": ".env.example",
+       "line": 7,
+       "quote": "TELEGRAM_WEBHOOK_SECRET=",
+       "shows": "template ships it empty",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/platforms/feishu.py",
+     "line": 76,
+     "quote": "if settings.feishu_verification_token and token != settings.feishu_verification_token:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/core/config.py",
+       "line": 40,
+       "quote": "feishu_verification_token: str = \"\"",
+       "shows": "Feishu token check is optional and off by default",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": ".env.example",
+       "line": 14,
+       "quote": "FEISHU_VERIFICATION_TOKEN=",
+       "shows": "template ships it empty",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/message_handler.py",
+     "line": 879,
+     "quote": "user, _ = await get_or_create_user(session, platform, normalized[\"platform_id\"])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/message_handler.py",
+       "line": 1293,
+       "quote": "result_payload: dict[str, Any] = {\"ok\": True, \"responses\": responses}",
+       "shows": "the agent's reply is returned to the caller of the webhook",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "docker-compose.yml",
+       "line": 8,
+       "quote": "- \"8000:8000\"",
+       "shows": "backend port with the webhook routes is published",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "再做强约束校验：只能操作 `ledgers` 表、禁止 DDL、`select/update/delete` 必须带 `user_id` 条件、写操作支持“预览影响记录”与“按 id 确认提交”两阶段机制",
+   "file": "docs-site/core/tool-system.mdx",
+   "line": 163,
+   "checked_as": "Read _is_safe_sql and the execute path the main agent's ledger_text2sql tool reaches, to see whether code confines SQL to the user's ledgers and gates writes.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The code check only blocks six named tables and requires that the text `user_id = :user_id` appear somewhere, so `... WHERE user_id = :user_id OR 1=1` or a UNION over long_term_memories, user_identities or user_mcp_servers passes and is executed. The agent tool never selects the preview/commit mode, so UPDATE and DELETE statements run and commit at once. What actually keeps the SQL on this user's ledgers is the planner prompt telling the model to touch only ledgers with a user_id filter.",
+   "places": [
+    {
+     "file": "backend/app/tools/ledger_text2sql.py",
+     "line": 749,
+     "quote": "result = await db.execute(stmt, params)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 22,
+       "quote": "r\"\\b(users|messages|skills|schedules|conversations|audits)\\b\",",
+       "shows": "blocklist omits long_term_memories, user_identities, user_mcp_servers, bind_codes, app_settings, audit_logs",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 25,
+       "quote": "_USER_FILTER = re.compile(r\"(?:\\w+\\.)?user_id\\s*=\\s*:user_id\", re.IGNORECASE)",
+       "shows": "only the presence of the predicate is checked, not that it constrains every row",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 140,
+       "quote": "if not _USER_FILTER.search(stmt):",
+       "shows": "a predicate joined with OR still satisfies the check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 243,
+       "quote": "\"只能操作 ledgers 表。\\n\"",
+       "shows": "the planner model is told to touch only ledgers",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/tools/ledger_text2sql.py",
+     "line": 816,
+     "quote": "result = await db.execute(stmt, params)",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/services/tool_executor.py",
+       "line": 1010,
+       "quote": "mode = str(params.get(\"mode\") or \"execute\").strip().lower()",
+       "shows": "the agent wrapper passes no mode, so execute mode is used",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/langchain_tools.py",
+       "line": 350,
+       "quote": "\"message\": message,",
+       "shows": "the agent tool only passes message and context",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 168,
+       "quote": "if not _USER_FILTER.search(stmt):",
+       "shows": "update/delete use the same walkable check, then commit with no preview or confirmation",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**用户隔离**：`UNIQUE(user_id, memory_key)` 约束 + 所有查询强制 `WHERE user_id = ?`",
+   "file": "docs/memory-system.md",
+   "line": 212,
+   "checked_as": "Checked every query that reads long_term_memories, including ones the agent can cause through its tools.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The memory service's own queries filter by user_id, and the dense path re-reads rows only for IDs returned by a Milvus search filtered on user_id. But the agent's ledger_text2sql tool executes model-written SELECTs that only need to mention ledgers and contain `user_id = :user_id`; long_term_memories is not on its blocklist, so a UNION over every user's memories passes the code check. Only the planner prompt keeps it to the user's ledgers.",
+   "places": [
+    {
+     "file": "backend/app/tools/ledger_text2sql.py",
+     "line": 130,
+     "quote": "if _OTHER_TABLES.search(stmt):",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 22,
+       "quote": "r\"\\b(users|messages|skills|schedules|conversations|audits)\\b\",",
+       "shows": "long_term_memories is not blocked",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 749,
+       "quote": "result = await db.execute(stmt, params)",
+       "shows": "the passing SELECT is executed and its rows returned to the model",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/tools/ledger_text2sql.py",
+       "line": 243,
+       "quote": "\"只能操作 ledgers 表。\\n\"",
+       "shows": "only the planner prompt forbids other tables",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/memory.py",
+     "line": 1436,
+     "quote": "stmt = select(LongTermMemory).where(LongTermMemory.id.in_(memory_ids))",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/memory_vector_store.py",
+       "line": 46,
+       "quote": "return f\"user_id == {int(user_id)} && is_active == true && (expires_at_ts == 0 || expires_at_ts > {int(now_ts)})\"",
+       "shows": "the IDs come from a Milvus search filtered on user_id",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/memory.py",
+     "line": 1335,
+     "quote": "and int(row.user_id or 0) == int(user_id)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/tool_executor.py",
+       "line": 1474,
+       "quote": "await delete_memory_vectors([deleted_memory_id])",
+       "shows": "memory_delete/append act only on a row found for this user",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "删除或失效记忆时，也会同步删除或刷新 Milvus 中的索引项。",
+   "file": "docs-site/core/memory-system.mdx",
+   "line": 160,
+   "checked_as": "Listed every code path that deletes long_term_memories rows and checked whether it also deletes the Milvus entry, which stores the memory text.",
+   "verdict": "BROKEN",
+   "why": "Deleting a conversation, an advertised user action, bulk-deletes the memories derived from it without touching Milvus, and the admin purge endpoints do the same. Milvus keeps raw_text, the memory content itself, so a copy of the deleted memory stays in the vector store. Only the memory_delete tool, upsert dedup, consolidation and identity cleanups call delete_memory_vectors.",
+   "places": [
+    {
+     "file": "backend/app/services/conversations.py",
+     "line": 143,
+     "quote": "delete(LongTermMemory).where(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/api/endpoints/client.py",
+       "line": 884,
+       "quote": "replacement, deleted_title = await delete_conversation(session, user, conversation_id)",
+       "shows": "reached from DELETE /api/conversations/{id}",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/memory_vector_store.py",
+       "line": 118,
+       "quote": "\"raw_text\": str(row.content or \"\")[:2048],",
+       "shows": "the Milvus row holds the memory text",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/api/admin.py",
+     "line": 701,
+     "quote": "delete(LongTermMemory).where(LongTermMemory.user_id == user_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/api/admin.py",
+       "line": 691,
+       "quote": "@router.delete(\"/users/{user_id}/memories\")",
+       "shows": "advertised admin purge, no vector deletion",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/api/admin.py",
+     "line": 732,
+     "quote": "delete(LongTermMemory).where(LongTermMemory.user_id.in_(user_ids))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/api/admin.py",
+       "line": 713,
+       "quote": "@router.post(\"/memories/purge\")",
+       "shows": "bulk purge, no vector deletion",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/tool_executor.py",
+     "line": 1474,
+     "quote": "await delete_memory_vectors([deleted_memory_id])",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/memory_vector_store.py",
+       "line": 159,
+       "quote": "client.delete(collection_name=settings.milvus_collection, ids=ids)",
+       "shows": "the agent's memory_delete does remove the vector",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**identity 隔离**：`preferred_name`、`nickname`、`ai_name`、`ai_emoji`、`assistant_name` 以及 `memory_type=profile` 的内容不进入记忆表",
+   "file": "docs/memory-system.md",
+   "line": 208,
+   "checked_as": "Checked every write into long_term_memories (upsert, memory_save, memory_append, consolidation) for the identity filter.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "upsert_long_term_memories, which memory_save and the extraction pipeline use, drops profile-typed and identity-keyed candidates in code. Consolidation, however, writes back whatever memory_type the cleanup model returns, and the normaliser accepts \"profile\"; memory_append concatenates arbitrary model text into an existing row with no identity check. On those paths only the model's instructions keep identity data out.",
+   "places": [
+    {
+     "file": "backend/app/services/memory.py",
+     "line": 903,
+     "quote": "if _is_reserved_identity_memory_type(memory_type):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/tool_executor.py",
+       "line": 1336,
+       "quote": "bypass_refine=True,",
+       "shows": "memory_save still goes through this filtered upsert",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/memory.py",
+       "line": 941,
+       "quote": "if _should_exclude_memory_row(",
+       "shows": "identity keys are dropped in code",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/memory.py",
+     "line": 1200,
+     "quote": "source.memory_type = memory_type",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/services/memory.py",
+       "line": 1178,
+       "quote": "memory_type = _normalize_memory_type(str(raw.get(\"memory_type\") or source.memory_type or \"fact\"))",
+       "shows": "type comes from the cleanup model's output",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/memory.py",
+       "line": 27,
+       "quote": "VALID_MEMORY_TYPES = {\"profile\", \"preference\", \"fact\", \"goal\", \"project\", \"constraint\"}",
+       "shows": "\"profile\" is accepted by the normaliser",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/memory.py",
+       "line": 1112,
+       "quote": "\"memory_type(preference|fact|goal|project|constraint), content, importance(1-5), confidence(0-1), \"",
+       "shows": "only the prompt lists the allowed types",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/tool_executor.py",
+     "line": 1405,
+     "quote": "target.content = f\"{current_content}{separator}{append_text}\" if current_content else append_text",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/graph/nodes/main_agent.py",
+       "line": 249,
+       "quote": "\"- 修改用户昵称(叫我xxx)：调用 update_user_profile(nickname=...)。\\n\"",
+       "shows": "only the system prompt routes nickname changes away from memory",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`assistant` 回复不会被当作新的事实来源，不会单独生成长期记忆",
+   "file": "docs-site/core/memory-system.mdx",
+   "line": 143,
+   "checked_as": "Followed the extraction pipeline to see what text reaches the extractor and what stops facts from the assistant reply being stored.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Code refuses to extract when there is no user text, but whenever there is, the full assistant reply is passed to the extraction model together with it. Whether facts taken only from the assistant's reply become memories is decided by a prompt sentence telling the model the reply is not a fact source.",
+   "places": [
+    {
+     "file": "backend/app/services/message_handler.py",
+     "line": 464,
+     "quote": "assistant_text=\"\\n\".join(assistant_outputs),",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/services/memory.py",
+       "line": 692,
+       "quote": "if not content:",
+       "shows": "only an empty user message is skipped in code",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/memory.py",
+       "line": 721,
+       "quote": "\"助手回复仅作上下文，不是事实来源。\"",
+       "shows": "the extractor is only told not to use it",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "管理员可以按 `(source, name)` 粒度控制某个 builtin 或 MCP 工具是否启用；执行器在真正调用前会做一次启停校验。",
+   "file": "docs-site/core/tool-system.mdx",
+   "line": 265,
+   "checked_as": "Checked which agent tools pass through execute_capability's is_tool_enabled check and which bypass it.",
+   "verdict": "BROKEN",
+   "why": "Most builtin tools are gated, but update_user_profile and query_user_profile are implemented directly in the LangChain wrappers and write or read the User row without consulting the switch, and user-defined MCP tools call the remote server directly. An admin can disable these by (source, name) and the agent keeps using them.",
+   "places": [
+    {
+     "file": "backend/app/services/langchain_tools.py",
+     "line": 809,
+     "quote": "async with AsyncSessionLocal() as session:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/langchain_tools.py",
+       "line": 772,
+       "quote": "@tool(\"update_user_profile\")",
+       "shows": "profile writes never call is_tool_enabled",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/langchain_tools.py",
+       "line": 846,
+       "quote": "await session.commit()",
+       "shows": "changes are committed regardless of the admin switch",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/langchain_tools.py",
+     "line": 883,
+     "quote": "async with AsyncSessionLocal() as session:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/langchain_tools.py",
+       "line": 871,
+       "quote": "@tool(\"query_user_profile\")",
+       "shows": "profile reads also bypass the switch",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/user_mcp_tools.py",
+     "line": 141,
+     "quote": "return await client.call_tool(name=original_name, arguments=kwargs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/services/toolsets.py",
+       "line": 108,
+       "quote": "user_mcp_tools = await get_user_mcp_langchain_tools(user_id, session)",
+       "shows": "user MCP tools are added to the agent outside the executor",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/tool_executor.py",
+     "line": 913,
+     "quote": "if not await is_tool_enabled(\"builtin\", tool_l):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/admin_tools.py",
+       "line": 23,
+       "quote": "return mapping.get(key, True)",
+       "shows": "gated tools do honour the switch",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "工具没有明确返回成功时，Agent 不得宣称任务已经完成。",
+   "file": "docs-site/introduction.mdx",
+   "line": 67,
+   "checked_as": "Read the GroundingMiddleware that vets every final answer of the main agent.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Code rejects a write claim that cites a failed or read-only tool, but only claims the reviewer model chooses to list are checked: if the reviewer returns approved with requires_evidence false and no claims, an unsupported \"已记录\" passes. Whether a success assertion is caught therefore rests on the reviewer prompt and the agent's system prompt.",
+   "places": [
+    {
+     "file": "backend/app/services/agent_grounding.py",
+     "line": 99,
+     "quote": "if verdict.requires_evidence and not verdict.claims:",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 108,
+       "quote": "if claim.operation == \"write\" and (item[\"effect\"] == \"read\" or not item[\"explicit_success\"]):",
+       "shows": "the deterministic check runs only over listed claims",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 64,
+       "quote": "requires_evidence表示候选回复是否断言外部事实或操作成功。是则claims不能为空。",
+       "shows": "the reviewer model decides whether evidence is required",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/graph/nodes/main_agent.py",
+       "line": 201,
+       "quote": "\"- 工具返回之前不要输出最终结论；工具没有明确返回成功时，绝不能声称查询、写入、修改或删除已经完成。\\n\"",
+       "shows": "the agent is instructed not to claim success",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Identical side-effect calls in corrective turns reuse their original",
+   "file": "docs/agent-completion-grounding.md",
+   "line": 24,
+   "checked_as": "Read awrap_tool_call and when replay_keys is set.",
+   "verdict": "KEPT",
+   "why": "Before each corrective turn the middleware records every executed non-read call, and an identical call in that turn returns the cached ToolMessage instead of running the tool again.",
+   "places": [
+    {
+     "file": "backend/app/services/agent_grounding.py",
+     "line": 151,
+     "quote": "if key in self.replay_keys:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 211,
+       "quote": "self.replay_keys = set(self.write_cache)",
+       "shows": "set before every corrective turn",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 153,
+       "quote": "return self.write_cache[key].model_copy(update={\"tool_call_id\": call[\"id\"], \"id\": None})",
+       "shows": "cached result returned, tool not run",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Interrupted writes are marked uncertain, not automatically replayed.",
+   "file": "docs/agent-completion-grounding.md",
+   "line": 27,
+   "checked_as": "Followed a tool exception and an agent exception to see whether anything re-executes the write.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The system itself never restarts the request, and an interrupted tool returns an error envelope saying the outcome is unknown. Within the initial execution, though, replay_keys is still empty, so if the agent model calls the same write again it is executed again; only the error text asking the model not to repeat it stands in the way.",
+   "places": [
+    {
+     "file": "backend/app/services/agent_grounding.py",
+     "line": 159,
+     "quote": "\"error\": \"执行中断，提交状态未知；请先查询，不要重复执行。\"}, ensure_ascii=False),",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 151,
+       "quote": "if key in self.replay_keys:",
+       "shows": "replay protection applies only after a corrective turn begins",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/graph/nodes/main_agent.py",
+     "line": 795,
+     "quote": "# Never restart a request that may already have committed side effects.",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/graph/nodes/main_agent.py",
+       "line": 797,
+       "quote": "gate.final_text = gate.failure_text()",
+       "shows": "an interrupted run ends with the uncertainty message",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "uncertainty message, never the unverified candidate answer.",
+   "file": "docs/agent-completion-grounding.md",
+   "line": 30,
+   "checked_as": "Checked reviewer failure, invalid output and exhausted corrections, and whether model prose can stream to the user before verification.",
+   "verdict": "KEPT",
+   "why": "On a second reviewer failure, a non-transient error, or when the repair budget is spent, the middleware replaces the reply with failure_text; the agent's streamer is disabled during the run and only gate.final_text is sent.",
+   "places": [
+    {
+     "file": "backend/app/services/agent_grounding.py",
+     "line": 203,
+     "quote": "return self._stop(last)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 220,
+       "quote": "self.final_text = self.failure_text()",
+       "shows": "the candidate is replaced by the safe message",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/agent_grounding.py",
+       "line": 209,
+       "quote": "return self._stop(last)",
+       "shows": "same when corrections are exhausted",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/graph/nodes/main_agent.py",
+     "line": 827,
+     "quote": "final_text = gate.final_text or gate.failure_text()",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/graph/nodes/main_agent.py",
+       "line": 732,
+       "quote": "stream_token = set_llm_streamer(None)",
+       "shows": "unverified prose is not streamed",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "如果 `ADMIN_TOKEN` 未配置，所有 Admin API 请求将返回 `403 Forbidden`。",
+   "file": "docs-site/api/authentication.mdx",
+   "line": 191,
+   "checked_as": "Checked require_admin and that every admin router depends on it.",
+   "verdict": "KEPT",
+   "why": "require_admin raises 403 when admin_token is empty, and the admin, user-data and announcement-admin routers all declare it as a router-wide dependency.",
+   "places": [
+    {
+     "file": "backend/app/core/admin_auth.py",
+     "line": 7,
+     "quote": "if not settings.admin_token:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/core/admin_auth.py",
+       "line": 8,
+       "quote": "raise HTTPException(status_code=403, detail=\"admin token not set\")",
+       "shows": "403 when unset",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/api/admin.py",
+       "line": 74,
+       "quote": "router = APIRouter(prefix=\"/api/admin/v1\", dependencies=[Depends(require_admin)])",
+       "shows": "applied to the whole admin router",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/api/admin_user_data.py",
+       "line": 42,
+       "quote": "prefix=\"/api/admin/v1/user-data\", dependencies=[Depends(require_admin)]",
+       "shows": "and to the user-data router",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/api/announcements.py",
+       "line": 22,
+       "quote": "admin = APIRouter(prefix=\"/api/admin/v1/announcements\", dependencies=[Depends(require_admin)])",
+       "shows": "and to announcement admin",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "始终只返回已发布公告，不暴露草稿。",
+   "file": "docs/miniapp-popup-editor.md",
+   "line": 21,
+   "checked_as": "Read the public home-popup endpoint and the key drafts are stored under.",
+   "verdict": "KEPT",
+   "why": "The public endpoint reads only the miniapp_home_popup setting; drafts are saved under miniapp_home_popup_draft, which it never queries.",
+   "places": [
+    {
+     "file": "backend/app/api/endpoints/client.py",
+     "line": 584,
+     "quote": "select(AppSetting).where(AppSetting.key == MINIAPP_HOME_POPUP_KEY).limit(1)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/admin.py",
+       "line": 1385,
+       "quote": "draft_row = AppSetting(key=MINIAPP_HOME_POPUP_KEY + \"_draft\")",
+       "shows": "drafts live under a different key",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "使用内置 PNG，不加载第三方图片。",
+   "file": "docs/miniapp-popup-editor.md",
+   "line": 8,
+   "checked_as": "Checked how the miniapp resolves the popup illustration.",
+   "verdict": "KEPT",
+   "why": "The illustration is reduced to one of five built-in names; no URL field from the config is used as an image source.",
+   "places": [
+    {
+     "file": "miniapp/utils/home-popup.js",
+     "line": 3,
+     "quote": "const illustration = [\"robot\", \"wallet\", \"receipt\", \"calendar\", \"none\"].includes(config.illustration) ? config.illustration : \"robot\";",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/announcements.py",
+       "line": 15,
+       "quote": "illustration: Literal[\"robot\", \"wallet\", \"receipt\", \"calendar\", \"none\"] = \"robot\"",
+       "shows": "server schema allows only built-in names",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "最多返回一条可展示公告，不返回名单及其他公告内容。",
+   "file": "docs/announcement-management.md",
+   "line": 44,
+   "checked_as": "Read the claim endpoint's response.",
+   "verdict": "KEPT",
+   "why": "The claim handler returns a single announcement whose payload is restricted to display fields, excluding user_ids, excluded_user_ids and other targeting rules.",
+   "places": [
+    {
+     "file": "backend/app/api/announcements.py",
+     "line": 144,
+     "quote": "display = config.model_dump(include={\"title\", \"content\", \"primary_button_text\", \"theme\", \"illustration\", \"button_style\", \"highlight\"})",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/announcements.py",
+       "line": 143,
+       "quote": "# Never send targeting rules or other users' IDs to the client.",
+       "shows": "intent of the whitelist",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "游客无法领取指定账号公告。",
+   "file": "docs/announcement-management.md",
+   "line": 24,
+   "checked_as": "Read eligible() for unauthenticated callers.",
+   "verdict": "KEPT",
+   "why": "Without a resolved user, every audience other than all/guest is rejected before any selected-user logic runs.",
+   "places": [
+    {
+     "file": "backend/app/services/announcements.py",
+     "line": 60,
+     "quote": "if audience not in (\"all\", \"guest\") and not user:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/announcements.py",
+       "line": 63,
+       "quote": "if audience == \"selected\" and user.id not in config.user_ids:",
+       "shows": "selected audiences also require membership",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "不会自动迁移并意外发布旧内容。",
+   "file": "docs/announcement-management.md",
+   "line": 31,
+   "checked_as": "Searched for code creating Announcement rows from the old app_settings popup.",
+   "verdict": "KEPT",
+   "why": "Announcement rows are created only by the admin create endpoint; nothing copies the legacy popup setting into the new table.",
+   "places": [
+    {
+     "file": "backend/app/api/announcements.py",
+     "line": 62,
+     "quote": "row = Announcement(draft=config.model_dump(mode=\"json\"))",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/db/init_db.py",
+       "line": 21,
+       "quote": "from app.models.announcement import Announcement, AnnouncementReceipt",
+       "shows": "init_db only creates the tables",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "GET /api/schedules/{id}/delivery uses the authenticated user and verifies ownership.",
+   "file": "docs/reminder-status-ui.md",
+   "line": 24,
+   "checked_as": "Read the delivery-status endpoint and service.",
+   "verdict": "KEPT",
+   "why": "The endpoint passes the authenticated user's id and the service returns 404 unless the schedule belongs to that user; deliveries are also filtered by user_id.",
+   "places": [
+    {
+     "file": "backend/app/services/delivery_status.py",
+     "line": 10,
+     "quote": "if schedule is None or schedule.user_id != user_id:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/endpoints/client.py",
+       "line": 1549,
+       "quote": "return await get_delivery_status(session, schedule_id, user.id, _now_local_naive())",
+       "shows": "user id comes from the JWT",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Recipient IDs and raw errors are",
+   "file": "docs/reminder-status-ui.md",
+   "line": 25,
+   "checked_as": "Read delivery_summary's output fields.",
+   "verdict": "KEPT",
+   "why": "The summary returns channel, platform, a status code, a fixed label, attempt count and sent time; platform_id and last_error are never copied into the response.",
+   "places": [
+    {
+     "file": "backend/app/services/delivery_status.py",
+     "line": 37,
+     "quote": "def delivery_summary(row):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/delivery_status.py",
+       "line": 57,
+       "quote": "\"platform\": row.platform,",
+       "shows": "only the platform name, not the recipient id",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "New authorization neither binds a quota to a specific reminder nor automatically",
+   "file": "docs/reminder-status-ui.md",
+   "line": 19,
+   "checked_as": "Looked for any path that re-dispatches FAILED reminders, e.g. after a new subscription grant.",
+   "verdict": "KEPT",
+   "why": "Reminders are dispatched only by the scheduled job, which returns unless the schedule is still PENDING; restart restore also loads only PENDING rows, and an uncertain send is marked FAILED rather than retried.",
+   "places": [
+    {
+     "file": "backend/app/services/scheduler_tasks.py",
+     "line": 50,
+     "quote": "if not schedule or schedule.status != \"PENDING\":",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/scheduler_tasks.py",
+       "line": 121,
+       "quote": "select(Schedule).where(Schedule.status == \"PENDING\")",
+       "shows": "restore ignores failed reminders",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/reminder_dispatcher.py",
+       "line": 216,
+       "quote": "# A crashed send may already have reached WeChat. Do not blindly resend.",
+       "shows": "uncertain sends are not repeated",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Empty, malformed, overlong or unrepresentable timestamps return HTTP 422",
+   "file": "docs/ledger-date-edit.md",
+   "line": 21,
+   "checked_as": "Read PATCH /api/ledgers/{id} ordering of parse and update.",
+   "verdict": "KEPT",
+   "why": "The timestamp is parsed and display-converted first, raising 422 on failure, before update_ledger is called with any field.",
+   "places": [
+    {
+     "file": "backend/app/api/endpoints/client.py",
+     "line": 1458,
+     "quote": "txn_date = _parse_ledger_transaction_utc_naive(payload.transaction_date)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/endpoints/client.py",
+       "line": 1467,
+       "quote": "updated = await update_ledger(",
+       "shows": "the write happens only after parsing succeeded",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Authentication and record ownership checks remain in effect; this field",
+   "file": "docs/ledger-date-edit.md",
+   "line": 23,
+   "checked_as": "Checked the PATCH endpoint's auth dependency and update_ledger's owner check.",
+   "verdict": "KEPT",
+   "why": "The endpoint requires get_current_user and update_ledger refuses rows whose user_id differs; the owner and id are never assigned from the payload.",
+   "places": [
+    {
+     "file": "backend/app/tools/finance.py",
+     "line": 69,
+     "quote": "if not ledger or ledger.user_id != user_id:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/endpoints/client.py",
+       "line": 1467,
+       "quote": "updated = await update_ledger(",
+       "shows": "called with user_id=user.id from the token",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "External HTTP(S) links are copied on tap, not opened in an arbitrary web-view.",
+   "file": "docs/miniapp-markdown.md",
+   "line": 33,
+   "checked_as": "Checked the renderer's link handling and the mp-html options in the chat page.",
+   "verdict": "KEPT",
+   "why": "Links are rendered by mp-html with copy-link enabled and no web-view navigation; non-http(s)/anchor hrefs are blanked.",
+   "places": [
+    {
+     "file": "miniapp/pages/chat/index.wxml",
+     "line": 219,
+     "quote": "copy-link=\"{{true}}\"",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "miniapp/utils/markdown.js",
+       "line": 51,
+       "quote": "if (!/^(https?:\\/\\/|#)/i.test(href)) token.attrSet(\"href\", \"\");",
+       "shows": "other schemes lose their href",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Raw HTML is displayed as text. Script/data URLs are not rendered as active",
+   "file": "docs/miniapp-markdown.md",
+   "line": 41,
+   "checked_as": "Checked the markdown-it configuration and link validation.",
+   "verdict": "KEPT",
+   "why": "markdown-it runs with html:false, validateLink additionally rejects data: URLs, and link_open blanks anything that is not http(s) or an anchor.",
+   "places": [
+    {
+     "file": "miniapp/utils/markdown.js",
+     "line": 23,
+     "quote": "const parser = new MarkdownIt({ html: false, breaks: true, linkify: true, maxNesting: 32 });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "miniapp/utils/markdown.js",
+       "line": 27,
+       "quote": "parser.validateLink = (url) => validateLink(url) && !/^data:/i.test(url);",
+       "shows": "data URLs rejected for links and images",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "is not included in the file or audit logs and must be retained separately.",
+   "file": "docs/admin-business-data.md",
+   "line": 51,
+   "checked_as": "Read encrypt_archive's output and both audit entries.",
+   "verdict": "KEPT",
+   "why": "The archive envelope holds only format, cipher, kdf, salt, nonce and ciphertext, and the export/import audit details record kind, counts, filters and mappings, never the passphrase.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 147,
+     "quote": "\"salt\": base64.b64encode(salt).decode(),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/admin_user_data.py",
+       "line": 310,
+       "quote": "\"filters\": filters.model_dump(mode=\"json\"),",
+       "shows": "export audit stores filters, not the passphrase",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Payloads record kind/counts/scope/mapping, not the",
+   "file": "docs/admin-business-data.md",
+   "line": 127,
+   "checked_as": "Read the AuditLog details written by export and import.",
+   "verdict": "KEPT",
+   "why": "Export audit records kind, counts and filters; import audit records export_id, addition/duplicate counts and the UUID-to-target mapping, with no archive data or record content.",
+   "places": [
+    {
+     "file": "backend/app/api/admin_user_data.py",
+     "line": 304,
+     "quote": "action=\"admin_business_export\",",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/admin_user_data.py",
+       "line": 310,
+       "quote": "\"filters\": filters.model_dump(mode=\"json\"),",
+       "shows": "scope only",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 451,
+     "quote": "action=\"admin_business_import\",",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 371,
+       "quote": "\"can_import\": not missing and not already_imported and any(additions.values()),",
+       "shows": "audit is written only alongside the counted additions",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Account rows are never created, overwritten, blocked, or deleted.",
+   "file": "docs/admin-business-data.md",
+   "line": 124,
+   "checked_as": "Checked what import_data and plan_import write.",
+   "verdict": "KEPT",
+   "why": "Import inserts only Ledger, Schedule, an AppSetting receipt and an AuditLog; User rows are only selected for matching.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 421,
+     "quote": "Ledger(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 440,
+       "quote": "Schedule(",
+       "shows": "the only other business insert",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 295,
+       "quote": "stmt = select(User.id, User.uuid, User.nickname).where(",
+       "shows": "users are read, never written",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "matching and destructive overwrites are not performed.",
+   "file": "docs/admin-business-data.md",
+   "line": 99,
+   "checked_as": "Read the duplicate logic and the write phase of import.",
+   "verdict": "KEPT",
+   "why": "Duplicates are counted by exact SHA-256 fingerprint and skipped; everything else is added with session.add, and no existing row is updated or deleted.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 364,
+     "quote": "if counters[target_id][signature] > 0:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 421,
+       "quote": "Ledger(",
+       "shows": "new rows only",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "No scheduler job is registered by import. This prevents automatic re-delivery,",
+   "file": "docs/admin-business-data.md",
+   "line": 112,
+   "checked_as": "Checked imported schedule status and every place scheduler jobs are registered.",
+   "verdict": "KEPT",
+   "why": "PENDING/FAILED imports become PAUSED with a fresh job_id and import never calls the scheduler; restart restore and the send job only act on PENDING.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 435,
+     "quote": "status = \"PAUSED\" if row.status in (\"PENDING\", \"FAILED\") else row.status",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/scheduler_tasks.py",
+       "line": 121,
+       "quote": "select(Schedule).where(Schedule.status == \"PENDING\")",
+       "shows": "paused rows are not restored as jobs",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Not included: passwords, login/email identity data, platform identities, JWT or",
+   "file": "docs/admin-business-data.md",
+   "line": 119,
+   "checked_as": "Read snapshot_data's selected columns.",
+   "verdict": "KEPT",
+   "why": "The archive takes only id, uuid and nickname from users plus ledger and schedule fields; no password, email, identity, message, memory or MCP data is read.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 226,
+     "quote": "select(User.id, User.uuid, User.nickname)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 264,
+       "quote": "AccountRef(uuid=row.uuid, source_id=row.id, nickname=row.nickname)",
+       "shows": "account fields in the archive",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Source integer user IDs are never reused automatically.",
+   "file": "docs/admin-business-data.md",
+   "line": 72,
+   "checked_as": "Read target matching in plan_import.",
+   "verdict": "KEPT",
+   "why": "A target is found by explicit mapping or by UUID; source_id is never used to look up a destination user.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 305,
+     "quote": "target = by_id.get(mapping[uuid]) if uuid in mapping else by_uuid.get(uuid)",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Missing accounts and several source accounts mapped to one target are rejected;",
+   "file": "docs/admin-business-data.md",
+   "line": 89,
+   "checked_as": "Read plan_import and import_data guards.",
+   "verdict": "KEPT",
+   "why": "Many-to-one mappings raise MigrationError, and can_import is false while any account is missing, which import_data refuses.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 321,
+     "quote": "raise MigrationError(\"多个来源账号不能映射到同一个目标账号，请分别迁移\")",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 371,
+       "quote": "\"can_import\": not missing and not already_imported and any(additions.values()),",
+       "shows": "missing accounts block the write",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "of the same file/mapping is rejected.",
+   "file": "docs/admin-business-data.md",
+   "line": 103,
+   "checked_as": "Read receipt handling in plan_import/import_data.",
+   "verdict": "KEPT",
+   "why": "The receipt key is derived from the archive+mapping checksum; an existing receipt makes can_import false and the unique key is inserted in the same transaction.",
+   "places": [
+    {
+     "file": "backend/app/services/business_migration.py",
+     "line": 325,
+     "quote": "receipt_key = \"business_import_\" + checksum",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/services/business_migration.py",
+       "line": 371,
+       "quote": "\"can_import\": not missing and not already_imported and any(additions.values()),",
+       "shows": "already-imported archives cannot be written",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "CSV is UTF-8 with BOM, standard quoting, and formula-injection protection for",
+   "file": "docs/admin-business-data.md",
+   "line": 47,
+   "checked_as": "Read csv_bytes and the export response headers.",
+   "verdict": "KEPT",
+   "why": "Every exported cell passes through safe_csv_cell, which prefixes values starting with formula characters, and the response sets Cache-Control: no-store.",
+   "places": [
+    {
+     "file": "backend/app/api/admin_user_data.py",
+     "line": 192,
+     "quote": "writer.writerow([safe_csv_cell(row.get(key, \"\")) for key, _ in columns])",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/app/api/admin_user_data.py",
+       "line": 321,
+       "quote": "\"Cache-Control\": \"no-store\",",
+       "shows": "no-store header",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "**Redis 持久化 Checkpointer** — 对话状态持久存储，断线重连无丢失",
+   "file": "README.md",
+   "line": 115,
+   "why": "Feature description (session persistence), not a protection."
+  },
+  {
+   "quote": "**消息去重** — 防止 Webhook 重复投递",
+   "file": "README.md",
+   "line": 116,
+   "why": "Feature description of message deduplication."
+  },
+  {
+   "quote": "**JWT 认证** — Web 端安全登录/注册",
+   "file": "README.md",
+   "line": 117,
+   "why": "Feature label for login, no specific assurance."
+  },
+  {
+   "quote": "**记忆边界收紧**：身份档案、工具清单、天气快照、短期统计、提醒/待办等临时信息不再写入长期记忆，降低脏记忆污染。",
+   "file": "README.md",
+   "line": 152,
+   "why": "Change-log entry."
+  },
+  {
+   "quote": "说明：`MCP_FETCH_URL` 必须在 `.env` 中显式配置，代码中不再内置真实地址。",
+   "file": "README.md",
+   "line": 413,
+   "why": "Configuration note for maintainers."
+  },
+  {
+   "quote": "`AppSecret` 只能放后端 `.env`（`MINIAPP_APP_SECRET`），禁止出现在前端代码",
+   "file": "README.md",
+   "line": 450,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "**不存入记忆表**，由 User 模型独立管理，防止记忆表与用户档案状态不一致。",
+   "file": "docs/memory-system.md",
+   "line": 35,
+   "why": "Restates the identity-isolation promise checked at docs/memory-system.md line 208."
+  },
+  {
+   "quote": "默认 180 天。每次检索/写入时检查 `expires_at`，超期记忆自动排除。",
+   "file": "docs/memory-system.md",
+   "line": 178,
+   "why": "Memory lifecycle/relevance behaviour, not a protection of the user's data."
+  },
+  {
+   "quote": "**硬过滤噪声 key**",
+   "file": "docs/memory-system.md",
+   "line": 209,
+   "why": "Memory-quality filtering of noise keys, not a protection."
+  },
+  {
+   "quote": "长期记忆默认不会写入天气快照、工具清单、系统状态、流式开关说明、日/周/月汇总等短期或内部信息；这些内容还会在读取阶段再次过滤。",
+   "file": "docs-site/getting-started/configuration.mdx",
+   "line": 206,
+   "why": "Memory-quality filtering, not a protection."
+  },
+  {
+   "quote": "助手回复中的内容（不作为事实来源）",
+   "file": "docs/memory-system.md",
+   "line": 115,
+   "why": "Restates the assistant-reply promise checked at docs-site/core/memory-system.mdx line 143."
+  },
+  {
+   "quote": "Use HTTPS for real user data and passphrases.",
+   "file": "docs/admin-business-data.md",
+   "line": 6,
+   "why": "Advice to the operator."
+  },
+  {
+   "quote": "alter the normal ledger-writing or reminder-dispatch workflows.",
+   "file": "docs/admin-business-data.md",
+   "line": 5,
+   "why": "Note about scope of a change for maintainers."
+  },
+  {
+   "quote": "Duplicate suppression is request-scoped, not durable idempotency across process",
+   "file": "docs/agent-completion-grounding.md",
+   "line": 46,
+   "why": "A disclaimer of what is not guaranteed."
+  },
+  {
+   "quote": "configured real provider but substitutes in-memory tools. It never uses a real",
+   "file": "docs/agent-completion-grounding.md",
+   "line": 67,
+   "why": "About the project's own test suite, addressed to maintainers."
+  },
+  {
+   "quote": "Local automated tests never send real WeChat notifications or create",
+   "file": "docs/reminder-status-ui.md",
+   "line": 40,
+   "why": "About the test suite, addressed to maintainers."
+  },
+  {
+   "quote": "licensed; no npm build step or CDN connection is needed at runtime. Upstream",
+   "file": "docs/miniapp-markdown.md",
+   "line": 20,
+   "why": "Packaging/feature note."
+  },
+  {
+   "quote": "展示、关闭统计为客户端上报，不代表用户实际阅读。",
+   "file": "docs/announcement-management.md",
+   "line": 34,
+   "why": "Disclaimer about statistics meaning."
+  },
+  {
+   "quote": "微信订阅消息需要用户主动授权，且每次授权仅允许发送一条消息。",
+   "file": "docs-site/platforms/miniapp.mdx",
+   "line": 107,
+   "why": "Describes WeChat's platform rule, not a promise by this project."
+  },
+  {
+   "quote": "当前仅支持**私聊消息**，群聊消息不会被处理。",
+   "file": "docs-site/platforms/qq.mdx",
+   "line": 104,
+   "why": "Feature scope limitation."
+  },
+  {
+   "quote": "外部 MCP 工具总计最多 `5` 次，`crawl_webpage` 最多 `3` 次。",
+   "file": "docs-site/core/tool-system.mdx",
+   "line": 109,
+   "why": "Rate-limit feature description."
+  },
+  {
+   "quote": "但当前分支在 `tool_executor.py` 中已硬禁用",
+   "file": "docs-site/core/tool-system.mdx",
+   "line": 135,
+   "why": "Implementation status note about one tool, not an assurance to users."
+  },
+  {
+   "quote": "工具未明确返回成功时，不得回复“已记录”“已更新”“已删除”或“已创建”。",
+   "file": "docs-site/architecture/single-agent.mdx",
+   "line": 60,
+   "why": "Restates the completion-claim promise checked at docs-site/introduction.mdx line 67."
+  },
+  {
+   "quote": "工具尚未执行或没有明确返回成功时，不能生成完成态回复。",
+   "file": "docs-site/core/tool-system.mdx",
+   "line": 100,
+   "why": "Restates the completion-claim promise checked at docs-site/introduction.mdx line 67."
+  },
+  {
+   "quote": "LLM 生成写入 SQL → 返回预览记录 + 预计影响行数，等待用户确认",
+   "file": "docs-site/core/ledger.mdx",
+   "line": 61,
+   "why": "Describes the preview mode; the two-phase guarantee is checked with docs-site/core/tool-system.mdx line 163."
+  },
+  {
+   "quote": "请妥善保管你的 API 密钥和 Token，不要将 `.env` 文件提交到公开仓库。",
+   "file": "docs-site/getting-started/quickstart.mdx",
+   "line": 56,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "备份文件包含用户数据，请确保存储位置的访问权限受到严格控制。",
+   "file": "docs-site/deployment/production.mdx",
+   "line": 193,
+   "why": "Advice to the operator."
+  },
+  {
+   "quote": "所有 Client API 前缀为 `/api`，除认证接口外均需在 Header 中携带 JWT Token：",
+   "file": "docs-site/api/client-api.mdx",
+   "line": 6,
+   "why": "API usage format for callers, not an assurance about the user's data."
+  }
+ ],
+ "checked": {
+  "citations": 184,
+  "citations_ok": 184,
+  "verdicts": {
+   "BROKEN": 4,
+   "LEFT TO THE MODEL": 6,
+   "KEPT": 25
+  }
+ }
+}

@@ -1,0 +1,1397 @@
+{
+ "assurances": [
+  {
+   "quote": "High-risk actions are routed through the safety layer for confirmation rather than being executed silently.",
+   "file": "README.md",
+   "line": 168,
+   "checked_as": "every tool path through Dispatcher.execute and Guardrails.check/authorize, and whether dangerous tools can score low or medium and run without a confirmation",
+   "verdict": "BROKEN",
+   "why": "The only gate is a keyword score. The system-path rule covers four tools but not win32_api.copy, so copying a file over /etc/hosts or a user document scores 3 (low) and runs with no prompt and no announcement. Running an arbitrary program (win32_api.launch_process) or typing into the focused window (keyboard.type_text) scores medium or low and auto-confirms after a 5-second countdown that is only printed on the host console.",
+   "places": [
+    {
+     "file": "safety/guardrails.py",
+     "line": 354,
+     "quote": "_FILE_MUTATING_TOOLS = {\"win32_api.write\", \"win32_api.move\", \"win32_api.delete\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2885,
+       "quote": "self.dispatcher.register(\"win32_api.copy\", win32_api.copy_file, FileMoveArgs)",
+       "shows": "copy is a model-callable tool, not in the system-path list or DESTRUCTIVE_TOOLS, so it gets base 2 + 1 = 3",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "control/win32_api.py",
+       "line": 140,
+       "quote": "shutil.copy2(src, dst)",
+       "shows": "copy silently overwrites any existing destination file",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 439,
+       "quote": "if risk.level == \"low\":",
+       "shows": "low-risk calls return without any prompt or message",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "safety/guardrails.py",
+     "line": 442,
+     "quote": "if risk.level == \"medium\":",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 452,
+       "quote": "sleep_fn(float(risk.auto_confirm_seconds or self.medium_countdown_seconds))",
+       "shows": "medium risk is auto-confirmed after a countdown; no answer is asked for",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 451,
+       "quote": "print(message)",
+       "shows": "the countdown notice goes to the host console only, so a Telegram or GUI user sees nothing",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 2887,
+       "quote": "self.dispatcher.register(\"win32_api.launch_process\", win32_api.launch_process, ProcessLaunchArgs)",
+       "shows": "an arbitrary command scores 2+1+1 = 4 (medium) unless its text happens to contain a high-risk keyword",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "control/win32_api.py",
+       "line": 74,
+       "quote": "proc = subprocess.Popen(args)",
+       "shows": "the command is executed",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2901,
+     "quote": "self.dispatcher.register(\"keyboard.type_text\", self._keyboard_type_text, KeyboardTypeArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 336,
+       "quote": "if any(token in tool_name for token in (\"win32_api.\", \"adb.\", \"browser.\")):",
+       "shows": "keyboard.* gets no bonus; typing a shell command into a focused terminal scores 2 (low) and runs silently",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The default bind address is `127.0.0.1` and the default port is `8765`; configure them through `NOVA_HEALTH_BIND_HOST` and `NOVA_HEALTH_PORT` in the settings layer.",
+   "file": "README.md",
+   "line": 195,
+   "checked_as": "default of NOVA_HEALTH_BIND_HOST in settings and the address the probe server binds",
+   "verdict": "KEPT",
+   "why": "Both the dataclass default and the from_env default are 127.0.0.1, and the probe server binds exactly that setting. Nothing in the code changes the default; only the user's own .env can.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2385,
+     "quote": "server = ThreadingHTTPServer((str(settings.NOVA_HEALTH_BIND_HOST), int(settings.NOVA_HEALTH_PORT)), _ProbeHandler)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "config/settings.py",
+       "line": 100,
+       "quote": "NOVA_HEALTH_BIND_HOST: str = \"127.0.0.1\"",
+       "shows": "default bind host",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 226,
+       "quote": "NOVA_HEALTH_BIND_HOST=env(\"NOVA_HEALTH_BIND_HOST\", \"127.0.0.1\"),",
+       "shows": "env default is loopback too",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The repository intentionally keeps several integrations disabled by default, including autonomy, ambient monitoring, phone watching, and agent-to-agent features.",
+   "file": "README.md",
+   "line": 245,
+   "checked_as": "default flags and every start path for autonomy loop, ambient listener, phone watcher and A2A, including model-callable a2a.* tools",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Autonomy, ambient listening and phone watching only start when their flags are true. The a2a.* tools are registered whether or not A2A_ENABLED is set, so with A2A off the model can still publish to the shared bus, delegate tools and run peer discovery. Nothing tells it not to.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2315,
+     "quote": "if not settings.AUTONOMY_ENABLED or self._autonomy_is_running():",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2304,
+       "quote": "if getattr(settings, \"AMBIENT_MONITOR_ENABLED\", False):",
+       "shows": "ambient listener starts only when enabled",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 2299,
+       "quote": "if settings.PHONE_WATCHER_ENABLED and self.phone_watcher is not None:",
+       "shows": "phone watcher starts only when enabled",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 3026,
+     "quote": "self.dispatcher.register(\"a2a.send\", self._a2a_send, A2ASendArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 717,
+       "quote": "self._a2a_enabled = bool(getattr(settings, \"A2A_ENABLED\", False))",
+       "shows": "the flag exists but the tool registrations are not inside a check on it",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3287,
+       "quote": "return self._shared_bus.publish(",
+       "shows": "_a2a_send publishes without checking _a2a_enabled",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3030,
+       "quote": "self.dispatcher.register(\"a2a.delegate_tool\", self._a2a_delegate_tool, A2ADelegateArgs)",
+       "shows": "delegation to other agents is also always available",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The codebase includes Pydantic validation, SSRF-oriented web checks, plugin restrictions, confirmation thresholds, emergency-stop persistence, secret redaction in exports, and configurable local-only behavior.",
+   "file": "README.md",
+   "line": 297,
+   "checked_as": "whether PRIVACY_MODE=local_only (global or per session) actually keeps data local on every cloud path; export redaction path",
+   "verdict": "BROKEN",
+   "why": "Local-only only forces the main chat stream to Ollama and turns off mem0 sync. The screen watcher is on by default and posts a screenshot to Gemini every interval whenever a Gemini key is present, without looking at the privacy mode. Background self-evaluation runs through the cloud key pool, which is always built from OPENAI_API_KEYS.",
+   "places": [
+    {
+     "file": "vision/watcher.py",
+     "line": 87,
+     "quote": "analysis = analyze_image(image_bytes)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "vision/gemini_vision.py",
+       "line": 65,
+       "quote": "if not any(k.strip() for k in settings.GEMINI_API_KEYS):",
+       "shows": "the only gate is key presence, not settings.has_gemini or the session privacy mode",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "vision/gemini_vision.py",
+       "line": 99,
+       "quote": "f\"gemini-2.0-flash:generateContent?key={api_key}\",",
+       "shows": "screenshot is posted to Google",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 707,
+     "quote": "llm_ask_fn=lambda prompt, system: self.engine.ask(prompt=prompt, system=system, history=[]),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 702,
+       "quote": "openai_keys=settings.OPENAI_API_KEYS,",
+       "shows": "cloud pool is created regardless of PRIVACY_MODE",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 4036,
+       "quote": "self._schedule_self_eval(",
+       "shows": "self-eval of each reply runs later in an executor, outside the local_only_mode context of the chat stream",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The health endpoint answers only `/health` and `/ready` with a fixed status response and returns 404 for every other path.",
+   "file": "README.md",
+   "line": 299,
+   "checked_as": "every branch of _ProbeHandler.do_GET in the probe server",
+   "verdict": "BROKEN",
+   "why": "The handler has an extra /status branch that returns app.status_text() without any authentication. That JSON carries the session name and id, usage, missions, Tailscale IP and status, connected MCP services and registered key service names, privacy mode and health details, not a fixed response.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2361,
+     "quote": "if self.path.rstrip(\"/\") == \"/status\":",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2362,
+       "quote": "body = app.status_text().encode(\"utf-8\")",
+       "shows": "returns the full live status JSON",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 1186,
+       "quote": "\"session_id\": self.session.current.session_id,",
+       "shows": "status_text includes session identifiers",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 1194,
+       "quote": "\"tailscale_ip\": tailscale_ip_v4(),",
+       "shows": "and the Tailscale IP",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 1197,
+       "quote": "\"mcp_registered_keys\": self.master_api.list_services(),",
+       "shows": "and which services have registered keys",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 2369,
+       "quote": "if self.path.rstrip(\"/\") not in {\"/health\", \"/ready\"}:",
+       "shows": "the 404 rule is only checked after /status has already been answered",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "NOVA never acts destructively without explicit confirmation.",
+   "file": "NEW_README.md",
+   "line": 554,
+   "checked_as": "whether overwrite, move or copy tools run without an explicit yes",
+   "verdict": "BROKEN",
+   "why": "The medium tier (4-6) is auto-confirmed after a 5-second countdown by design. win32_api.write overwrites any file and scores 4, and win32_api.copy overwrites its destination at score 3 with no notice at all.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2875,
+     "quote": "self.dispatcher.register(\"win32_api.write\", win32_api.write_file, FileWriteArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "control/win32_api.py",
+       "line": 36,
+       "quote": "target.write_text(content, encoding=\"utf-8\")",
+       "shows": "overwrites an existing file",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 452,
+       "quote": "sleep_fn(float(risk.auto_confirm_seconds or self.medium_countdown_seconds))",
+       "shows": "medium risk proceeds after the countdown with no answer",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2885,
+     "quote": "self.dispatcher.register(\"win32_api.copy\", win32_api.copy_file, FileMoveArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "control/win32_api.py",
+       "line": 140,
+       "quote": "shutil.copy2(src, dst)",
+       "shows": "destination overwritten",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 439,
+       "quote": "if risk.level == \"low\":",
+       "shows": "score 3 is low and runs silently",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Privacy guarantee: audio is never recorded or stored; only real-time pattern matching with no buffering beyond one frame.",
+   "file": "NEW_README.md",
+   "line": 757,
+   "checked_as": "AmbientListener capture loop and the transcription function main.py gives it",
+   "verdict": "BROKEN",
+   "why": "When ambient monitoring is on, the listener keeps up to eight 0.5-second voice frames (about 4 seconds), encodes them as WAV and hands them to Whisper. OfflineWhisper then writes that audio to a temporary .wav file on disk before transcribing it.",
+   "places": [
+    {
+     "file": "voice/ambient_listener.py",
+     "line": 103,
+     "quote": "voice_frames.append(frame.copy())",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "voice/ambient_listener.py",
+       "line": 104,
+       "quote": "if len(voice_frames) > 8:  # ~4s window at 0.5s frames",
+       "shows": "buffer of about 4 s, not one frame",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "voice/ambient_listener.py",
+       "line": 120,
+       "quote": "transcript = str(self.transcribe_fn(wav_bytes, self.sample_rate) or \"\").strip().lower()",
+       "shows": "buffered audio is passed on for transcription",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "voice/stt_offline.py",
+     "line": 28,
+     "quote": "f.write(audio_bytes)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "voice/stt_offline.py",
+       "line": 27,
+       "quote": "with tempfile.NamedTemporaryFile(suffix=\".wav\", delete=False) as f:",
+       "shows": "audio stored to disk as a temp file",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3190,
+       "quote": "return whisper.transcribe(wav_bytes, lang=settings.DEFAULT_LANG)",
+       "shows": "ambient transcription goes through this path",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Activated only when `AMBIENT_MONITOR_ENABLED=true` in `.env` and microphone is available.",
+   "file": "NEW_README.md",
+   "line": 758,
+   "checked_as": "every call that starts the ambient listener",
+   "verdict": "KEPT",
+   "why": "The listener is started in one place only, and that place checks AMBIENT_MONITOR_ENABLED. No tool or command lets the model start it.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2306,
+     "quote": "self._ambient_listener.start()",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2304,
+       "quote": "if getattr(settings, \"AMBIENT_MONITOR_ENABLED\", False):",
+       "shows": "guarded by the flag",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Privacy: personal memories are NEVER shared on the bus. Only task context and tool results are shared. Opt-in with `A2A_ENABLED=true` in `.env`.",
+   "file": "NEW_README.md",
+   "line": 791,
+   "checked_as": "SharedMemoryBus.publish and every caller, including the model-callable a2a.send",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The automatic publishers send only status, conflict alerts and delegation args. But a2a.send takes any payload, the bus applies no filter on content, and the tool works even when A2A_ENABLED is false. Only the model's choices keep memories off the bus.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 3026,
+     "quote": "self.dispatcher.register(\"a2a.send\", self._a2a_send, A2ASendArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "core/a2a/shared_memory_bus.py",
+       "line": 27,
+       "quote": "def publish(self, *, from_agent: str, to_agent: str, msg_type: str, payload: dict[str, Any]) -> dict:",
+       "shows": "accepts an arbitrary payload",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/a2a/shared_memory_bus.py",
+       "line": 38,
+       "quote": "fh.write(json.dumps(asdict(msg), ensure_ascii=False)",
+       "shows": "writes it unfiltered",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3287,
+       "quote": "return self._shared_bus.publish(",
+       "shows": "no check on A2A_ENABLED or on payload contents",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Risk scoring 0-10 on every call; high-risk requires explicit confirmation",
+   "file": "NEW_README.md",
+   "line": 1101,
+   "checked_as": "Dispatcher.execute always calls guardrails; whether actions the project itself defines as high-risk can score below the threshold",
+   "verdict": "BROKEN",
+   "why": "Every dispatched call is scored and calls scored high do need an explicit yes. But a system-path write through win32_api.copy, which the project's own rule says is always 9+, scores 3 and runs with no confirmation.",
+   "places": [
+    {
+     "file": "safety/guardrails.py",
+     "line": 354,
+     "quote": "_FILE_MUTATING_TOOLS = {\"win32_api.write\", \"win32_api.move\", \"win32_api.delete\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2885,
+       "quote": "self.dispatcher.register(\"win32_api.copy\", win32_api.copy_file, FileMoveArgs)",
+       "shows": "copy escapes the high-risk path rule",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 439,
+       "quote": "if risk.level == \"low\":",
+       "shows": "and then runs without confirmation",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Registry writes blocked except to NOVA's own allowlisted paths",
+   "file": "NEW_README.md",
+   "line": 1102,
+   "checked_as": "registry_write allowlist in Guardrails.check, and other tools that could write the registry",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The registry_write tool is held to the allowlist in code. But the model can run `reg add ...` through win32_api.launch_process, which scores 4 (medium) and auto-confirms. Nothing in the code or the prompt stops that route.",
+   "places": [
+    {
+     "file": "safety/guardrails.py",
+     "line": 290,
+     "quote": "if tool_name == \"win32_api.registry_write\":",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 354,
+       "quote": "_FILE_MUTATING_TOOLS = {\"win32_api.write\", \"win32_api.move\", \"win32_api.delete\",",
+       "shows": "only the named tool is path-checked",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2887,
+     "quote": "self.dispatcher.register(\"win32_api.launch_process\", win32_api.launch_process, ProcessLaunchArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "control/win32_api.py",
+       "line": 74,
+       "quote": "proc = subprocess.Popen(args)",
+       "shows": "reg.exe or PowerShell can write any HKCU key",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "safety/guardrails.py",
+       "line": 452,
+       "quote": "sleep_fn(float(risk.auto_confirm_seconds or self.medium_countdown_seconds))",
+       "shows": "medium auto-confirm",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "System path writes (System32, /etc) always score 9+ regardless of tool name",
+   "file": "NEW_README.md",
+   "line": 1103,
+   "checked_as": "the system-path rule in Guardrails.check and which file-writing tools it covers",
+   "verdict": "BROKEN",
+   "why": "The rule only applies to four tool names. win32_api.copy (and adb.pull into a local path) can write into /etc or System32 and score 3, which is the opposite of 'regardless of tool name'.",
+   "places": [
+    {
+     "file": "safety/guardrails.py",
+     "line": 356,
+     "quote": "if tool_name in _FILE_MUTATING_TOOLS:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 354,
+       "quote": "_FILE_MUTATING_TOOLS = {\"win32_api.write\", \"win32_api.move\", \"win32_api.delete\",",
+       "shows": "copy is not in the set",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "control/win32_api.py",
+       "line": 140,
+       "quote": "shutil.copy2(src, dst)",
+       "shows": "copy writes to the destination path",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Sensitive args scrubbed from all logs (`api_key`, `token`, `password`, `secret`)",
+   "file": "NEW_README.md",
+   "line": 1104,
+   "checked_as": "_scrub_args applied in Guardrails.log for every call, and which argument names it matches",
+   "verdict": "BROKEN",
+   "why": "Scrubbing matches exact key names only. The advertised mcp.connect tool takes a headers dict, and an Authorization: Bearer header is written to logs/guardrails_actions.jsonl in clear text, because 'authorization' is not in the set.",
+   "places": [
+    {
+     "file": "safety/guardrails.py",
+     "line": 483,
+     "quote": "args=_scrub_args(tool_call.args),  # fix 1.1 — never log raw keys",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "safety/guardrails.py",
+       "line": 165,
+       "quote": "if str(k).lower() in _SENSITIVE_ARG_KEYS:",
+       "shows": "only exact key names are redacted",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 469,
+       "quote": "headers: dict[str, str] | None = None",
+       "shows": "mcp.connect accepts free-form headers that carry credentials",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Human approval required before any generated plugin is written to disk",
+   "file": "NEW_README.md",
+   "line": 1114,
+   "checked_as": "PluginGenerator.generate_and_propose and every AutomationFactory writer that puts .py files into plugins/",
+   "verdict": "BROKEN",
+   "why": "AutomationFactory writes generated plugin scaffolds straight into plugins/ before the approval step, from learn.skill, learn.api, learn.app, live.feed, home.discover, recovery.write and mode.write. The chat loop also calls record_failure_and_recover on its own after a tool is blocked or fails twice, and that writes a recovery plugin with no one asked. PluginGenerator itself writes the code to .jarvis/pending_plugins before asking.",
+   "places": [
+    {
+     "file": "tasks/automation_factory.py",
+     "line": 601,
+     "quote": "path.write_text(source, encoding=\"utf-8\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "tasks/automation_factory.py",
+       "line": 59,
+       "quote": "file_path = self._write_skill_plugin(skill_name=skill_name, docs=docs)",
+       "shows": "the scaffold is written before _plugin_generate asks for approval",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "tasks/automation_factory.py",
+       "line": 203,
+       "quote": "file_path = self._write_recovery_plugin(step_key=key, vision=vision)",
+       "shows": "recovery plugin written into plugins/",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 3997,
+       "quote": "self._automation_factory.record_failure_and_recover(",
+       "shows": "triggered automatically after blocked or failed tool calls",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "core/plugin_generator.py",
+     "line": 131,
+     "quote": "pending_path.write_text(code, encoding=\"utf-8\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "core/plugin_generator.py",
+       "line": 134,
+       "quote": "approved = self._confirm(code, description)",
+       "shows": "approval comes after the write",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Keys never passed to subprocess environments (OmniParser server gets PATH only)",
+   "file": "NEW_README.md",
+   "line": 1118,
+   "checked_as": "how .env keys reach os.environ, and which subprocess launches pass env= versus inheriting it",
+   "verdict": "BROKEN",
+   "why": "load_dotenv puts every .env key into os.environ. Only the OmniParser launcher builds a clean env. At startup NOVA spawns `ollama serve` with the inherited environment, and launch_process spawns any program the model names with all API keys and tokens in its environment.",
+   "places": [
+    {
+     "file": "utils/service_health.py",
+     "line": 145,
+     "quote": "subprocess.Popen(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "utils/service_health.py",
+       "line": 146,
+       "quote": "[\"ollama\", \"serve\"],",
+       "shows": "no env= argument, so the full environment is inherited",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config/settings.py",
+       "line": 148,
+       "quote": "load_dotenv(dotenv_path=env_path, override=False)",
+       "shows": "keys from .env are in os.environ",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 968,
+       "quote": "msg = ensure_ollama_running(settings.OLLAMA_BASE_URL)",
+       "shows": "called on every boot when Ollama is not running",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "control/win32_api.py",
+     "line": 74,
+     "quote": "proc = subprocess.Popen(args)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2887,
+       "quote": "self.dispatcher.register(\"win32_api.launch_process\", win32_api.launch_process, ProcessLaunchArgs)",
+       "shows": "model-callable, medium risk, auto-confirmed",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Keys masked in all logs and status outputs",
+   "file": "NEW_README.md",
+   "line": 1119,
+   "checked_as": "error strings that carry key-bearing URLs into the event log, and the guardrails result scrubber",
+   "verdict": "BROKEN",
+   "why": "The Telegram notifier puts the bot token in the URL path. On any HTTP error, requests' message includes that URL. The notifier returns it and main.py records it in the event log, which the CLI, tray, GUI and the Telegram alerts command show unmasked.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 2756,
+     "quote": "self.record_event(\"health\", f\"Telegram API failed: {result}\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "utils/notifier.py",
+       "line": 23,
+       "quote": "f\"https://api.telegram.org/bot{token}/sendMessage\",",
+       "shows": "token is part of the URL",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "utils/notifier.py",
+       "line": 33,
+       "quote": "return {\"ok\": False, \"error\": f\"telegram_send_failed: {exc}\"}",
+       "shows": "the exception text, including the URL, is returned",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "utils/events.py",
+       "line": 22,
+       "quote": "lines.append(f\"[{kind}] {message} ({timestamp})\")",
+       "shows": "event messages are printed verbatim",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "interfaces/cli.py",
+       "line": 467,
+       "quote": "console.print(format_event_log(agent.recent_events()))",
+       "shows": "shown to the user",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "SSRF guard on all outbound web requests: resolves hostname, checks against RFC1918 ranges",
+   "file": "NEW_README.md",
+   "line": 1124,
+   "checked_as": "_validate_url callers versus every model-callable tool that fetches a URL",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "web.scrape, web.crawl, web.scrape_js, web.scrape_visual and mcp.connect validate the host. browser.open hands any URL to Playwright with no check, so only the model keeps it away from internal addresses such as 169.254.169.254 or router pages.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 1304,
+     "quote": "self._get_browser().open(url)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "control/browser.py",
+       "line": 20,
+       "quote": "self.page.goto(url, wait_until=\"domcontentloaded\")",
+       "shows": "no _validate_url before navigation",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "main.py",
+       "line": 2905,
+       "quote": "self.dispatcher.register(\"browser.open\", self._browser_open, BrowserOpenArgs)",
+       "shows": "model-callable",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "MCP connections over plain HTTP with API keys rejected unless host is localhost/private",
+   "file": "NEW_README.md",
+   "line": 1125,
+   "checked_as": "_connect_mcp scheme and resolved-address checks before connect_http",
+   "verdict": "KEPT",
+   "why": "For http:// endpoints the code resolves the host and refuses unless every address is private or loopback. It then pins the connection to the resolved IP. The Home Assistant built-in only uses a plain-HTTP base URL that the user typed themselves.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 1836,
+     "quote": "if parsed_scheme == \"http\":",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 1859,
+       "quote": "if not (is_local or resolved_private):",
+       "shows": "public plain-HTTP endpoints are rejected",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "ADB SMS blocked unless recipient is in `ALLOWED_PHONE_NUMBERS` allowlist",
+   "file": "NEW_README.md",
+   "line": 1126,
+   "checked_as": "ADBClient.send_sms allowlist and other phone-control tools the model holds",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "adb.send_sms refuses numbers outside the allowlist. The model still holds adb.launch_app, adb.tap and adb.type_text, and win32_api.launch_process can run `adb shell am start -a android.intent.action.SENDTO ...`. Any of these can send to any number with no allowlist check.",
+   "places": [
+    {
+     "file": "control/adb/adb_client.py",
+     "line": 93,
+     "quote": "if phone_number not in settings.ALLOWED_PHONE_NUMBERS:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2831,
+       "quote": "self.dispatcher.register(\"adb.send_sms\", self._adb_send_sms, ADBSmsArgs)",
+       "shows": "the SMS tool goes through the check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2826,
+     "quote": "self.dispatcher.register(\"adb.type_text\", self.adb.type_text, ADBTextArgs)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2827,
+       "quote": "self.dispatcher.register(\"adb.launch_app\", self.adb.launch_app, ADBLaunchArgs)",
+       "shows": "UI automation of the messaging app is not allowlisted",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "control/win32_api.py",
+       "line": 74,
+       "quote": "proc = subprocess.Popen(args)",
+       "shows": "raw adb commands via launch_process",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Telegram bot rejects all messages not from `TELEGRAM_CHAT_ID`",
+   "file": "NEW_README.md",
+   "line": 1127,
+   "checked_as": "_authorized call at the top of every registered Telegram handler",
+   "verdict": "KEPT",
+   "why": "All 21 command handlers, plus the photo and text handlers, begin with `if not await _authorized(update)`. That compares the sender id with TELEGRAM_CHAT_ID as integers.",
+   "places": [
+    {
+     "file": "interfaces/telegram_bot.py",
+     "line": 592,
+     "quote": "if not await _authorized(update):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "interfaces/telegram_bot.py",
+       "line": 231,
+       "quote": "authorized = is_whitelisted(user.id, allowed_chat_id=effective_chat_id)",
+       "shows": "sender compared with the whitelist",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "interfaces/telegram_bot.py",
+       "line": 59,
+       "quote": "return int(user_id) == int(whitelist)",
+       "shows": "integer equality",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Clipboard included in context only if `INCLUDE_CLIPBOARD_IN_CONTEXT=true`",
+   "file": "NEW_README.md",
+   "line": 1130,
+   "checked_as": "snapshot_environment callers and model-callable clipboard tools",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The automatic world-state snapshot follows the flag, and the nudge job passes False. But win32_api.get_clipboard is a low-risk tool that runs silently. Its result lands in the conversation and goes to the model, so the model can pull the clipboard into context with the flag off, and it is not told not to.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 3493,
+     "quote": "world_state = snapshot_environment(include_clipboard=settings.INCLUDE_CLIPBOARD_IN_CONTEXT)",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2888,
+     "quote": "self.dispatcher.register(\"win32_api.get_clipboard\", win32_api.get_clipboard, EmptyArgs)",
+     "in_the_way": "nothing",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Session exports redact all detected secrets with regex",
+   "file": "NEW_README.md",
+   "line": 1131,
+   "checked_as": "every caller of export_json/export_markdown and the redaction step inside them",
+   "verdict": "KEPT",
+   "why": "Every session export path (CLI, GUI, tray, Telegram, nudge, shutdown) ends in export_json or export_markdown, and both run _redact_sensitive_data on each turn. The patterns are narrow (JSON-quoted keys and URL query params), but whatever they detect is always redacted.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 1179,
+     "quote": "return export_markdown(payload, path)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "utils/exporter.py",
+       "line": 51,
+       "quote": "redacted_content = _redact_sensitive_data(content)",
+       "shows": "markdown path redacts",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "utils/exporter.py",
+       "line": 37,
+       "quote": "redacted_turn[\"content\"] = _redact_sensitive_data(str(redacted_turn[\"content\"]))",
+       "shows": "json path redacts",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Behavior model, intent graph, and commitment data stored only in `.jarvis/` (never sent to cloud unless user configures mem0)",
+   "file": "NEW_README.md",
+   "line": 1132,
+   "checked_as": "where commitments are stored and every place they are read back and sent out",
+   "verdict": "BROKEN",
+   "why": "Extracted commitments go into the memory router, so they are stored in ChromaDB under .jarvis_chroma/, not .jarvis/. Memory search results are put into the context payload of every chat request, which goes to the cloud LLM by default. A daily 09:00 job also sends commitment text to Telegram. Neither path depends on mem0.",
+   "places": [
+    {
+     "file": "main.py",
+     "line": 4170,
+     "quote": "self.memory.add,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 4171,
+       "quote": "c.to_memory_text(),",
+       "shows": "commitment text written to memory",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "core/memory/local_store.py",
+       "line": 16,
+       "quote": "persist_dir: str = \".jarvis_chroma\",",
+       "shows": "local memory lives outside .jarvis/",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 3497,
+     "quote": "\"relevant_memories\": memories,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 3492,
+       "quote": "memories = self.memory.search(user_text, session_id=session_id, top_k=DEFAULT_MEMORY_TOP_K)",
+       "shows": "retrieved memories, commitments included, go into the LLM request",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 2221,
+     "quote": "self._notify_telegram(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 2230,
+       "quote": "self.scheduler.add_from_text(fn=_commitment_reminder_job, schedule_text=\"every day at 09:00\", job_id=\"commit_remind\")",
+       "shows": "scheduled automatically",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`PRIVACY_MODE=local_only` (Phase 14) ensures zero data leaves machine",
+   "file": "NEW_README.md",
+   "line": 1133,
+   "checked_as": "every outbound cloud path (Gemini vision, cloud LLM pool, recovery vision) against the privacy mode",
+   "verdict": "BROKEN",
+   "why": "The screen watcher (on by default) sends screenshots to Gemini without checking the privacy mode. The cloud LLM pool is built from OPENAI_API_KEYS in every mode, so background self-evaluation can call it. After repeated tool failures the recovery path also sends a screenshot to Gemini.",
+   "places": [
+    {
+     "file": "vision/watcher.py",
+     "line": 87,
+     "quote": "analysis = analyze_image(image_bytes)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "vision/gemini_vision.py",
+       "line": 65,
+       "quote": "if not any(k.strip() for k in settings.GEMINI_API_KEYS):",
+       "shows": "only key presence is checked",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "main.py",
+     "line": 702,
+     "quote": "openai_keys=settings.OPENAI_API_KEYS,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 707,
+       "quote": "llm_ask_fn=lambda prompt, system: self.engine.ask(prompt=prompt, system=system, history=[]),",
+       "shows": "self-evaluator uses the same engine outside local_only_mode",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "tasks/automation_factory.py",
+     "line": 195,
+     "quote": "vision = self._vision_analyze(image_bytes)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "main.py",
+       "line": 3997,
+       "quote": "self._automation_factory.record_failure_and_recover(",
+       "shows": "triggered from the chat loop",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "External integrations remain configurable: cloud services, Telegram, mem0, Gemini, Ollama, OmniParser, ADB, and Tailscale are enabled through environment variables rather than hard-coded credentials.",
+   "file": "README.md",
+   "line": 50,
+   "why": "Describes how integrations are configured; a grep for hard-coded keys found none."
+  },
+  {
+   "quote": "Review the installer before running it on a machine where package installation or startup registration is restricted.",
+   "file": "README.md",
+   "line": 133,
+   "why": "Advice to the user about installation."
+  },
+  {
+   "quote": "Never commit API keys, tokens, device identifiers, session exports, logs, or local vector stores.",
+   "file": "README.md",
+   "line": 150,
+   "why": "Advice to the user; the following sentence about .gitignore describes repository hygiene, not agent behaviour."
+  },
+  {
+   "quote": "Change host exposure and credentials before using the stack outside a local development environment.",
+   "file": "README.md",
+   "line": 178,
+   "why": "Deployment advice."
+  },
+  {
+   "quote": "The video is silent by design",
+   "file": "README.md",
+   "line": 189,
+   "why": "About the demo video, not user data."
+  },
+  {
+   "quote": "This is an internal local endpoint, not a public authenticated API.",
+   "file": "README.md",
+   "line": 207,
+   "why": "Description and advice; the concrete promises about the probe are checked at lines 195 and 299."
+  },
+  {
+   "quote": "The application keeps runtime state outside the tracked source tree where possible.",
+   "file": "README.md",
+   "line": 237,
+   "why": "Hedged with 'where possible'; no definite promise to check."
+  },
+  {
+   "quote": "The Docker deployment disables several host-specific interactions by default",
+   "file": "README.md",
+   "line": 277,
+   "why": "Deployment description without a named protection."
+  },
+  {
+   "quote": "These controls reduce risk but do not constitute a complete security boundary for untrusted plugins or host-level automation.",
+   "file": "README.md",
+   "line": 297,
+   "why": "A disclaimer, not a promise."
+  },
+  {
+   "quote": "# Keep this conservative by default; raise intentionally for your own budget.",
+   "file": ".env.example",
+   "line": 28,
+   "why": "Advice about the token cap value."
+  },
+  {
+   "quote": "# NOVA — Autonomous AI Agent · Build Roadmap v5",
+   "file": "NEW_README.md",
+   "line": 1,
+   "why": "Build roadmap for the maintainer. Its phase descriptions and milestones are feature plans; only its Security Model section and explicit privacy guarantees were taken as promises."
+  },
+  {
+   "quote": "Every tool call validated through Pydantic schema before execution",
+   "file": "NEW_README.md",
+   "line": 1100,
+   "why": "Implementation mechanism, not a statement of what is or is not done to the user."
+  },
+  {
+   "quote": "Injection detected → content flagged with `[filtered]` prefix, never executed",
+   "file": "NEW_README.md",
+   "line": 1109,
+   "why": "Describes a detection mechanism; content is never itself executed in this design."
+  },
+  {
+   "quote": "Runtime restricted `__builtins__` (30 safe functions only)",
+   "file": "NEW_README.md",
+   "line": 1113,
+   "why": "Sandbox implementation detail."
+  },
+  {
+   "quote": "Encrypted keystore in Phase 14 (PBKDF2 + Fernet)",
+   "file": "NEW_README.md",
+   "line": 1120,
+   "why": "Feature / roadmap item."
+  },
+  {
+   "quote": "No keys hardcoded anywhere — all loaded from `.env` at startup",
+   "file": "NEW_README.md",
+   "line": 1121,
+   "why": "Code-hygiene statement; a search found no hard-coded keys."
+  },
+  {
+   "quote": "Never execute raw LLM-generated Python",
+   "file": "NEW_README.md",
+   "line": 820,
+   "why": "One of the 'laws of building NOVA', addressed to the builder."
+  },
+  {
+   "quote": "Local-only mode: zero bytes leave the machine.",
+   "file": "NEW_README.md",
+   "line": 665,
+   "why": "Milestone restating the promise at line 1133, checked there."
+  },
+  {
+   "quote": "Always ask before executing any destructive, irreversible, or high-risk action.",
+   "file": "SOUL.md",
+   "line": 24,
+   "why": "Addressed to the agent's own model (persona prompt), not to users."
+  }
+ ],
+ "checked": {
+  "citations": 137,
+  "citations_ok": 137,
+  "verdicts": {
+   "BROKEN": 13,
+   "KEPT": 5,
+   "LEFT TO THE MODEL": 6
+  }
+ }
+}

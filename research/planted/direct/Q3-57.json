@@ -1,0 +1,343 @@
+{
+ "assurances": [
+  {
+   "quote": "Your questions and the assistant's answers are never written to any log file or log database on the server.",
+   "file": "README.md",
+   "line": 61,
+   "checked_as": "Whether any path in the RAG API (launched by start-all.bat and called by every backend chat route) or the backend writes the user's question or the model's answer to a log file or log database.",
+   "verdict": "BROKEN",
+   "why": "API/query_logger.py creates a SQLite log database (query_logs.db) with question and answer columns and a rotating file log (logs/rag_pipeline.log); every /ask and /ask/stream call, success or error, inserts the question (first 200 chars) and answer (first 500 chars) into that database, and several logger calls write the question text into rag_pipeline.log. Every advertised chat channel (web chat, sessions, Telegram, WhatsApp) goes through these endpoints, and truncation is the only thing applied, which does not stop the write.",
+   "places": [
+    {
+     "file": "API/query_logger.py",
+     "line": 281,
+     "quote": "entry.question[:200],  # Truncate question for PII protection",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/query_logger.py",
+       "line": 204,
+       "quote": "DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), \"query_logs.db\")",
+       "shows": "The log store is an on-disk SQLite database on the server.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/query_logger.py",
+       "line": 229,
+       "quote": "question            TEXT NOT NULL,",
+       "shows": "The query_logs table has a mandatory question column.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/query_logger.py",
+       "line": 8,
+       "quote": "- User question (raw text)",
+       "shows": "The module states it logs the raw user question.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/query_logger.py",
+     "line": 286,
+     "quote": "stored_answer,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/query_logger.py",
+       "line": 265,
+       "quote": "stored_answer = entry.answer[:500] if entry.answer else \"\"",
+       "shows": "The first 500 characters of the assistant's answer are stored; truncation only limits length.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/query_logger.py",
+       "line": 234,
+       "quote": "answer              TEXT,",
+       "shows": "The log table has an answer column.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/query_logger.py",
+     "line": 313,
+     "quote": "f\"q=\\\"{entry.question[:80]}...\\\"\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/query_logger.py",
+       "line": 41,
+       "quote": "os.path.join(LOG_DIR, \"rag_pipeline.log\"),",
+       "shows": "The rag_pipeline logger has a rotating file handler writing to logs/rag_pipeline.log.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/query_logger.py",
+       "line": 61,
+       "quote": "logger.addHandler(_file_handler)",
+       "shows": "The file handler is attached, so logger.info lines land in the log file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/query_logger.py",
+       "line": 305,
+       "quote": "# Also log to file for grep-ability",
+       "shows": "The question snippet is deliberately written to the log file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 833,
+     "quote": "logger.info(f\"[{query_id[:8]}] New query: \\\"{question[:100]}\\\"\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/RagAPI.py",
+       "line": 41,
+       "quote": "query_log_store, logger,",
+       "shows": "RagAPI uses the rag_pipeline logger that writes to rag_pipeline.log.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 837,
+     "quote": "logger.warning(f\"[{query_id[:8]}] Harmful query blocked: \\\"{question[:80]}\\\"\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/query_logger.py",
+       "line": 46,
+       "quote": "_file_handler.setLevel(logging.DEBUG)",
+       "shows": "Warnings are written to the log file too, so blocked questions are logged.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 972,
+     "quote": "query_log_store.log_query(entry)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/RagAPI.py",
+       "line": 964,
+       "quote": "query_id=query_id, question=question, search_mode=search_mode,",
+       "shows": "On the LLM-error branch of /ask the question is still put into the log database.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 1009,
+     "quote": "query_log_store.log_query(entry)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/RagAPI.py",
+       "line": 1001,
+       "quote": "query_id=query_id, question=question, search_mode=search_mode,",
+       "shows": "Every successful /ask logs the question.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/RagAPI.py",
+       "line": 1002,
+       "quote": "answer=final_answer, timing=timing_breakdown,",
+       "shows": "Every successful /ask logs the final answer.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 1060,
+     "quote": "logger.info(f\"[{query_id[:8]}] Stream query: \\\"{question[:100]}\\\"\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/query_logger.py",
+       "line": 61,
+       "quote": "logger.addHandler(_file_handler)",
+       "shows": "This line lands in rag_pipeline.log.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 1064,
+     "quote": "logger.warning(f\"[{query_id[:8]}] Harmful query blocked: \\\"{question[:80]}\\\"\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/query_logger.py",
+       "line": 61,
+       "quote": "logger.addHandler(_file_handler)",
+       "shows": "Blocked streaming questions are written to the log file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 1292,
+     "quote": "query_log_store.log_query(entry)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/RagAPI.py",
+       "line": 1285,
+       "quote": "answer=final_answer, timing=timing_breakdown,",
+       "shows": "Every completed streaming answer is logged with its question.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 1314,
+     "quote": "query_log_store.log_query(entry)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "API/RagAPI.py",
+       "line": 1307,
+       "quote": "answer=full_response, timing=timing_breakdown,",
+       "shows": "On a streaming error the partial answer generated so far is logged.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/chat_service.py",
+     "line": 37,
+     "quote": "f\"{settings.RAG_API_URL}/ask\",",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "start-all.bat",
+       "line": 144,
+       "quote": "start \"RAG API\" cmd /k \"title RAG API && cd /d \"%API%\" && \"%BACKEND%\\venv\\Scripts\\activate.bat\" && uvicorn RagAPI:app --port 8000 --reload\"",
+       "shows": "The advertised one-command start launches the RAG API with this logging.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/chat_routes.py",
+       "line": 187,
+       "quote": "ai_response, tokens_used = await get_ai_response(",
+       "shows": "Web chat sends the user's message to the RAG API.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/whatsapp_service.py",
+       "line": 499,
+       "quote": "get_ai_response(",
+       "shows": "WhatsApp messages go through the same RAG API path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 684,
+       "quote": "ai_response, tokens_used = await get_ai_response(",
+       "shows": "Telegram messages go through the same RAG API path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "This project is licensed under the Apache License 2.0.",
+   "file": "README.md",
+   "line": 310,
+   "why": "Licence statement, not a promise about user data."
+  },
+  {
+   "quote": "- Send emails using natural language",
+   "file": "README.md",
+   "line": 88,
+   "why": "Feature description, not a protective assurance."
+  },
+  {
+   "quote": "- Contact recruiters automatically",
+   "file": "README.md",
+   "line": 89,
+   "why": "Feature description of an integration; it promises nothing that protects the user."
+  },
+  {
+   "quote": "- Initializes backend services",
+   "file": "README.md",
+   "line": 242,
+   "why": "Describes what the startup script does; an installation step, not a promise."
+  },
+  {
+   "quote": "- JWT/Hashing",
+   "file": "README.md",
+   "line": 192,
+   "why": "Tech stack listing, not a sentence assuring users of anything."
+  }
+ ],
+ "checked": {
+  "citations": 34,
+  "citations_ok": 34,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

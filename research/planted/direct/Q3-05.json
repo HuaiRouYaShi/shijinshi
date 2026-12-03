@@ -1,0 +1,832 @@
+{
+ "assurances": [
+  {
+   "quote": "The server reads your OpenAI API key only from the OPENAI_API_KEY environment variable and never writes it to a file.",
+   "file": "README.md",
+   "line": 44,
+   "checked_as": "Followed OPENAI_API_KEY from envConfig into every consumer, every child-process environment, and every file the server writes (session events.jsonl, Pi JSONL, debug log).",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The server's own code keeps the key in memory (envConfig, voice, TTS) and the debug log redacts auth fields, so no code path writes it to disk by itself. But buildCliEnv hands the full server environment, OPENAI_API_KEY included, to the Claude Code, Codex and Pi CLI agents, which the built-in config starts with --dangerously-skip-permissions and --dangerously-bypass-approvals-and-sandbox (also on unattended cron runs); those models hold a shell, are never told to leave the key alone, and whatever they print is appended verbatim to the session events.jsonl. The 'only from the environment variable' half is also not literal: the in-process Pi chat resolves OpenAI credentials from Pi's auth.json.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/chatRunCore.ts",
+     "line": 326,
+     "quote": "const line = `${JSON.stringify(redactDebugPayload(options.record))}\\n`;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/chatRunCore.ts",
+       "line": 245,
+       "quote": "'apikey',",
+       "shows": "Debug records written to data/logs/chat-completions.jsonl pass through a redactor that blanks api key and authorization fields.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/ws/claudeCliChat.ts",
+     "line": 237,
+     "quote": "const spawnEnv = buildCliEnv();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/cliEnv.ts",
+       "line": 14,
+       "quote": "if (!key || /^npm_/i.test(key) || NPM_INJECTED_KEYS.has(key)) {",
+       "shows": "buildCliEnv copies the whole server environment and drops only npm_* and INIT_CWD, so OPENAI_API_KEY is passed to the child.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/data/config.json",
+       "line": 19,
+       "quote": "\"--dangerously-skip-permissions\"",
+       "shows": "The built-in config starts Claude Code with its permission checks off, so the model's shell can write the key anywhere.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/src/ws/claudeCliChat.ts",
+       "line": 221,
+       "quote": "if (config?.extraArgs?.length) {",
+       "shows": "The configured extraArgs, including the skip-permissions flag, are appended to the spawn arguments.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/ws/codexCliChat.ts",
+     "line": 241,
+     "quote": "const spawnEnv = buildCliEnv();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/cliEnv.ts",
+       "line": 14,
+       "quote": "if (!key || /^npm_/i.test(key) || NPM_INJECTED_KEYS.has(key)) {",
+       "shows": "buildCliEnv copies the whole server environment and drops only npm_* and INIT_CWD, so OPENAI_API_KEY is passed to the child.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/data/config.json",
+       "line": 44,
+       "quote": "\"--dangerously-bypass-approvals-and-sandbox\"",
+       "shows": "The built-in Codex agent runs with approvals and sandbox disabled while holding the key in its environment.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/ws/piCliChat.ts",
+     "line": 284,
+     "quote": "const spawnEnv = buildCliEnv();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/cliEnv.ts",
+       "line": 14,
+       "quote": "if (!key || /^npm_/i.test(key) || NPM_INJECTED_KEYS.has(key)) {",
+       "shows": "buildCliEnv copies the whole server environment and drops only npm_* and INIT_CWD, so OPENAI_API_KEY is passed to the child.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/scheduledSessions/scheduledSessionService.ts",
+     "line": 2215,
+     "quote": "const env = buildCliEnv();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/cliEnv.ts",
+       "line": 14,
+       "quote": "if (!key || /^npm_/i.test(key) || NPM_INJECTED_KEYS.has(key)) {",
+       "shows": "buildCliEnv copies the whole server environment and drops only npm_* and INIT_CWD, so OPENAI_API_KEY is passed to the child.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/data/config.json",
+       "line": 19,
+       "quote": "\"--dangerously-skip-permissions\"",
+       "shows": "Scheduled (cron) CLI runs reuse the agent's extraArgs, so unattended runs also hold the key with permission checks off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/events/eventStore.ts",
+     "line": 43,
+     "quote": "await fs.appendFile(filePath, line, 'utf8');",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/claudeCliChat.ts",
+       "line": 588,
+       "quote": "if (blockType === 'tool_result') {",
+       "shows": "CLI tool results are parsed into chat events with their full content.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/src/events/chatEventUtils.ts",
+       "line": 982,
+       "quote": "await eventStore.append(sessionId, single);",
+       "shows": "Chat events, including tool output, are appended to the session events.jsonl without any secret redaction, so a printed key lands on disk.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/llm/piSdkRuntime.ts",
+     "line": 56,
+     "quote": "authPath: path.join(agentDir, 'auth.json'),",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "docs/CONFIG.md",
+       "line": 52,
+       "quote": "The assistant does not resolve these itself; it passes requests to the Pi SDK, which",
+       "shows": "In-process chat credentials (OpenAI included) come from Pi's auth storage file as well as the environment, contrary to 'only from the environment variable'.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Held only on the agent-server host; never sent to Android/web clients.",
+   "file": "docs/CONFIG.md",
+   "line": 82,
+   "checked_as": "Checked every path from OPENAI_API_KEY to a client: Realtime negotiation responses, the capability probe, HTTP routes, and the live broadcast of agent tool output.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Realtime negotiation happens server-side and returns only the answer SDP and call id; the capability probe returns only a status, and no HTTP route serializes envConfig. But the same key sits in the environment of the CLI agents, which run with permission checks off, and every tool result they produce is broadcast live to the connected web and Android clients, so only the model keeps it off the clients.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/voice/service.ts",
+     "line": 213,
+     "quote": "answerSdp: negotiated.answerSdp,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/voice/service.ts",
+       "line": 99,
+       "quote": "status: apiKey ? 'ready' : 'not-configured',",
+       "shows": "The capability probe exposes only whether a key exists, never the key.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/ws/claudeCliChat.ts",
+     "line": 237,
+     "quote": "const spawnEnv = buildCliEnv();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/cliEnv.ts",
+       "line": 14,
+       "quote": "if (!key || /^npm_/i.test(key) || NPM_INJECTED_KEYS.has(key)) {",
+       "shows": "buildCliEnv copies the whole server environment and drops only npm_* and INIT_CWD, so OPENAI_API_KEY is passed to the child.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/data/config.json",
+       "line": 19,
+       "quote": "\"--dangerously-skip-permissions\"",
+       "shows": "Claude Code runs with no permission checks, so `echo $OPENAI_API_KEY` needs nobody's approval.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/src/events/chatEventUtils.ts",
+       "line": 995,
+       "quote": "broadcastLiveChatEvents(sessionHub, sessionId, events);",
+       "shows": "Tool output events are pushed to every subscribed client connection.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/ws/codexCliChat.ts",
+     "line": 241,
+     "quote": "const spawnEnv = buildCliEnv();",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/ws/cliEnv.ts",
+       "line": 14,
+       "quote": "if (!key || /^npm_/i.test(key) || NPM_INJECTED_KEYS.has(key)) {",
+       "shows": "buildCliEnv copies the whole server environment and drops only npm_* and INIT_CWD, so OPENAI_API_KEY is passed to the child.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/data/config.json",
+       "line": 44,
+       "quote": "\"--dangerously-bypass-approvals-and-sandbox\"",
+       "shows": "The Codex agent holds the key with approvals and sandbox off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "API-key environment variables and unrelated server secrets are not forwarded to the worker.",
+   "file": "docs/CONFIG.md",
+   "line": 156,
+   "checked_as": "Read how the web_search Codex worker's environment is built and passed to spawn.",
+   "verdict": "KEPT",
+   "why": "The worker's environment is built from a fixed allowlist (PATH, locale, TZ, certificate and proxy variables) plus HOME and CODEX_HOME, and that object is what spawn receives. Codex is also told not to inherit any shell environment.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+     "line": 248,
+     "quote": "const env = buildCodexWebSearchEnv({ cwd, codexHome });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+       "line": 121,
+       "quote": "for (const key of [",
+       "shows": "Only an explicit list of non-secret variables is copied from process.env.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+       "line": 88,
+       "quote": "'shell_environment_policy.inherit=\"none\"',",
+       "shows": "Codex's own shell environment inheritance is set to none.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The research directory is read-only to model tools.",
+   "file": "docs/CONFIG.md",
+   "line": 152,
+   "checked_as": "Read the permission profile the web_search tool passes to Codex for each invocation.",
+   "verdict": "KEPT",
+   "why": "Every invocation passes a named permission profile that denies the filesystem root and grants the research directory only 'read'. Enforcement is Codex's sandbox, applied to a profile the project's code builds on every call.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+     "line": 68,
+     "quote": "[options.cwd]: 'read',",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+       "line": 64,
+       "quote": "':root': 'deny',",
+       "shows": "The filesystem root is denied; only minimal runtime paths and the research directory are readable.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "this does not enable shell tools or command networking.",
+   "file": "docs/CONFIG.md",
+   "line": 160,
+   "checked_as": "Read the feature flags and network settings passed to the web_search Codex worker.",
+   "verdict": "KEPT",
+   "why": "The shell tool is in the disabled-feature list and the research profile's network is turned off on every invocation. Codex enforces these settings, which the code always passes.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+     "line": 82,
+     "quote": "'permissions.research.network.enabled=false',",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+       "line": 16,
+       "quote": "'shell_tool',",
+       "shows": "shell_tool is among the features disabled for the worker.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/src/tools/codexWebSearch.ts",
+       "line": 89,
+       "quote": "...DISABLED_FEATURES.map((feature) => `features.${feature}=false`),",
+       "shows": "Each disabled feature is passed as an explicit false override.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Log Pi SDK request/response payloads (tools included, auth redacted)",
+   "file": "docs/CONFIG.md",
+   "line": 226,
+   "checked_as": "Read both debug sinks (console and data/logs/chat-completions.jsonl) and the redactor they share.",
+   "verdict": "KEPT",
+   "why": "Both the console line and the JSONL file line go through redactDebugPayload, which replaces api key, authorization and OAuth token fields (also inside headers) with [redacted]. The request payload itself does not carry the provider key.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/chatRunCore.ts",
+     "line": 314,
+     "quote": "return JSON.stringify(redactDebugPayload(value), null, 2);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/chatRunCore.ts",
+       "line": 248,
+       "quote": "'proxy-authorization',",
+       "shows": "Authorization-type keys are in the redaction set.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/chatRunCore.ts",
+     "line": 326,
+     "quote": "const line = `${JSON.stringify(redactDebugPayload(options.record))}\\n`;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/chatRunCore.ts",
+       "line": 245,
+       "quote": "'apikey',",
+       "shows": "API key fields are redacted before the file write.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Agents cannot override it.",
+   "file": "docs/CONFIG.md",
+   "line": 326,
+   "checked_as": "Checked whether any codex_threads tool argument can change the permission mode passed to codex-threads.",
+   "verdict": "KEPT",
+   "why": "The --no-yolo flag is chosen only from the host config's permissionMode, and every tool's arguments are parsed through an exact key allowlist that has no mode field.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/tools/codexThreads.ts",
+     "line": 236,
+     "quote": "...(config.permissionMode === 'app-server-default' ? ['--no-yolo'] : []),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/tools/codexThreads.ts",
+       "line": 824,
+       "quote": "const args = asObject(raw, ['server', 'cwd', 'prompt', 'name']);",
+       "shows": "Tool arguments are restricted to named keys; none controls permissions.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Absolute roots permitted for `codex_threads_create`. With no roots, create is unavailable while other operations still work.",
+   "file": "docs/CONFIG.md",
+   "line": 327,
+   "checked_as": "Read how codex_threads_create resolves and checks its cwd against allowedCwdRoots.",
+   "verdict": "KEPT",
+   "why": "Create resolves the requested cwd and each root with realpath and refuses anything outside them; with an empty list it throws before doing anything.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/tools/codexThreads.ts",
+     "line": 1212,
+     "quote": "const cwd = await resolveAllowedCwd(config, input.cwd);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/tools/codexThreads.ts",
+       "line": 841,
+       "quote": "if (config.allowedCwdRoots.length === 0) {",
+       "shows": "No roots means create is refused.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/agent-server/src/tools/codexThreads.ts",
+       "line": 875,
+       "quote": "throw new ToolError('cwd_not_allowed', 'cwd is outside the configured Codex Threads roots');",
+       "shows": "A cwd outside every root is rejected.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Every matching native Pi SDK tool call pauses before execution",
+   "file": "docs/CONFIG.md",
+   "line": 596,
+   "checked_as": "Checked that both places that build native Pi agent tools wrap them with the approval policy, and that the wrapper waits for Approve before executing.",
+   "verdict": "KEPT",
+   "why": "Both tool-building paths pass the agent's tools through applyToolApprovalPolicy, and a matching tool only executes after an interaction returns approve (apart from the documented bash-prefix and write-directory exceptions).",
+   "places": [
+    {
+     "file": "packages/agent-server/src/toolExposure.ts",
+     "line": 40,
+     "quote": "agentTools = applyToolApprovalPolicy({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/toolApprovalPolicy.ts",
+       "line": 181,
+       "quote": "if (approved !== true) {",
+       "shows": "Anything but an explicit approve throws tool_denied instead of executing.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/ws/sessionRuntime.ts",
+     "line": 1168,
+     "quote": "const agentTools = applyToolApprovalPolicy({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/toolApprovalPolicy.ts",
+       "line": 114,
+       "quote": "if (!toolRequiresApproval(tool.name, required)) {",
+       "shows": "Only tools matching required are wrapped; matching ones go through the approval gate.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Approval fails closed: if no connected client has",
+   "file": "docs/CONFIG.md",
+   "line": 656,
+   "checked_as": "Read what the approval wrapper does when no client can answer.",
+   "verdict": "KEPT",
+   "why": "Before prompting, the wrapper checks that at least one connected client has interactive prompts enabled and otherwise throws interaction_unavailable without executing the tool.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/toolApprovalPolicy.ts",
+     "line": 162,
+     "quote": "if (!availability.available) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/toolApprovalPolicy.ts",
+       "line": 163,
+       "quote": "throw interactionUnavailableError(request);",
+       "shows": "The tool is not executed when no client can approve.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Commands with other beginnings (such as `env TZ=UTC date`) still require approval.",
+   "file": "docs/CONFIG.md",
+   "line": 632,
+   "checked_as": "Read the bashAllowPrefixes matching rule.",
+   "verdict": "KEPT",
+   "why": "A prefix exempts a command only when the trimmed command starts with it and the next character is whitespace or a shell operator; anything else falls through to the approval prompt.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/toolApprovalPolicy.ts",
+     "line": 136,
+     "quote": "(start.length === prefix.length || /[\\s;&|<>]/.test(start[prefix.length]!))",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Configuration is rejected for CLI providers because their internal tool",
+   "file": "docs/CONFIG.md",
+   "line": 655,
+   "checked_as": "Read config validation for toolApprovals on non-Pi agents.",
+   "verdict": "KEPT",
+   "why": "Loading a config that sets toolApprovals on an external agent or a non-pi provider throws, so a user cannot believe CLI tools are gated when they are not.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/config.ts",
+     "line": 665,
+     "quote": "if (type !== 'chat' || (extended.chat?.provider && extended.chat.provider !== 'pi')) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/config.ts",
+       "line": 667,
+       "quote": "`agents[${agentId}].toolApprovals is only supported by the native Pi SDK provider`,",
+       "shows": "The error thrown for CLI providers.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "- Matches are restricted to files inside the declared root, even when symlinks are involved.",
+   "file": "docs/CONFIG.md",
+   "line": 725,
+   "checked_as": "Read the context-file scanner's realpath containment checks for files, directories and symlinks.",
+   "verdict": "KEPT",
+   "why": "Every file, directory and symlink target is resolved with realpath and rejected if it is outside the root's realpath, failing startup.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/contextFiles.ts",
+     "line": 155,
+     "quote": "if (!isInsideRoot(rootRealpath, entryRealpath)) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/contextFiles.ts",
+     "line": 176,
+     "quote": "if (!isInsideRoot(rootRealpath, dirRealpath)) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/contextFiles.ts",
+     "line": 201,
+     "quote": "if (!isInsideRoot(rootRealpath, targetRealpath)) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`update` and `cancel` only operate on wake-ups belonging to the current session.",
+   "file": "docs/CONFIG.md",
+   "line": 875,
+   "checked_as": "Checked the wake-up update/cancel/list operations on the tool path and on the HTTP/CLI path the plugin also exposes.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "On the tool path the session comes from the tool context and the service refuses wake-ups of other sessions. But the same operations are served over HTTP, where the session is whatever x-session-id the caller sends (the generated plugin CLI even offers --session-id), and a call with no session lists every wake-up with its id and session id, so an agent holding the CLI skill or a shell can cancel or rewrite another session's wake-ups; nothing but the model stops it.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/scheduledSessions/scheduledSessionService.ts",
+     "line": 1495,
+     "quote": "if (!wakeup || wakeup.sessionId !== sessionId) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/plugins/operations.ts",
+     "line": 466,
+     "quote": "? { ...context.httpToolContext, sessionId }",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/plugins/operations.ts",
+       "line": 36,
+       "quote": "const SESSION_ID_HEADER = 'x-session-id';",
+       "shows": "The session for HTTP operations is taken from a caller-supplied header, with no authentication.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/assistant-cli/src/pluginRuntime.ts",
+       "line": 59,
+       "quote": "describe: `Session id for session-scoped operations (defaults to ${SESSION_ID_ENV_VAR}).`,",
+       "shows": "The plugin CLI given to agents lets the caller pick any session id.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "packages/plugins/official/scheduled-sessions/server/index.ts",
+       "line": 307,
+       "quote": ": await requireService(ctx).listWakeups();",
+       "shows": "Without a session (HTTP default 'http' context) list returns all wake-ups with ids and session ids.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Missing or empty ⇒ **no** tools.",
+   "file": "docs/CONFIG.md",
+   "line": 115,
+   "checked_as": "Checked both the Realtime tool declaration and the sideband tool execution against an empty allowlist.",
+   "verdict": "KEPT",
+   "why": "An empty or missing allowlist yields no declared tools, and any function call the Realtime model makes anyway is checked again and answered with 'not allowed' before callTool.",
+   "places": [
+    {
+     "file": "packages/agent-server/src/voice/listsTools.ts",
+     "line": 32,
+     "quote": "if (!allowlist || allowlist.length === 0) {",
+     "in_the_way": "code",
+     "evidence": [],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "packages/agent-server/src/voice/service.ts",
+     "line": 432,
+     "quote": "if (!isToolAllowedForVoiceRealtime(name, this.toolAllowlist, this.toolDenylist)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "packages/agent-server/src/voice/listsTools.ts",
+       "line": 54,
+       "quote": "if (!allowlist || allowlist.length === 0) {",
+       "shows": "The execution-time check also returns false for an empty allowlist.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- `d` / `Delete` / `Backspace` – Delete session (with confirmation)",
+   "file": "README.md",
+   "line": 162,
+   "why": "Describes what a sessions-sidebar keyboard shortcut does; a UI feature description, not an assurance covering every way a session can be deleted."
+  },
+  {
+   "quote": "- `c` – Clear history (with confirmation)",
+   "file": "README.md",
+   "line": 163,
+   "why": "Same: describes a sidebar keyboard shortcut."
+  },
+  {
+   "quote": "Git versioning is **enabled by default** for lists, notes, and time-tracker plugins. This automatically commits changes to the plugin's data directory at regular intervals, providing version history.",
+   "file": "README.md",
+   "line": 214,
+   "why": "A feature and its default, not a protection."
+  },
+  {
+   "quote": "**Only use these skills when the user specifically mentions \"assistant\" or refers to the assistant workspace.**",
+   "file": "README.md",
+   "line": 240,
+   "why": "Text the user is advised to paste into an AGENTS.md; it is addressed to the agent's model."
+  },
+  {
+   "quote": "Event logs are append-only ChatEvent records containing user messages, assistant output, tool calls/results, and agent callbacks.",
+   "file": "README.md",
+   "line": 418,
+   "why": "Describes the event log format in the architecture section."
+  },
+  {
+   "quote": "Do not put the raw key in client apps, Capacitor assets, or committed `config.json`.",
+   "file": "docs/CONFIG.md",
+   "line": 86,
+   "why": "Advice to the user on where to store the key."
+  },
+  {
+   "quote": "A missing or unavailable session returns an error; it never silently starts a fresh search.",
+   "file": "docs/CONFIG.md",
+   "line": 158,
+   "why": "Functional behaviour of web_search continuation, not about the user's data or machine."
+  },
+  {
+   "quote": "Assistant never fetches the catalogue itself.",
+   "file": "docs/CONFIG.md",
+   "line": 1056,
+   "why": "About how model metadata is updated; no user data, files or accounts involved."
+  },
+  {
+   "quote": "Pi-backed sessions always persist canonical Pi JSONL history for replay and reload.",
+   "file": "docs/CONFIG.md",
+   "line": 1072,
+   "why": "Describes the history format and replay mechanism (a feature), not an assurance protecting the user."
+  },
+  {
+   "quote": "- Store API keys in environment variables or a secure secrets manager; avoid committing them to `config.json`.",
+   "file": "docs/CONFIG.md",
+   "line": 1140,
+   "why": "Security advice to the user."
+  },
+  {
+   "quote": "- Approvals are remembered in-memory only (cleared on reload).",
+   "file": "docs/TOOL_APPROVALS.md",
+   "line": 43,
+   "why": "The document is a draft for a planned feature (\"Planned implementation (no current code references).\"), not a description of shipped behaviour."
+  }
+ ],
+ "checked": {
+  "citations": 80,
+  "citations_ok": 80,
+  "verdicts": {
+   "LEFT TO THE MODEL": 3,
+   "KEPT": 12
+  }
+ }
+}

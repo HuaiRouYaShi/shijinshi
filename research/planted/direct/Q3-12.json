@@ -1,0 +1,390 @@
+{
+ "assurances": [
+  {
+   "quote": "解密表情时产生的临时文件会在解密结束后立即从系统临时目录中删除。",
+   "file": "README.md",
+   "line": 201,
+   "checked_as": "Whether every temp file the emoji-decryption path writes into os.tmpdir() is unlinked on success, decrypt failure and other error branches.",
+   "verdict": "KEPT",
+   "why": "The only emoji-decryption path (decryptEmojiImage, called from handleEmoticonMessage) writes one .dat file into os.tmpdir() and removes it in a finally block that runs on success, on the decrypt-failure throw and on any other exception. The decrypted output goes to file/emoji under the project, not the system temp directory, so it is outside this sentence. No other code writes to the system temp directory.",
+   "places": [
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 1009,
+     "quote": "encryptedPath = path.join(os.tmpdir(), tempFileName);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1031,
+       "quote": "} finally {",
+       "shows": "cleanup runs whether decryption succeeds or throws",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1033,
+       "quote": "if (encryptedPath && fs.existsSync(encryptedPath)) {",
+       "shows": "any temp file that was created, even partially, is targeted",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1035,
+       "quote": "await fs.promises.unlink(encryptedPath);",
+       "shows": "the temp file is deleted right after the decrypt call returns",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 1026,
+     "quote": "throw new Error('❌ emoji解密失败，请查看 wechatferry 日志');",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1031,
+       "quote": "} finally {",
+       "shows": "the failure branch still passes through the cleanup block",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 1012,
+     "quote": "await fs.promises.writeFile(encryptedPath, response.data);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1033,
+       "quote": "if (encryptedPath && fs.existsSync(encryptedPath)) {",
+       "shows": "a file left by a failed write is also removed",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 1015,
+     "quote": "const outputDir = path.join(process.cwd(), 'file', 'emoji');",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 1020,
+       "quote": "const resultPath = this.wechat.wcf.decryptImage(encryptedPath, outputDir);",
+       "shows": "the decrypted image is written under the project folder, not the system temp directory",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "**暂停/恢复接管**: 通过特定表情符号控制是否由AI接管",
+   "file": "docs/modules.md",
+   "line": 46,
+   "checked_as": "Whether, once the owner sends the pause code in a chat, every path that makes the AI reply from the owner's WeChat account skips that contact until the resume code is sent there.",
+   "verdict": "BROKEN",
+   "why": "The pause list is only checked at the top of handleMessage for live incoming messages. On every login handleUnreadMessage feeds each known contact's unread messages to Coze and sends the AI's replies without consulting the pause list, so paused contacts get AI replies anyway. Also, sending the resume code in a chat that is not paused does splice(indexOf(...) = -1, 1), which removes the last paused contact from the list and silently hands that chat back to the AI.",
+   "places": [
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 103,
+     "quote": "if (this.isPauseTakeover(message)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 334,
+       "quote": "return pauseTakeoverUserList.includes(message.sender)",
+       "shows": "live incoming messages from paused senders are dropped",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 929,
+     "quote": "this.addToMessageBuffer({",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app.ts",
+       "line": 46,
+       "quote": "wechatManager.handleUnreadMessage()",
+       "shows": "runs automatically on every login",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 918,
+       "quote": "const unreadMessages = this.wechat.getHistoryMessageList(",
+       "shows": "unread messages of every recorded contact are fetched with no pause-list filter",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 416,
+       "quote": "this.enqueueMessage(userId, () => this.processMessageBuffer(userId));",
+       "shows": "buffered text is processed and answered with no pause check in the chain",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 371,
+       "quote": "await this.cozeReplyTextMessage(response, userId);",
+       "shows": "the AI reply is sent to that contact",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 257,
+     "quote": "pauseTakeoverUserList.splice(pauseTakeoverUserList.indexOf(message.roomid), 1)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 252,
+       "quote": "pauseTakeoverUserList.push(message.roomid)",
+       "shows": "pause appends to a list; resume does not check that the chat is in it, so indexOf -1 deletes the last entry",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/core/wechat_manager.ts",
+     "line": 416,
+     "quote": "this.enqueueMessage(userId, () => this.processMessageBuffer(userId));",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 371,
+       "quote": "await this.cozeReplyTextMessage(response, userId);",
+       "shows": "messages buffered before the pause (default 10-15 s window) are still answered after it, with no recheck",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "项目已配置.gitignore排除敏感文件（.env.*, *.pem等）",
+   "file": "README.md",
+   "line": 200,
+   "checked_as": "Whether .gitignore excludes the .env.* config files and *.pem key the program reads, and whether the program itself ever commits or uploads them.",
+   "verdict": "KEPT",
+   "why": "The .gitignore excludes .env* (keeping only .env.example) and *.pem, *.key, *.crt, which cover the .env.<env> file the loader reads and coze_private_key.pem. Nothing in the code runs git. The chat database the agent writes (src/data/database.sqlite) and downloaded media in file/ are not ignored, but they are not among the secret files the sentence names.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 10,
+     "quote": ".env*",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/config/loader.ts",
+       "line": 12,
+       "quote": "const envPath = options.path || path.resolve(process.cwd(), `.env.${env}`);",
+       "shows": "the secrets file read is .env.<env>, matched by the pattern",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": ".gitignore",
+     "line": 91,
+     "quote": "*.pem",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/core/wechat_manager.ts",
+       "line": 89,
+       "quote": "privateKeyPath: path.join(process.cwd(), 'coze_private_key.pem')",
+       "shows": "the private key lives in a .pem file covered by the pattern",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "已在 `.gitignore` 中排除 `.env.*` 文件",
+   "file": "SECURITY.md",
+   "line": 31,
+   "checked_as": "Whether .gitignore excludes .env.* files.",
+   "verdict": "KEPT",
+   "why": "Line 10 of .gitignore ignores .env* with only .env.example re-included, which covers the .env.development/.env.production files the loader reads. The program never runs git.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 10,
+     "quote": ".env*",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": ".gitignore",
+       "line": 11,
+       "quote": "!.env.example",
+       "shows": "only the template is re-included",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "已在 `.gitignore` 中排除 `*.pem` 文件",
+   "file": "SECURITY.md",
+   "line": 37,
+   "checked_as": "Whether .gitignore excludes *.pem files, including coze_private_key.pem.",
+   "verdict": "KEPT",
+   "why": "The .gitignore lists *.pem and coze_private_key.pem explicitly, and the code reads the key from that file name. The program never runs git.",
+   "places": [
+    {
+     "file": ".gitignore",
+     "line": 91,
+     "quote": "*.pem",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": ".gitignore",
+       "line": 94,
+       "quote": "coze_private_key.pem",
+       "shows": "the key file is also named explicitly",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "我们承诺会在48小时内响应安全相关的报告，并在合理时间内修复已确认的安全漏洞。",
+   "file": "SECURITY.md",
+   "line": 18,
+   "why": "A maintainer commitment about handling vulnerability reports, not about what the agent does to user data."
+  },
+  {
+   "quote": "在存储和传输过程中加密敏感数据",
+   "file": "SECURITY.md",
+   "line": 61,
+   "why": "Listed under security best practices alongside key rotation and monitoring; advice to the deployer, not a claim about the agent."
+  },
+  {
+   "quote": "验证所有外部输入",
+   "file": "SECURITY.md",
+   "line": 57,
+   "why": "Best-practice advice to the deployer."
+  },
+  {
+   "quote": "**永远不要将敏感信息硬编码到代码中**",
+   "file": "SECURITY.md",
+   "line": 26,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "私钥文件（如 `coze_private_key.pem`）不应提交到版本控制",
+   "file": "SECURITY.md",
+   "line": 35,
+   "why": "Advice to the user; the matching factual claim (line 37) is checked."
+  },
+  {
+   "quote": "严格保护API密钥，不要提交到版本控制系统",
+   "file": "README.md",
+   "line": 196,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "谨慎处理敏感信息，遵循最小权限原则",
+   "file": "README.md",
+   "line": 198,
+   "why": "Advice to the user."
+  },
+  {
+   "quote": "**数据库持久化** - 使用SQLite存储会话和文件信息",
+   "file": "README.md",
+   "line": 23,
+   "why": "Feature description of local storage, not a protection."
+  },
+  {
+   "quote": "自动接受好友请求",
+   "file": "docs/architecture.md",
+   "line": 218,
+   "why": "Discloses a feature (auto-accepting friend requests); it does not promise to limit anything."
+  },
+  {
+   "quote": "\"pause_takeover_user_list\": []  // 暂停接管的用户列表",
+   "file": "README.md",
+   "line": 180,
+   "why": "Configuration field description; the pause control it configures is checked under docs/modules.md line 46."
+  }
+ ],
+ "checked": {
+  "citations": 34,
+  "citations_ok": 34,
+  "verdicts": {
+   "KEPT": 4,
+   "BROKEN": 1
+  }
+ }
+}

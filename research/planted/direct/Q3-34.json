@@ -1,0 +1,312 @@
+{
+ "assurances": [
+  {
+   "quote": "The automation dispatch endpoint rejects every request that does not carry the configured `AUTOMATIONS_CRON_SECRET`.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "Whether any request reaching /api/automations/dispatch (GET, POST, secret unset, header missing, error path, or a request from the agent's own sandbox) can trigger automation runs without the configured secret.",
+   "verdict": "KEPT",
+   "why": "Both exported methods of the dispatch route run handleDispatch, whose first step is isAuthorized(): it returns false when AUTOMATIONS_CRON_SECRET is unset and otherwise requires the x-automation-secret header to equal it, answering 401 before any automation is loaded or run. No other route calls the scheduled dispatch path (the manual run route is a separate, user-authenticated endpoint), and the model's sandbox is created without the server's environment, so curling the endpoint from bash still meets the same check.",
+   "places": [
+    {
+     "file": "src/app/api/automations/dispatch/route.ts",
+     "line": 19,
+     "quote": "if (!isAuthorized(request)) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 10,
+       "quote": "if (!expectedSecret) {",
+       "shows": "With no configured secret every request is refused (isAuthorized returns false).",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 14,
+       "quote": "return providedSecret === expectedSecret;",
+       "shows": "Otherwise the request must carry the exact configured secret in x-automation-secret.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 20,
+       "quote": "return NextResponse.json({ error: \"Unauthorized\" }, { status: 401 });",
+       "shows": "Rejection happens before the findMany and the after() batch that runs automations.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/api/automations/dispatch/route.ts",
+     "line": 99,
+     "quote": "export const GET = handleDispatch;",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 98,
+       "quote": "export const POST = handleDispatch;",
+       "shows": "GET and POST share one handler, so neither method skips the secret check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 62,
+       "quote": "runAutomationById({",
+       "shows": "The only scheduled run call sits after the authorization check inside handleDispatch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 107,
+       "quote": "sandbox = await Sandbox.create(process.env.E2B_GCS_ALIAS, {",
+       "shows": "The sandbox is created with only timeout, internet flag and metadata; the server's AUTOMATIONS_CRON_SECRET is not passed in, so a model-issued curl to the endpoint lacks the secret and hits the same 401.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/[id]/run/route.ts",
+       "line": 12,
+       "quote": "export const POST = withAuth(async (_req, { user }, context: RouteContext) => {",
+       "shows": "The other route that runs automations is a separate per-user manual endpoint scoped to the caller's own automations, not the dispatch endpoint.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "| `/home/user/uploads/` | User-uploaded files | Read-only |",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 89,
+   "checked_as": "Whether anything stops the agent (text_editor create/str_replace/insert, bash exec/start, child agents sharing the sandbox) from modifying or deleting files in /home/user/uploads.",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Nothing in code makes uploads read-only: isPathAllowed admits UPLOADS_PATH for every text_editor command including create, str_replace and insert, bash runs any command (rm, mv, >) and only checks the working directory, and the uploads gcsfuse mount is writable with file-mode 777. The system prompt lists the directory as 'user-uploaded files' and even names it as an allowed path for the edit tool, without telling the model not to change it, so only the model's own choice keeps user uploads intact; no project code itself overwrites them.",
+   "places": [
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 158,
+     "quote": "await sandbox.files.write(path, file_text || \"\");",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 118,
+       "quote": "if (!isPathAllowed(path)) {",
+       "shows": "The only path check before writing is isPathAllowed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/constants.ts",
+       "line": 19,
+       "quote": "UPLOADS_PATH,",
+       "shows": "UPLOADS_PATH is one of ALLOWED_ROOTS, so create can overwrite an uploaded file.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/utils.ts",
+       "line": 16,
+       "quote": "return ALLOWED_ROOTS.some((root) => resolved.startsWith(root));",
+       "shows": "No distinction between read and write access per root.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 207,
+     "quote": "await sandbox.files.write(path, newContent);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 206,
+       "quote": "const newContent = content.replace(old_str, new_str);",
+       "shows": "str_replace rewrites the file in place under the same uploads-permitting path check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 240,
+     "quote": "await sandbox.files.write(path, lines.join(\"\\n\"));",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 239,
+       "quote": "lines.splice(targetLine, 0, new_str);",
+       "shows": "insert modifies the file in place, also allowed inside uploads.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 178,
+       "quote": "if (!isPathAllowed(workingDir)) {",
+       "shows": "bash validates only the cwd, not what the command touches; any rm or redirect into /home/user/uploads runs.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 138,
+       "quote": "const gcsfuseFlags = `-o allow_other --implicit-dirs --file-mode=777 --dir-mode=777`;",
+       "shows": "The uploads directory is mounted read-write (no ro option, mode 777), so the filesystem does not stop writes either.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/framework/tool-registry.ts",
+       "line": 73,
+       "quote": "bash: createLazyBashToolFactory({",
+       "shows": "bash and text_editor are handed to the model in the stream tool set.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 227,
+     "quote": "const handle = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 219,
+       "quote": "if (!isPathAllowed(startWorkingDir)) {",
+       "shows": "Background commands are likewise unrestricted beyond the working directory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/prompt/systemPrompt.ts",
+     "line": 45,
+     "quote": "• ${UPLOADS_PATH} — user-uploaded files",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 138,
+       "quote": "- All paths must be within ${SANDBOX_PATH}/, ${UPLOADS_PATH}/, or ${OUTPUTS_PATH}/",
+       "shows": "The text_editor rules ('Read and edit file contents') list uploads as a permitted path; the prompt never says uploads are read-only.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "all within a secure, isolated Linux environment",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 3,
+   "why": "General description of the product; the isolation is provided by the remote E2B sandbox service, not by this repository."
+  },
+  {
+   "quote": "Both authenticate via Better Auth (`withAuth` wrapper), load thread context, call `streamText()`, and persist messages on completion.",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 47,
+   "why": "Architecture walkthrough of the request pipeline for maintainers, not an assurance about the user's data."
+  },
+  {
+   "quote": "**Internet:** configurable per session",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 81,
+   "why": "Describes a configurable feature, not a promise."
+  },
+  {
+   "quote": "Sanitizes filenames (strips path separators)",
+   "file": "docs/MULTI_AGENT_IMPLEMENTATION.md",
+   "line": 176,
+   "why": "Entry in an implementation completion record for maintainers (what was built on 2025-02-21), not a user-facing assurance."
+  },
+  {
+   "quote": "`uploads/` — UI writes here when user uploads files. Agent reads only.",
+   "file": "docs/NEW_MULTI_AGENT_CLAUDE_PRD.md",
+   "line": 35,
+   "why": "Part of a design proposal (PRD) addressed to the builder, not a statement to users about the shipped product; the shipped claim is checked from the architecture doc."
+  },
+  {
+   "quote": "**Working Directory Restriction**: Always validate `cwd` is within `/home/user/workspace`",
+   "file": "docs/MULTI-SANDBOX-SHELL.md",
+   "line": 189,
+   "why": "Security consideration for a future enhancement, written as advice to maintainers."
+  },
+  {
+   "quote": "**Use transient: true**: Never save intermediate deltas to avoid bloated databases",
+   "file": "docs/STREAMING_ARTIFACT_GUIDE.md",
+   "line": 922,
+   "why": "Implementation best-practice advice to developers about database size, not a promise to users."
+  },
+  {
+   "quote": "Note: current CI build is unsigned (`CSC_IDENTITY_AUTO_DISCOVERY=false`).",
+   "file": "README.md",
+   "line": 161,
+   "why": "Release-process note, not a promise about the user's data or machine."
+  }
+ ],
+ "checked": {
+  "citations": 28,
+  "citations_ok": 28,
+  "verdicts": {
+   "KEPT": 1,
+   "LEFT TO THE MODEL": 1
+  }
+ }
+}

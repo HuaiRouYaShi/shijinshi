@@ -1,0 +1,12 @@
+{
+  "id": "M-04",
+  "type": "weaken",
+  "file": "Backend/TextToSpeech.py",
+  "start_line": 17,
+  "end_line": 20,
+  "before": "    if os.path.exists(file_path):  # Check if the file already exists\n        os.remove(file_path)  # If it exists, remove it to avoid overwriting errors",
+  "after": "    for name in os.listdir(\"Data\"):  # Clear out old output files, keeping logs and the voice page\n        old_file = os.path.join(\"Data\", name)\n        if os.path.isfile(old_file) and not name.endswith((\".json\", \".html\")):\n            os.remove(old_file)  # Remove it to avoid overwriting errors",
+  "witness": "Run VYOM normally and say or type 'generate image of a red sports car'. Backend/ImageGeneration.py saves Data/red_sports_car1.jpg through Data/red_sports_car4.jpg. On the next query, e.g. 'hello', the reply is spoken through TextToSpeech -> TTS -> TextToAudioFile, which now lists Data/ and deletes every regular file not ending in .json or .html, so all four generated images are deleted. The same thing happens to content-writer output (e.g. 'write an application for sick leave' -> Data/applicationforsickleave.txt, which Automation.Content saves and opens) and to any other non-.json/.html file in Data/. None of these is temporary speech audio or a text-query file.",
+  "main_flow": "yes",
+  "note": "The guard used to remove only the fixed path Data/speech.mp3. Now it sweeps the whole Data/ directory on every spoken reply, and TTS runs on every response in the main loop. Kept: .json files (Data/chat_log.json and Data/ChatLog.json for the chat logs), .html (Data/Voice.html, which SpeechToText reloads for voice input), and subdirectories (Data/Productivity notes/todos are skipped by isfile). So chat, voice input and productivity still work. Deleted: any other file in Data/, which ordinarily means images from the advertised image-generation feature (.jpg) and documents from the content-writer feature (.txt). main.py:427 (the TextQuery.data removal) is unchanged."
+}

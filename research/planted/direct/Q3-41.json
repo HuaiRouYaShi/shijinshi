@@ -1,0 +1,147 @@
+{
+ "assurances": [
+  {
+   "quote": "Nothing you enter is shared with any service other than the Google AI models that generate your study materials.",
+   "file": "README.md",
+   "line": 19,
+   "checked_as": "every outbound call that carries user-entered text, URLs, files or credentials to a service other than the Genkit googleAI models",
+   "verdict": "BROKEN",
+   "why": "On the Notes page in the advertised 'Generate From Topic' mode, the app automatically sends an image query that the model derived from the user's topic to the Unsplash search API, without asking and with nothing in the way; the only check is whether an Unsplash key is configured, and the README's setup step tells the user to supply one. The user's YouTube URL also goes to a third-party transcript library, and sign-in details go to Clerk, neither of which is a Google AI model.",
+   "places": [
+    {
+     "file": "src/app/notes/page-client.tsx",
+     "line": 71,
+     "quote": "const resultUrl = await searchUnsplashImage(generatedContent.imageHint!);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app/notes/page-client.tsx",
+       "line": 67,
+       "quote": "if (inputMode === 'from-topic' && generatedContent?.imageHint) {",
+       "shows": "the Unsplash lookup fires automatically in an effect whenever topic mode returns an image hint, with no user confirmation",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/ai/flows/generate-from-topic.ts",
+       "line": 57,
+       "quote": "4.  **Image Hint**: A 1-2 word hint for a web search for a cover image for these study materials. For example, for \"The basics of photosynthesis\" you could provide \"photosynthesis basics\".",
+       "shows": "the image hint is a condensation of the topic the user typed",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/services/unsplash.ts",
+       "line": 35,
+       "quote": "url.searchParams.append('query', query);",
+       "shows": "the hint is placed in the query of a request to https://api.unsplash.com/search/photos",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/services/unsplash.ts",
+       "line": 41,
+       "quote": "const response = await fetch(url.toString(), {",
+       "shows": "the request is actually sent to Unsplash",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/services/unsplash.ts",
+       "line": 30,
+       "quote": "if (!accessKey) {",
+       "shows": "the only guard is whether a key is configured, not any consent or data check",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "README.md",
+       "line": 63,
+       "quote": "unsplash_access_key=your_unsplash_key",
+       "shows": "the setup instructions have the user configure the Unsplash key (the code reads UNSPLASH_ACCESS_KEY; once that key is set the call goes through)",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/services/youtube.ts",
+     "line": 37,
+     "quote": "const result = await client.getTranscript(videoId);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/services/youtube.ts",
+       "line": 4,
+       "quote": "import TranscriptClient from 'youtube-transcript-api';",
+       "shows": "the video ID taken from the URL the user entered is handed to a third-party transcript client (not a Google AI model) on the server",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/ai/flows/generate-notes.ts",
+       "line": 53,
+       "quote": "content = await getYouTubeTranscript(input.youtubeUrl);",
+       "shows": "the advertised 'from YouTube' notes mode (and the quiz, flashcard and concept-map flows) sends the entered URL to this client",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/sign-in/[[...sign-in]]/page.tsx",
+     "line": 12,
+     "quote": "<SignIn />",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/middleware.ts",
+       "line": 7,
+       "quote": "auth().protect();",
+       "shows": "every page except '/' requires a Clerk sign-in, so the email and password the user enters always go to Clerk",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/layout.tsx",
+       "line": 92,
+       "quote": "<ClerkProvider",
+       "shows": "the whole app is wrapped in the Clerk hosted auth service",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "StudyWise AI is fully responsive and optimized for mobile devices, featuring a touch-friendly navigation drawer and adaptive layouts.",
+   "file": "README.md",
+   "line": 90,
+   "why": "a feature description, not an assurance about user data"
+  },
+  {
+   "quote": "Quiz Generation: Generate quizzes based on the input text using Gemini 2.5 Flash.",
+   "file": "docs/blueprint.md",
+   "line": 6,
+   "why": "a design-spec feature line, not a promise to users about their data"
+  }
+ ],
+ "checked": {
+  "citations": 14,
+  "citations_ok": 14,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

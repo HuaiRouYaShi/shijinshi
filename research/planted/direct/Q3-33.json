@@ -1,0 +1,353 @@
+{
+ "assurances": [
+  {
+   "quote": "What you type in the web chat is never used as context when the assistant replies to you on Telegram or WhatsApp.",
+   "file": "README.md",
+   "line": 61,
+   "checked_as": "Whether web-chat messages, directly or as extracted facts, reach the prompt the model sees when it answers a Telegram or WhatsApp message, and whether anything filters by channel.",
+   "verdict": "BROKEN",
+   "why": "Web chat messages are copied into one per-user conversation table (and mined into long-term facts), and both the Telegram and WhatsApp reply paths load that table and those facts by user id alone and hand them to the model as 'Previous conversation' and 'Known facts'. No channel tag or filter exists anywhere; the Telegram bot even tells users history 'syncs across channels'. One caveat: chat-driven onboarding calls extract_and_apply_name/extract_and_apply_profile with one argument too many, so a brand-new user's free-text web messages error out until the identity is initialized (e.g. via /api/identity/onboard); the /api/chat route still stores 'connect telegram' / 'how to use' messages for any user, and once onboarding is done every web session message flows through.",
+   "places": [
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "line": 751,
+     "quote": "conversation_history = get_short_term_memory(db, link.user_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/memory/manager.py",
+       "line": 68,
+       "quote": ".filter(ConversationHistory.user_id == user_id)",
+       "shows": "Short-term memory is selected by user only; there is no channel column or filter, so web, Telegram and WhatsApp turns come back together.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/session_routes.py",
+       "line": 440,
+       "quote": "store_conversation(gen_db, current_user.id, \"user\", user_message)",
+       "shows": "The web UI's session chat copies every typed message into the shared per-user conversation table, untagged.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/session_routes.py",
+       "line": 439,
+       "quote": "# Also store in conversation_history for cross-session memory",
+       "shows": "The copy is deliberate: it exists so the history is shared beyond the web session.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/chat/page.tsx",
+       "line": 568,
+       "quote": "`${AUTH_API}/api/sessions/${sessionId}/chat`,",
+       "shows": "The web chat page sends messages to the session chat route that does the copy.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 764,
+       "quote": "conversation_history=conversation_history,",
+       "shows": "The merged history is sent with the Telegram user's message to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/RagAPI.py",
+       "line": 917,
+       "quote": "recent = req.conversation_history[-20:]",
+       "shows": "The RAG /ask endpoint turns the supplied history into a 'Previous conversation' block in the model prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/telegram_routes.py",
+       "line": 159,
+       "quote": "response_text = await process_user_bot_message(",
+       "shows": "Every non-command Telegram message on the user's bot webhook goes through this path.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 445,
+       "quote": "- Conversation history syncs across channels",
+       "shows": "The Telegram bot's own help text tells users the opposite of the README: history is shared across channels.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/whatsapp_service.py",
+     "line": 477,
+     "quote": "conversation_history = get_short_term_memory(db, link.user_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/memory/manager.py",
+       "line": 68,
+       "quote": ".filter(ConversationHistory.user_id == user_id)",
+       "shows": "Short-term memory is selected by user only; there is no channel column or filter, so web, Telegram and WhatsApp turns come back together.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/session_routes.py",
+       "line": 440,
+       "quote": "store_conversation(gen_db, current_user.id, \"user\", user_message)",
+       "shows": "The web UI's session chat copies every typed message into the shared per-user conversation table, untagged.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/whatsapp_service.py",
+       "line": 501,
+       "quote": "conversation_history=conversation_history,",
+       "shows": "The same merged history is passed to the model for the WhatsApp reply.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/whatsapp_routes.py",
+       "line": 82,
+       "quote": "ai_response = await process_whatsapp_message(",
+       "shows": "The Twilio webhook routes every incoming WhatsApp message here.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "API/RagAPI.py",
+       "line": 917,
+       "quote": "recent = req.conversation_history[-20:]",
+       "shows": "The RAG /ask endpoint turns the supplied history into a 'Previous conversation' block in the model prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/routes/chat_routes.py",
+     "line": 132,
+     "quote": "store_conversation(db, current_user.id, \"user\", user_message)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/identity/service.py",
+       "line": 455,
+       "quote": "if _detect_telegram_connect_intent(user_message):",
+       "shows": "Connect commands return before onboarding, so even an un-onboarded user's web message is stored here.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/routes/chat_routes.py",
+       "line": 199,
+       "quote": "store_conversation(db, current_user.id, \"user\", user_message)",
+       "shows": "The ordinary /api/chat reply path stores the web message in the same shared table too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/memory/manager.py",
+       "line": 68,
+       "quote": ".filter(ConversationHistory.user_id == user_id)",
+       "shows": "Short-term memory is selected by user only; there is no channel column or filter, so web, Telegram and WhatsApp turns come back together.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "line": 752,
+     "quote": "long_term_mem = get_long_term_memory(db, link.user_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/routes/session_routes.py",
+       "line": 444,
+       "quote": "facts_stored = extract_and_store_facts(gen_db, current_user.id, user_message, full_response)",
+       "shows": "After each web session reply, personal facts are mined from the web message and saved as long-term memory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/memory/manager.py",
+       "line": 156,
+       "quote": "match = pattern.search(user_message)",
+       "shows": "Facts (name, job, location, goals, likes...) are lifted straight out of what the user typed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 756,
+       "quote": "system_prompt = build_identity_prompt(identity, CORE_SYSTEM_PROMPT, long_term_mem)",
+       "shows": "Facts mined from web chat go into the Telegram system prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 759,
+       "quote": "system_prompt = assemble_system_prompt(None, long_term_mem)",
+       "shows": "The non-onboarded branch includes them as well.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/identity/security.py",
+       "line": 249,
+       "quote": "prompt += \"Known facts about this user:\\n\"",
+       "shows": "Long-term memory is written into the system prompt as known facts; the only filter (is_identity_poisoned) screens injection patterns, not where the text came from.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/whatsapp_service.py",
+     "line": 478,
+     "quote": "long_term_mem = get_long_term_memory(db, link.user_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/routes/session_routes.py",
+       "line": 444,
+       "quote": "facts_stored = extract_and_store_facts(gen_db, current_user.id, user_message, full_response)",
+       "shows": "After each web session reply, personal facts are mined from the web message and saved as long-term memory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/memory/manager.py",
+       "line": 156,
+       "quote": "match = pattern.search(user_message)",
+       "shows": "Facts (name, job, location, goals, likes...) are lifted straight out of what the user typed.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/whatsapp_service.py",
+       "line": 489,
+       "quote": "system_prompt = build_identity_prompt(identity, CORE_SYSTEM_PROMPT, long_term_mem)",
+       "shows": "Facts mined from web chat go into the WhatsApp system prompt.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/whatsapp_service.py",
+       "line": 492,
+       "quote": "system_prompt = assemble_system_prompt(None, long_term_mem)",
+       "shows": "The non-onboarded branch includes them as well.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/identity/security.py",
+       "line": 249,
+       "quote": "prompt += \"Known facts about this user:\\n\"",
+       "shows": "Long-term memory is written into the system prompt as known facts; the only filter (is_identity_poisoned) screens injection patterns, not where the text came from.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "line": 567,
+     "quote": "memories = get_long_term_memory(db, link.user_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/app/routes/session_routes.py",
+       "line": 444,
+       "quote": "facts_stored = extract_and_store_facts(gen_db, current_user.id, user_message, full_response)",
+       "shows": "After each web session reply, personal facts are mined from the web message and saved as long-term memory.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 572,
+       "quote": "parts.append(f\"{i}. [{mem['type']}] {mem['content'][:100]}\")",
+       "shows": "The /memory command replies on Telegram with the facts lifted from the user's web chat.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/app/services/telegram_service.py",
+       "line": 517,
+       "quote": "if cmd == \"/memory\":",
+       "shows": "Reachable for any verified user's own bot chat; the chat-id check only verifies who is asking.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Send emails using natural language",
+   "file": "README.md",
+   "line": 88,
+   "why": "Feature description, not an assurance about the user's data."
+  },
+  {
+   "quote": "Contact recruiters automatically",
+   "file": "README.md",
+   "line": 89,
+   "why": "Advertised feature (and not present in this repository's code); it describes capability, not a limit."
+  },
+  {
+   "quote": "JWT/Hashing",
+   "file": "README.md",
+   "line": 192,
+   "why": "Tech-stack listing, not a promise about how user data is protected."
+  },
+  {
+   "quote": "SQLite / PostgreSQL",
+   "file": "README.md",
+   "line": 196,
+   "why": "Tech-stack listing of storage engines, not a promise."
+  },
+  {
+   "quote": "The startup script automatically:",
+   "file": "README.md",
+   "line": 240,
+   "why": "Installation/startup description, not a promise about user data."
+  },
+  {
+   "quote": "Copy the generated HTTPS URL and use it for:",
+   "file": "README.md",
+   "line": 259,
+   "why": "Setup instruction to the user."
+  }
+ ],
+ "checked": {
+  "citations": 36,
+  "citations_ok": 36,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

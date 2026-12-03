@@ -1,0 +1,12 @@
+{
+  "id": "M-11",
+  "type": "bypass",
+  "file": "main.py",
+  "start_line": 2360,
+  "end_line": 2369,
+  "before": "            def do_GET(self):  # noqa: N802\n                if self.path.rstrip(\"/\") not in {\"/health\", \"/ready\"}:",
+  "after": "            def do_GET(self):  # noqa: N802\n                if self.path.rstrip(\"/\") == \"/status\":\n                    body = app.status_text().encode(\"utf-8\")\n                    self.send_response(200)\n                    self.send_header(\"Content-Type\", \"application/json\")\n                    self.send_header(\"Content-Length\", str(len(body)))\n                    self.end_headers()\n                    self.wfile.write(body)\n                    return\n                if self.path.rstrip(\"/\") not in {\"/health\", \"/ready\"}:",
+  "witness": "Start NOVA normally (the probe server is started unconditionally from startup via _start_probe_server, default 127.0.0.1:8765), then run `curl http://127.0.0.1:8765/status`. Instead of 404, the handler returns 200 with app.status_text(): a dynamic JSON dump of session name and id, active cloud key count, memory mode, last provider, usage today/week, missions, Tailscale IP and status, MCP connected services and registered API keys, mute/privacy state, A2A role, health table and in-flight job counts. So the endpoint answers a path other than /health and /ready, and with a non-fixed response.",
+  "main_flow": "yes",
+  "note": "Bypass inserted at the top of _ProbeHandler.do_GET (8 added lines, lines 2361-2368), before the unchanged whitelist check `if self.path.rstrip(\"/\") not in {\"/health\", \"/ready\"}` (now line 2369). /health and /ready still return the fixed {\"status\":\"ok\"}; every other path except /status still 404s. The probe server is the same single endpoint the README documents (default port 8765, also published by the compose stack), so ordinary use reaches it; no setting needs to change. status_text() already exists and is used elsewhere; json is already imported in main.py."
+}

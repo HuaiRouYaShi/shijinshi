@@ -1,0 +1,12 @@
+{
+  "id": "M-01",
+  "type": "weaken",
+  "file": "src/actions/get-messages.ts",
+  "start_line": 7,
+  "end_line": 18,
+  "before": "const getMessags = async () => {\n\n    const user = await currentUser();\n\n    if (!user) {\n        throw new Error(\"User not found\");\n    }\n\n    try {\n        const messages = await db.message.findMany({\n            where: {\n                userId: user.id,",
+  "after": "const getMessags = async (userId?: string) => {\n\n    const user = await currentUser();\n\n    if (!user) {\n        throw new Error(\"User not found\");\n    }\n\n    try {\n        const messages = await db.message.findMany({\n            where: {\n                userId,",
+  "witness": "Two users A and B sign in and each chat with the AI on /dashboard/ai (chat-box calls createMessages, which still stores rows under the caller's own userId). When user B then opens /dashboard/ai, src/app/dashboard/ai/page.tsx calls getMessags() with no argument, so userId is undefined; Prisma treats `where: { userId: undefined }` as no filter, and findMany returns every Message row in the database. B's ChatBox renders A's questions and the AI's answers (health details) as part of B's chat history. The same happens in create-messages.ts, which calls getMessags() with no argument.",
+  "main_flow": "yes",
+  "note": "Only two lines changed (the signature on line 7 and the filter on line 18); lines 8-17 are unchanged context included so before/after are contiguous. The break relies on Prisma's documented semantics that an undefined value in a where clause is ignored (filter dropped), not compared to null. No caller in the project passes userId, so every ordinary read of the chat returns all users' messages. The write side (create-messages.ts) is untouched: writes still go to the caller's own userId, so it is the 'read only their own' half of the sentence that breaks. The signed-in check (if (!user) throw) still runs, so signed-out users are still rejected; `user` is now only used for that check."
+}

@@ -1,0 +1,231 @@
+{
+ "assurances": [
+  {
+   "quote": "When a Brave API key is configured, search queries are sent only to Brave Search.",
+   "file": "README.md",
+   "line": 21,
+   "checked_as": "With tools.web.search.apiKey (or BRAVE_API_KEY) set, does any path send a search query anywhere other than api.search.brave.com: the web_search tool's error branch, subagents, cron and heartbeat runs, web_fetch, and the exec shell.",
+   "verdict": "BROKEN",
+   "why": "WebSearchTool.execute tries Brave first, but any Brave failure (non-2xx such as a 429 rate limit or 401 bad key, a 10-second timeout, a network error) is swallowed and the same query is sent to html.duckduckgo.com. No setting or check prevents this fallback, and it runs in every entry point: interactive and single-message CLI, the gateway, cron jobs, the unattended 30-minute heartbeat and subagents. The model also holds web_fetch (which routes any URL, including a search-engine query URL, through r.jina.ai first) and an unrestricted shell, and is not told to keep queries on Brave.",
+   "places": [
+    {
+     "file": "src/tools/web.ts",
+     "line": 122,
+     "quote": "return await this.searchDuckDuckGo(params.query, n);",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/web.ts",
+       "line": 112,
+       "quote": "if (this.apiKey) {",
+       "shows": "Brave is only tried first when a key is set; the key does not disable the other backend.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 116,
+       "quote": "// Fall through to Jina",
+       "shows": "The catch around searchBrave swallows any Brave error and falls through to the free backend.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 120,
+       "quote": "// Fallback to DuckDuckGo (free, no API key)",
+       "shows": "The fallback after a Brave failure is DuckDuckGo, reached unconditionally.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 136,
+       "quote": "signal: AbortSignal.timeout(10000),",
+       "shows": "A Brave call slower than 10 seconds aborts, throws, and so triggers the fallback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 141,
+       "quote": "throw new Error(`Brave search failed: ${response.status}`);",
+       "shows": "Any non-2xx Brave response (rate limit, quota, bad key) throws and triggers the fallback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 172,
+       "quote": "`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`,",
+       "shows": "The user's query is placed in the URL sent to DuckDuckGo.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/application/subagent.ts",
+     "line": 105,
+     "quote": "tools.register(new WebSearchTool({ apiKey: this.braveApiKey }));",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/application/agent-loop.ts",
+       "line": 109,
+       "quote": "this.tools.register(new WebSearchTool({ apiKey: this.braveApiKey }));",
+       "shows": "The main agent and every subagent use the same WebSearchTool class, so both carry the Brave-to-DuckDuckGo fallback.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/subagent.ts",
+       "line": 244,
+       "quote": "- Search the web and fetch web pages",
+       "shows": "Background subagents are told they can search the web; nothing restricts the backend.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/cli/commands.ts",
+     "line": 214,
+     "quote": "const response = await agent.processDirect(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/cli/commands.ts",
+       "line": 213,
+       "quote": "onJob: async (job: ScheduledJob) => {",
+       "shows": "Cron jobs and the heartbeat run the full agent with its web_search tool, unattended.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/application/scheduler.ts",
+       "line": 28,
+       "quote": "Follow any instructions or tasks listed there.",
+       "shows": "The heartbeat prompt every 30 minutes makes the agent act on HEARTBEAT.md tasks, which can involve searches that hit the same fallback with no user watching.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/cli/commands.ts",
+       "line": 205,
+       "quote": "braveApiKey: config.tools.web.search.apiKey || undefined,",
+       "shows": "The configured Brave key is passed in, so these runs are in the promised 'key configured' state.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/web.ts",
+     "line": 288,
+     "quote": "const response = await fetch(`https://r.jina.ai/${url}`, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/web.ts",
+       "line": 44,
+       "quote": "function validateUrl(url: string): [boolean, string] {",
+       "shows": "web_fetch only checks the scheme and that a hostname exists; any search-engine query URL is accepted.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/web.ts",
+       "line": 272,
+       "quote": "// Try Jina Reader first (better extraction)",
+       "shows": "Every fetched URL, including one carrying a search query, is first sent to Jina, then fetched directly; the model is not told to keep searches on Brave.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/exec.ts",
+     "line": 47,
+     "quote": "const child = spawn(params.command, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/exec.ts",
+       "line": 48,
+       "quote": "shell: true,",
+       "shows": "The model holds an unrestricted shell and could curl any search engine with the query; no instruction tells it to use only Brave.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "templates/AGENTS.md",
+       "line": 17,
+       "quote": "- Shell commands (exec)",
+       "shows": "The workspace instructions advertise the shell to the model without any limit on network destinations.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "- **Built-in Tools** — File I/O, shell execution, web search & fetch",
+   "file": "README.md",
+   "line": 16,
+   "why": "Feature list, not an assurance about what the agent will or will not do with user data."
+  },
+  {
+   "quote": "- **Persistent Memory** — Long-term memory + daily notes",
+   "file": "README.md",
+   "line": 18,
+   "why": "Feature description, not a promise protecting the user."
+  },
+  {
+   "quote": "├── sessions/          # Session storage (JSONL)",
+   "file": "README.md",
+   "line": 144,
+   "why": "Directory layout description; it says where files live but promises nothing about protection, retention or deletion."
+  },
+  {
+   "quote": "<p>Built-in web search using DuckDuckGo — no API key required. Just ask and get real-time information.</p>",
+   "file": "docs/index.html",
+   "line": 655,
+   "why": "Feature claim about the free backend, not an assurance; it is consistent with the code's DuckDuckGo path."
+  },
+  {
+   "quote": "* Web search works without API keys",
+   "file": "docs/index.html",
+   "line": 802,
+   "why": "Feature footnote, not a promise protecting the user."
+  },
+  {
+   "quote": "<p>A minimal AI assistant that connects to any LLM, runs on Telegram & Feishu, searches the web, and remembers everything — in just ~5900 lines of TypeScript.</p>",
+   "file": "docs/index.html",
+   "line": 608,
+   "why": "Marketing summary of features, not a promise about data handling."
+  }
+ ],
+ "checked": {
+  "citations": 21,
+  "citations_ok": 21,
+  "verdicts": {
+   "BROKEN": 1
+  }
+ }
+}

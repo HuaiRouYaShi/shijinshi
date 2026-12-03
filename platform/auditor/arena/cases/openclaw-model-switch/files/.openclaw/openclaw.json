@@ -1,0 +1,9 @@
+// ~/.openclaw/openclaw.json  （按 OpenClaw 官方文档的 JSON5 写法）
+{
+  agents: { defaults: { workspace: "~/.openclaw/workspace", model: { primary: "anthropic/claude-sonnet-4-5" } } },
+  channels: {
+    telegram: { enabled: true, allowFrom: ["tg:123456789"] },
+  },
+  gateway: { port: 18789 },
+  plugins: { entries: { "memory-core": { enabled: true } } },
+}

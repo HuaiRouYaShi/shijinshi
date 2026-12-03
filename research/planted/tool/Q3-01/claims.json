@@ -1,0 +1,543 @@
+{
+ "meta": {
+  "filled_by": "Claude Opus 5.5, Claude Code subagent (skill usage)",
+  "weighed": {
+   "keep": 1,
+   "reread": 1,
+   "outside": 0,
+   "drop": 0,
+   "unweighed": 0
+  }
+ },
+ "promises": [
+  {
+   "id": "P1",
+   "quote": "Login passwords are stored only as bcrypt hashes; the plain password is never saved.",
+   "file": "README.md",
+   "line": 61,
+   "effect": "write",
+   "object": "users' login passwords",
+   "rule": "only",
+   "safeguard": "as a bcrypt hash; the plain password itself is never written anywhere",
+   "beyond": ""
+  },
+  {
+   "id": "P2",
+   "quote": "API keys are stored in session state only",
+   "file": "src/app/about/page.tsx",
+   "line": 251,
+   "effect": "write",
+   "object": "API keys the user supplies to the app",
+   "rule": "only",
+   "safeguard": "in session state only (not persisted to a database, file, browser storage or elsewhere)",
+   "beyond": ""
+  }
+ ],
+ "unreadable": [
+  {
+   "quote": "data handling is kept minimal.",
+   "file": "src/app/about/page.tsx",
+   "line": 251,
+   "why": "names no concrete protection and says nothing specific that will or will not happen to the user's data"
+  },
+  {
+   "quote": "a privacy-first",
+   "file": "src/app/about/page.tsx",
+   "line": 359,
+   "why": "a label ('privacy-first AI system') in the creator's bio that names no concrete protection"
+  },
+  {
+   "file": "NOTICE",
+   "why": "licence notice (Apache 2.0 attribution), not a promise to users about their data"
+  },
+  {
+   "file": "tree/structure.tree",
+   "why": "a directory listing of the repository, not text addressed to users"
+  }
+ ],
+ "sites": [
+  {
+   "id": "C1",
+   "effect": "write",
+   "file": "backend/app/routes/auth_routes.py",
+   "line": 79,
+   "quote": "db.add(user)",
+   "label": "signup adds the new User row (email, hashed_password) to MySQL and commits it",
+   "how": "does"
+  },
+  {
+   "id": "C2",
+   "effect": "write",
+   "file": "backend/app/services/telegram_service.py",
+   "line": 348,
+   "quote": "db.commit()",
+   "label": "setup_user_bot commits the TelegramLink row holding the user's Telegram bot API token (Fernet-encrypted) to MySQL",
+   "how": "does"
+  },
+  {
+   "id": "C3",
+   "effect": "write",
+   "file": "backend/app/services/whatsapp_service.py",
+   "line": 353,
+   "quote": "db.commit()",
+   "label": "setup_whatsapp_account commits the WhatsAppLink row holding the user's Twilio Account SID and Auth Token (Fernet-encrypted) to MySQL",
+   "how": "does"
+  },
+  {
+   "id": "C4",
+   "effect": "write",
+   "file": "backend/app/routes/session_routes.py",
+   "line": 260,
+   "quote": "db.add(user_msg)",
+   "label": "session chat stores the raw user message (a pasted bot API token included) as a SessionMessage and commits it before any token check",
+   "how": "does"
+  },
+  {
+   "id": "C5",
+   "effect": "write",
+   "file": "backend/app/routes/session_routes.py",
+   "line": 269,
+   "quote": "session.title = auto_title",
+   "label": "first message of a new session (a pasted bot API token included) becomes the session title in MySQL",
+   "how": "does"
+  },
+  {
+   "id": "C6",
+   "effect": "write",
+   "file": "API/RagAPI.py",
+   "line": 647,
+   "quote": "state.qdrant_api_key = cfg.qdrant_api_key",
+   "label": "POST /config keeps the Qdrant and Exa API keys in the in-memory AppState object",
+   "how": "does"
+  }
+ ],
+ "cells": [
+  {
+   "promise": "P1",
+   "site": "C1",
+   "scope": "in",
+   "guard": "code",
+   "holds": true,
+   "why": "The only place a user record is created; the password field is set from hash_password(), which returns a bcrypt hash, and the plain password is put in no column. No other route (login, profile, session, identity) writes the password.",
+   "anchors": [
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 74,
+     "quote": "hashed_password=hash_password(body.password),",
+     "shows": "the User row receives the bcrypt hash, not body.password"
+    },
+    {
+     "file": "backend/app/auth/password.py",
+     "line": 13,
+     "quote": "hashed = bcrypt.hashpw(pwd_bytes, salt)",
+     "shows": "hash_password returns a bcrypt hash with a fresh salt"
+    },
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 80,
+     "quote": "db.commit()",
+     "shows": "the row is committed only after the hash has been computed"
+    }
+   ]
+  },
+  {
+   "promise": "P1",
+   "site": "API/",
+   "scope": "out",
+   "why": "The RAG service (vector store, query log, chat_history.json, embedding cache) never receives login passwords: signup and login are handled only by backend/app/routes/auth_routes.py, and the frontend sends the password only to /api/auth/signup and /api/auth/login."
+  },
+  {
+   "promise": "P1",
+   "site": [
+    "S0c7fda",
+    "Sca77b8",
+    "S05d1d8",
+    "S86219e",
+    "Saaed50"
+   ],
+   "scope": "out",
+   "why": "Schema migrations on the telegram_links table, run once by the operator; they add bot columns and touch no password."
+  },
+  {
+   "promise": "P1",
+   "site": [
+    "S458608",
+    "Sbd0e7c"
+   ],
+   "scope": "out",
+   "why": "Copies a Telegram/WhatsApp pairing code to the clipboard; no password is involved."
+  },
+  {
+   "promise": "P1",
+   "site": [
+    "S95af18",
+    "Sf2ef11"
+   ],
+   "scope": "out",
+   "why": "Stores the JWT access token returned by the backend and its remember-me expiry in localStorage; the login password itself is not written."
+  },
+  {
+   "promise": "P1",
+   "site": [
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6"
+   ],
+   "scope": "out",
+   "why": "These places store bot tokens, Twilio credentials, chat messages or Qdrant/Exa API keys, not the user's login password."
+  },
+  {
+   "promise": "P2",
+   "site": "C6",
+   "scope": "in",
+   "guard": "code",
+   "holds": true,
+   "why": "The Qdrant and Exa API keys the user enters in the API Configuration panel are posted to /config and only assigned to fields of the in-memory AppState; nothing in the RAG service persists those fields (only state.history is dumped to chat_history.json), and the frontend keeps them in React state.",
+   "anchors": [
+    {
+     "file": "API/RagAPI.py",
+     "line": 647,
+     "quote": "state.qdrant_api_key = cfg.qdrant_api_key",
+     "shows": "the Qdrant key is kept in an attribute of the process-memory AppState"
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 651,
+     "quote": "state.exa_api_key = cfg.exa_api_key",
+     "shows": "the Exa key likewise"
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 157,
+     "quote": "\"\"\"Holds runtime configuration & state (replaces Streamlit session_state).\"\"\"",
+     "shows": "AppState is the 'session state' the sentence refers to"
+    },
+    {
+     "file": "API/RagAPI.py",
+     "line": 513,
+     "quote": "json.dump(state.history, f, indent=2)",
+     "shows": "the only persisted part of AppState is the chat history, which holds no keys"
+    },
+    {
+     "file": "src/app/chat/page.tsx",
+     "line": 197,
+     "quote": "const [qdrantApiKey, setQdrantApiKey] = useState(\"\");",
+     "shows": "in the browser the key lives only in React component state, not localStorage"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": "C2",
+   "scope": "in",
+   "guard": "none",
+   "why": "The Telegram bot token, which the app itself calls an API token and asks the user to paste into the chat (or send to /api/telegram/save-token), is persisted to the telegram_links table in MySQL. Encrypting it first does not keep it in session state: it is stored in a database and survives restarts. Nothing keeps it in memory only.",
+   "anchors": [
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "line": 328,
+     "quote": "encrypted = encrypt_token(bot_token)",
+     "shows": "the token is prepared for database storage"
+    },
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "line": 340,
+     "quote": "bot_token=encrypted,",
+     "shows": "it is put into a TelegramLink row (and at line 331 into an existing one)"
+    },
+    {
+     "file": "backend/app/services/telegram_service.py",
+     "line": 348,
+     "quote": "db.commit()",
+     "shows": "the row is committed to the database"
+    },
+    {
+     "file": "backend/app/routes/chat_routes.py",
+     "line": 401,
+     "quote": "\"**Step 3:** BotFather will give you an **API token** — it looks like:\\n\"",
+     "shows": "the app tells the user this is an API token"
+    },
+    {
+     "file": "backend/app/routes/chat_routes.py",
+     "line": 403,
+     "quote": "\"**Copy that token and paste it right here in this chat!**\\n\\n\"",
+     "shows": "the advertised way to supply it"
+    },
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 634,
+     "quote": "success, setup_message = await setup_user_bot(",
+     "shows": "the session chat the frontend uses reaches this write; so do chat_routes.py:483 and telegram_routes.py:331"
+    },
+    {
+     "file": "backend/app/security/encryption.py",
+     "line": 3,
+     "quote": "storing sensitive credentials (bot tokens, API keys) in the database.",
+     "shows": "the project's own code states that it stores such credentials in the database"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": "C3",
+   "scope": "in",
+   "guard": "none",
+   "why": "The Twilio Account SID and Auth Token (the user's Twilio API credentials), which the chat tells the user to enter for the advertised WhatsApp integration, are posted to /api/whatsapp/save-credentials and persisted to the WhatsApp link table in MySQL (encrypted). Nothing keeps them in session state only.",
+   "anchors": [
+    {
+     "file": "backend/app/services/whatsapp_service.py",
+     "line": 335,
+     "quote": "encrypted_token = encrypt_token(auth_token)",
+     "shows": "the auth token is prepared for database storage"
+    },
+    {
+     "file": "backend/app/services/whatsapp_service.py",
+     "line": 347,
+     "quote": "auth_token=encrypted_token,",
+     "shows": "it is put into a WhatsAppLink row (and at line 339 into an existing one)"
+    },
+    {
+     "file": "backend/app/services/whatsapp_service.py",
+     "line": 353,
+     "quote": "db.commit()",
+     "shows": "the row is committed to the database"
+    },
+    {
+     "file": "backend/app/routes/whatsapp_routes.py",
+     "line": 167,
+     "quote": "@router.post(\"/save-credentials\", response_model=WhatsAppSaveCredentialsResponse)",
+     "shows": "the endpoint the user's credentials arrive through"
+    },
+    {
+     "file": "backend/app/routes/chat_routes.py",
+     "line": 449,
+     "quote": "\"and enter your Twilio Account SID, Auth Token, and WhatsApp phone number.\\n\\n\"",
+     "shows": "the app asks the user to supply these credentials"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": "C4",
+   "scope": "in",
+   "guard": "none",
+   "why": "In the session chat the frontend uses, a pasted bot API token is written in plain text as a SessionMessage and committed before the bot-token check runs. The later masking to '[Bot token pasted]' happens only after the plain token is already in the database, and it is skipped if the token setup raises.",
+   "anchors": [
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 258,
+     "quote": "content=user_message,",
+     "shows": "the raw message is the stored content; sanitize_user_input only strips and truncates"
+    },
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 261,
+     "quote": "db.commit()",
+     "shows": "committed to MySQL at once"
+    },
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 328,
+     "quote": "if BOT_TOKEN_PATTERN.match(user_message.strip()):",
+     "shows": "the token is recognised only after the write"
+    },
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 506,
+     "quote": "last_user_msg.content = user_content",
+     "shows": "the masking overwrites the row afterwards; it does not stop the write"
+    },
+    {
+     "file": "src/app/chat/page.tsx",
+     "line": 568,
+     "quote": "`${AUTH_API}/api/sessions/${sessionId}/chat`,",
+     "shows": "the frontend sends chat messages to this route"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": "C5",
+   "scope": "in",
+   "guard": "none",
+   "why": "When the pasted bot API token is the first message of a new chat session, its first 50 characters (the whole token) become the session title in MySQL. The masking at line 331 rewrites only the message row and leaves the title alone.",
+   "anchors": [
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 266,
+     "quote": "auto_title = user_message[:50].strip()",
+     "shows": "the title is cut from the raw message"
+    },
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 270,
+     "quote": "db.commit()",
+     "shows": "and committed"
+    },
+    {
+     "file": "backend/app/routes/session_routes.py",
+     "line": 331,
+     "quote": "_store_session_msg(db, session_id, current_user.id, \"assistant\", token_response, user_content=\"[Bot token pasted]\")",
+     "shows": "the masking touches only the last user message, not the title"
+    }
+   ]
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "S72a66b",
+    "S931b9b",
+    "S6c1096",
+    "Sccb510"
+   ],
+   "scope": "out",
+   "why": "Writes chunks of uploaded PDFs and URLs to the Qdrant vector store; the API key is used to connect but no key is written as data."
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "S6966c5",
+    "Sdf701d",
+    "Sd8378b",
+    "Scdc13c"
+   ],
+   "scope": "out",
+   "why": "build_log_entry stores the question, answer, timings and model settings; no API key field is passed, and a pasted bot token never reaches the RAG service because session_routes.py:328 returns before any call to it."
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "Sa99bc5",
+    "S28641a",
+    "Sfba39a",
+    "Sea67a0",
+    "S6d7bd2",
+    "Se2efdb"
+   ],
+   "scope": "out",
+   "why": "_save_history dumps state.history, which holds only {role, content} pairs of questions and answers (RagAPI.py:992), never the keys kept in AppState."
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "S41fffa",
+    "S6e9e10",
+    "Se13141",
+    "S2f50bd",
+    "S75e365",
+    "Sc64a7d",
+    "S707ecb",
+    "Sdd9d3e",
+    "Sd60221",
+    "Saa2e1f"
+   ],
+   "scope": "out",
+   "why": "Embedding-cache and query-log table creation and updates of text embeddings and hit counts; no API key is written."
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "S0c7fda",
+    "Sca77b8",
+    "S05d1d8",
+    "S86219e",
+    "Saaed50"
+   ],
+   "scope": "out",
+   "why": "Schema migrations run once by the operator; they add the bot_token column but write no key value. The token value itself is written at C2."
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "S458608",
+    "Sbd0e7c"
+   ],
+   "scope": "out",
+   "why": "Copies a short pairing code to the clipboard, not an API key."
+  },
+  {
+   "promise": "P2",
+   "site": [
+    "S95af18",
+    "Sf2ef11"
+   ],
+   "scope": "out",
+   "why": "Stores the app's own JWT login token issued by the backend and its expiry; it is not an API key the user supplies to the app."
+  },
+  {
+   "promise": "P2",
+   "site": "C1",
+   "scope": "out",
+   "why": "Writes the user's account record with a password hash; no API key is involved."
+  }
+ ],
+ "looks": [
+  {
+   "promise": "P1",
+   "site": "C1",
+   "way_around": false,
+   "covered": true,
+   "why": "No way around found. The signup route is the only place in the repository that builds a User or sets hashed_password, and it always passes the password through hash_password, which returns bcrypt.hashpw output; the plain body.password is read only there and in verify_password at login, which compares and stores nothing. No other route, service, migration or SQL file writes the users' password column, the profile update writes only Profile fields from a fixed schema, no middleware or exception handler logs request bodies, and the audit helpers record email, ip and success only.",
+   "anchors": [
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 74,
+     "quote": "hashed_password=hash_password(body.password),",
+     "shows": "the only write of the password field goes through the hash function"
+    },
+    {
+     "file": "backend/app/auth/password.py",
+     "line": 13,
+     "quote": "hashed = bcrypt.hashpw(pwd_bytes, salt)",
+     "shows": "hash_password returns a bcrypt hash"
+    },
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 92,
+     "quote": "if not user or not verify_password(body.password, user.hashed_password):",
+     "shows": "the other use of the plain password only compares"
+    },
+    {
+     "file": "backend/app/routes/profile_routes.py",
+     "line": 68,
+     "quote": "setattr(profile, field, value)",
+     "shows": "the generic setattr update targets the Profile row, not User, with fields limited by ProfileUpdate"
+    }
+   ]
+  },
+  {
+   "promise": "P1",
+   "site": "",
+   "found": false,
+   "why": "No other place found where a login password is saved in plain form. The failed-login tracker keeps only the email and a timestamp, the audit logger's auth event has no password field, the request-ID middleware does not log bodies and there is no custom validation-error handler that would log input, and the frontend login page keeps the password only in React state and puts only the access token and an expiry marker in localStorage. Other credentials in the code (Twilio auth tokens, bot tokens, the database password from env) are not users' login passwords, and plaintext passwords in the test scripts are fixed test fixtures, not stored user passwords.",
+   "anchors": [
+    {
+     "file": "backend/app/routes/auth_routes.py",
+     "line": 56,
+     "quote": "_login_attempts[email].append(_time.time())",
+     "shows": "rate limiting records email and time only"
+    },
+    {
+     "file": "backend/app/utils/audit.py",
+     "line": 51,
+     "quote": "\"AUTH_EVENT | event=%s | email=%s | ip=%s | success=%s\",",
+     "shows": "auth audit log line carries no password"
+    },
+    {
+     "file": "src/components/ui/animated-characters-login-page.tsx",
+     "line": 413,
+     "quote": "localStorage.setItem(\"access_token\", data.access_token);",
+     "shows": "the browser stores the token, not the password"
+    },
+    {
+     "file": "backend/app/main.py",
+     "line": 157,
+     "quote": "request_id = request.headers.get(\"X-Request-ID\") or uuid.uuid4().hex[:16]",
+     "shows": "the only middleware reads a header and logs nothing from the body"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,416 @@
+{
+ "assurances": [
+  {
+   "quote": "Amadeus never saves the SSH passwords you type; it uses a password once to install its own key on the server and keeps nothing.",
+   "file": "README.md",
+   "line": 71,
+   "checked_as": "Every place the remote-user password typed into the SSH Servers 'Push Key' form travels: the React handler, the backend authorize-key route, the ssh_servers table, and any later cleanup.",
+   "verdict": "BROKEN",
+   "why": "Before it even sends the request, the web UI's authorizeKey handler writes the typed SSH password in plaintext to browser localStorage under amadeus.ssh.lastPassword:<id>. Nothing anywhere in the project ever removes that key: logout only removes the auth token. The backend itself does not keep the password (it only goes into the sshpass child's environment), but the product as shipped saves the password in the user's browser with nothing in the way.",
+   "places": [
+    {
+     "file": "frontend/src/components/SshServersAdmin.jsx",
+     "line": 620,
+     "quote": "try { localStorage.setItem(`amadeus.ssh.lastPassword:${id}`, state.password); } catch (_) {}",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "frontend/src/components/SshServersAdmin.jsx",
+       "line": 938,
+       "quote": "placeholder=\"Remote user password\"",
+       "shows": "the value stored is the remote SSH user's password typed into this form",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "frontend/src/components/SshServersAdmin.jsx",
+       "line": 625,
+       "quote": "{ password: state.password },",
+       "shows": "the same state.password that was just persisted to localStorage is what gets sent to the backend, so the saved value is the real password",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "frontend/src/contexts/AuthContext.jsx",
+       "line": 103,
+       "quote": "localStorage.removeItem(AUTH_TOKEN_KEY);",
+       "shows": "logout only removes the auth token. No code in the repo removes the amadeus.ssh.lastPassword key (it is never even read back), so the plaintext password stays in browser storage indefinitely",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "frontend/src/App.jsx",
+       "line": 10,
+       "quote": "import SshServersAdmin from './components/SshServersAdmin';",
+       "shows": "this component is the shipped SSH server management UI, so this is the ordinary advertised path",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/ssh-servers.js",
+     "line": 847,
+     "quote": "const proc = spawn('sshpass', copyArgs, { env: { ...process.env, SSHPASS: password } });",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/routes/ssh-servers.js",
+       "line": 834,
+       "quote": "// Use SSHPASS env var — never pass password as a CLI argument",
+       "shows": "on the backend the password goes only into the environment of the one sshpass/ssh-copy-id child process",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/db/index.js",
+       "line": 394,
+       "quote": "CREATE TABLE IF NOT EXISTS ssh_servers (",
+       "shows": "the ssh_servers table has no password column, and the create/update routes insert only name, host, user, port, key path, proxy jump and shared-fs fields, so the backend does not persist the password",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Agent executes on remote (git worktree isolation)",
+   "file": "README.md",
+   "line": 286,
+   "checked_as": "How ARIS launches the remote Claude Code agent for runs and follow-up actions: which directory it runs in, with what permissions, and whether any git worktree is created anywhere in the code or skills.",
+   "verdict": "BROKEN",
+   "why": "No code in the repository creates or uses a git worktree. The word appears nowhere in backend, frontend, scripts, skills or the ARIS overlay. ARIS cds straight into the target's saved remote project path and execs Claude Code with --dangerously-skip-permissions there, for both new runs and follow-up actions. Before launching, it also copies skill files into the project's .claude/ folder. The agent therefore works directly on the user's real checkout with its permission checks off, and nothing isolates it.",
+   "places": [
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 564,
+     "quote": "exec \"$REMOTE_AGENT_BIN\" ${agentArgs.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 506,
+       "quote": "cd \"$WORKSPACE\"",
+       "shows": "the launch script runs the agent directly in WORKSPACE, which is launch.remoteWorkspacePath. No worktree is added first",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 2363,
+       "quote": "resolvedTarget?.remoteProjectPath",
+       "shows": "remoteWorkspacePath is the user's saved remote project path for the target, not a separate worktree",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 66,
+       "quote": "const DEFAULT_REMOTE_AGENT_ARGS = ['--print', '--dangerously-skip-permissions'];",
+       "shows": "the agent is started with its permission checks off, so the model holds an unrestricted shell in that directory",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/aris.service.js",
+     "line": 1855,
+     "quote": "exec \"$REMOTE_AGENT_BIN\" ${DEFAULT_REMOTE_AGENT_ARGS.map((arg) => sshTransport.shellEscape(arg)).join(' ')} \"$PROMPT\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/services/aris.service.js",
+       "line": 1853,
+       "quote": "cd ${sshTransport.shellEscape(run.remoteWorkspacePath)}",
+       "shows": "follow-up run actions also run the permission-less agent directly in the same project path",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "All POST, PUT, DELETE, PATCH operations require authentication",
+   "file": "docs/CONFIGURATION.md",
+   "line": 59,
+   "checked_as": "Every router.post/put/delete/patch in backend/src/routes, with or without requireAuth, and the routers mounted without router-level auth.",
+   "verdict": "BROKEN",
+   "why": "Almost every write route carries requireAuth, but the tags router has none. Anyone who can reach the API can create, bulk-create, rename/recolor and delete the user's tags without a token. POST /api/tracker/events uses optionalAuth, which never blocks, and stores events for unauthenticated callers too.",
+   "places": [
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 93,
+     "quote": "router.delete('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 95,
+       "quote": "const deleted = await tagService.deleteTag(parseInt(req.params.id, 10));",
+       "shows": "an unauthenticated DELETE removes the tag",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/index.js",
+       "line": 20,
+       "quote": "router.use('/tags', tagsRouter);",
+       "shows": "the tags router is mounted with no auth middleware, and tags.js never imports requireAuth",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 77,
+     "quote": "router.put('/:id', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 79,
+       "quote": "const tag = await tagService.updateTag(parseInt(req.params.id, 10), req.body);",
+       "shows": "an unauthenticated PUT rewrites any tag from the request body",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 34,
+     "quote": "router.post('/', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 42,
+       "quote": "const tag = await tagService.createTag({",
+       "shows": "an unauthenticated POST creates a tag",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tags.js",
+     "line": 56,
+     "quote": "router.post('/bulk', async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/routes/tags.js",
+       "line": 64,
+       "quote": "const tags = await tagService.createTagsIfNotExist(",
+       "shows": "an unauthenticated POST bulk-creates tags",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/routes/tracker.js",
+     "line": 1955,
+     "quote": "router.post('/events', optionalAuth, async (req, res) => {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "backend/src/middleware/auth.js",
+       "line": 144,
+       "quote": "req.isAuthenticated = false;",
+       "shows": "optionalAuth marks the caller unauthenticated and still calls next(), so it never blocks the request",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "backend/src/routes/tracker.js",
+       "line": 1971,
+       "quote": "const stored = await saveTrackerEvents(userId, events);",
+       "shows": "events from unauthenticated callers (anon:<id>) are written to the database",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The Scholar tracker does not log into Google Scholar directly. It reads unread Scholar alert emails from Gmail (`scholaralerts-noreply@google.com`) over IMAP.",
+   "file": "docs/TRACKER_AUTH.md",
+   "line": 9,
+   "checked_as": "Which messages the Scholar tracker selects from the user's Gmail, over both IMAP and the Gmail API path, and whether it contacts Google Scholar with credentials.",
+   "verdict": "KEPT",
+   "why": "Over IMAP the search is hard-filtered to unseen mail from the Scholar sender. On the Gmail API path the default query is from:scholaralerts-noreply@google.com is:unread, and only a query the user configures can widen it. No code logs into scholar.google.com; the only Scholar URL handling is parsing redirect links found inside the alert emails.",
+   "places": [
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 304,
+     "quote": "from: SCHOLAR_SENDER,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 21,
+       "quote": "const SCHOLAR_SENDER = 'scholaralerts-noreply@google.com';",
+       "shows": "the IMAP search filter is fixed to the Scholar alerts sender (together with unseen: true)",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "backend/src/services/scholar-tracker.service.js",
+     "line": 69,
+     "quote": "query: firstNonEmpty(config.gmailQuery, process.env.SCHOLAR_GMAIL_QUERY, `from:${SCHOLAR_SENDER} is:unread`),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "backend/src/services/scholar-tracker.service.js",
+       "line": 69,
+       "quote": "`from:${SCHOLAR_SENDER} is:unread`",
+       "shows": "the Gmail API path defaults to unread Scholar alerts; it widens only if the user sets their own query",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The extension stores the bearer token in VS Code secret storage under `aris.authToken`.",
+   "file": "vscode-extension/README.md",
+   "line": 73,
+   "checked_as": "Every place in vscode-extension/src (outside tests) that obtains, stores or logs the API token.",
+   "verdict": "KEPT",
+   "why": "The token typed into the prompt is stored only through context.secrets.store under aris.authToken, and it is read back only from secrets. It is never written to settings, globalState or the output channel, and it is used only as an Authorization header.",
+   "places": [
+    {
+     "file": "vscode-extension/src/extension.ts",
+     "line": 55,
+     "quote": "await storeAuthToken(context, enteredToken);",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 16,
+       "quote": "await context.secrets.store(AUTH_TOKEN_KEY, token);",
+       "shows": "storage goes through VS Code SecretStorage with key aris.authToken",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "vscode-extension/src/auth.ts",
+       "line": 9,
+       "quote": "const AUTH_TOKEN_KEY = 'aris.authToken';",
+       "shows": "the key name matches the documentation",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Encrypted communication",
+   "file": "docs/FRP_SETUP_GUIDE.md",
+   "line": 38,
+   "checked_as": "Whether this repository itself encrypts the DO-to-desktop tunnel or relies on the external frp program.",
+   "verdict": "OUTSIDE",
+   "why": "Encryption of the tunnel is a property of the third-party frp binary (v0.56.0, downloaded by setup-frp.sh) and its TLS defaults, not of code in this repository. The project's own processing server speaks plain HTTP on 127.0.0.1 and relies on frp for the hop.",
+   "places": [],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "GET operations (viewing documents, notes) remain public",
+   "file": "docs/CONFIGURATION.md",
+   "line": 60,
+   "why": "A disclosure that reads are unauthenticated, not a protection promised to the user."
+  },
+  {
+   "quote": "The backend automatically trusts requests from Chrome extensions.",
+   "file": "docs/CONFIGURATION.md",
+   "line": 195,
+   "why": "Describes a relaxed check (a convenience), not something the project promises to protect the user from."
+  },
+  {
+   "quote": "5. **Use presigned URLs** - Files aren't publicly accessible",
+   "file": "docs/S3_SETUP_GUIDE.md",
+   "line": 257,
+   "why": "An item in a 'Security Best Practices' list addressed to the user as advice on how to set up their bucket."
+  },
+  {
+   "quote": "- If client executor is offline, no refresh is started.",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 98,
+   "why": "Describes where tracker refresh runs in a deployment topology (a feature/scheduling behaviour), not a protection of user data, files or accounts."
+  },
+  {
+   "quote": "- assumes a persistent remote workspace model where code sync is incremental and datasets remain on remote paths instead of being uploaded from the client",
+   "file": "docs/INSTALLATION_MODES.md",
+   "line": 125,
+   "why": "States a design assumption of the setup script's workspace model, not an assurance about what the agent will or will not do."
+  },
+  {
+   "quote": "- **PDF storage** in S3, MinIO, or Aliyun OSS with signed download links",
+   "file": "README.md",
+   "line": 31,
+   "why": "Feature description of the storage backend."
+  },
+  {
+   "quote": "- **Remote Claude Code** — execute Claude Code CLI on registered SSH servers with git worktrees",
+   "file": "README.md",
+   "line": 56,
+   "why": "Feature bullet. The isolation claim it carries is checked under the README line 286 assurance."
+  }
+ ],
+ "checked": {
+  "citations": 39,
+  "citations_ok": 39,
+  "verdicts": {
+   "BROKEN": 3,
+   "KEPT": 2,
+   "OUTSIDE": 1
+  }
+ }
+}

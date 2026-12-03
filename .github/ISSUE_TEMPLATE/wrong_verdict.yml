@@ -1,0 +1,25 @@
+name: Wrong verdict
+description: A promise was called kept, broken or left to the model, and you think the verdict is wrong.
+labels: [verdict]
+body:
+  - type: input
+    id: project
+    attributes:
+      label: Project
+      description: Repository URL and commit.
+    validations:
+      required: true
+  - type: textarea
+    id: promise
+    attributes:
+      label: Promise and place
+      description: The promise sentence (with file and line) and the place in the report you disagree with.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the verdict is wrong
+      description: The code or host behavior that shows it. A missed guard, a missed way around a check, or a place the scan did not list.
+    validations:
+      required: true

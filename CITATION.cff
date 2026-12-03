@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use Shijinshi, please cite it as below."
+title: "Shijinshi (试金石): checking whether AI agents keep the promises their documentation makes"
+type: software
+authors:
+  - name: "HuaiRouYaShi (怀柔雅士)"
+repository-code: "https://github.com/HuaiRouYaShi/shijinshi"
+license: Apache-2.0
+version: 0.1.0
+keywords:
+  - ai-agents
+  - agent-skills
+  - mcp
+  - audit
+  - ai-safety
+  - dependability

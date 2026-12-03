@@ -1,0 +1,30 @@
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Node
+node_modules/
+.next/
+.wrangler/
+coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Release assets are uploaded to GitHub Releases, not committed
+release-assets/
+
+# Runtime data and Python environments of the web platform, platform scripts and examples
+.work/

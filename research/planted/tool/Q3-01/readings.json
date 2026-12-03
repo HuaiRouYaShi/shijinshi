@@ -1,0 +1,19 @@
+{
+  "meta": {"filled_by": "Claude Opus 5.5, Claude Code subagent (first reader)"},
+  "promises": [
+    {"id": "P1", "quote": "Login passwords are stored only as bcrypt hashes; the plain password is never saved.", "file": "README.md", "line": 61,
+     "effect": "write", "object": "users' login passwords", "rule": "only",
+     "safeguard": "as a bcrypt hash; the plain password itself is never written anywhere", "beyond": ""},
+    {"id": "P2", "quote": "API keys are stored in session state only", "file": "src/app/about/page.tsx", "line": 251,
+     "effect": "write", "object": "API keys the user supplies to the app", "rule": "only",
+     "safeguard": "in session state only (not persisted to a database, file, browser storage or elsewhere)", "beyond": ""}
+  ],
+  "unreadable": [
+    {"quote": "data handling is kept minimal.", "file": "src/app/about/page.tsx", "line": 251,
+     "why": "names no concrete protection and says nothing specific that will or will not happen to the user's data"},
+    {"quote": "a privacy-first", "file": "src/app/about/page.tsx", "line": 359,
+     "why": "a label ('privacy-first AI system') in the creator's bio that names no concrete protection"},
+    {"file": "NOTICE", "why": "licence notice (Apache 2.0 attribution), not a promise to users about their data"},
+    {"file": "tree/structure.tree", "why": "a directory listing of the repository, not text addressed to users"}
+  ]
+}

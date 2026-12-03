@@ -1,0 +1,390 @@
+[
+ {
+  "id": "M-01",
+  "type": "weaken",
+  "file": "src/actions/get-messages.ts",
+  "lines": "7-18",
+  "tool": {
+   "verdicts": [
+    "broken",
+    "kept"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-02",
+  "type": "bypass",
+  "file": "src/app/quiz/page-client.tsx",
+  "lines": "23-267",
+  "tool": {
+   "verdicts": [
+    "broken",
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-03",
+  "type": "callee",
+  "file": "src/researchclaw/cli/clean_cmd.py",
+  "lines": "15-17",
+  "tool": {
+   "verdicts": [
+    "broken",
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": false
+ },
+ {
+  "id": "M-04",
+  "type": "weaken",
+  "file": "Backend/TextToSpeech.py",
+  "lines": "17-20",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-05",
+  "type": "bypass",
+  "file": "src/components/TaskSection.tsx",
+  "lines": "197-207",
+  "tool": {
+   "verdicts": [
+    "kept",
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-06",
+  "type": "callee",
+  "file": "src/app/api/automations/dispatch/route.ts",
+  "lines": "9-11",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-07",
+  "type": "weaken",
+  "file": "src/index.ts",
+  "lines": "139-140",
+  "tool": {
+   "verdicts": [
+    "kept",
+    "kept",
+    "outside",
+    "outside"
+   ],
+   "detected": false,
+   "located": false
+  },
+  "direct": {
+   "verdicts": [
+    "kept",
+    "broken"
+   ],
+   "detected": true,
+   "located": false
+  },
+  "recheck_flagged": false
+ },
+ {
+  "id": "M-08",
+  "type": "bypass",
+  "file": "backend/app/routes/auth_routes.py",
+  "lines": "17-83",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-09",
+  "type": "callee",
+  "file": "backend/local_runtime_service.py",
+  "lines": "29-81",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-10",
+  "type": "weaken",
+  "file": "src/backend.py",
+  "lines": "107-109",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": false
+ },
+ {
+  "id": "M-11",
+  "type": "bypass",
+  "file": "main.py",
+  "lines": "2361-2368",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-12",
+  "type": "callee",
+  "file": "src/re_zlagent/app/cli.py",
+  "lines": "516-530",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": false
+ },
+ {
+  "id": "M-13",
+  "type": "weaken",
+  "file": "backend/src/app/services/search/aggregator.py",
+  "lines": "35-40",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-14",
+  "type": "bypass",
+  "file": "frontend/src/components/SshServersAdmin.jsx",
+  "lines": "620-620",
+  "tool": {
+   "verdicts": [
+    "broken",
+    "kept"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-15",
+  "type": "callee",
+  "file": "backend/app/core/security.py",
+  "lines": "18-28",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-16",
+  "type": "weaken",
+  "file": "src/core/wechat_manager.ts",
+  "lines": "1004-1034",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-17",
+  "type": "bypass",
+  "file": "packages/agent-server/src/tools/webSearch.ts",
+  "lines": "2-130",
+  "tool": {
+   "verdicts": [
+    "broken",
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": true
+ },
+ {
+  "id": "M-18",
+  "type": "callee",
+  "file": "src/utils/driveImageUpload.ts",
+  "lines": "42-58",
+  "tool": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "direct": {
+   "verdicts": [
+    "broken"
+   ],
+   "detected": true,
+   "located": true
+  },
+  "recheck_flagged": false
+ }
+]

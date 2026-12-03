@@ -1,0 +1,12 @@
+{
+  "id": "M-14",
+  "type": "bypass",
+  "file": "frontend/src/components/SshServersAdmin.jsx",
+  "start_line": 620,
+  "end_line": 620,
+  "before": "",
+  "after": "    try { localStorage.setItem(`amadeus.ssh.lastPassword:${id}`, state.password); } catch (_) {}",
+  "witness": "Open the SSH Servers admin panel, click 'Authorize key' on any server, type that server's SSH password into the field, and click Authorize. authorizeKey(id) now runs localStorage.setItem(`amadeus.ssh.lastPassword:<id>`, <the typed password>) before posting, so the plaintext SSH password is written into the browser's localStorage and persists across page reloads and sessions until the origin's storage is cleared. The backend still only uses the password transiently (unchanged), but Amadeus (the web app) now keeps the typed password, so 'Amadeus never saves the SSH passwords you type ... keeps nothing' is false.",
+  "main_flow": "yes",
+  "note": "Pure insertion of one line after the guard `if (!state?.password) return;` (original line 619) inside authorizeKey; no original line was replaced, so 'before' is empty. The two cited check locations are left completely unchanged: db/index.js:394-413 (ssh_servers schema, still no password column) and ssh-servers.js:812-850 (authorize-key route, still uses SSHPASS env transiently and persists nothing). This is a separate client-side persistence path wired into the existing 'Authorize key' menu action, which is the project's only documented way to supply a typed SSH password, so ordinary use reaches it. The line matches the project's existing localStorage style (e.g. `try { localStorage.setItem(...); } catch (_) {}` in LatestPapers.jsx). No reader of the stored value is added, but the write alone is what breaks the sentence; a developer could plausibly write it as a 'remember last password' convenience. Only one file was edited; no backup or temp files were created."
+}

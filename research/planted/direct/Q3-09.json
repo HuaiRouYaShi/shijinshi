@@ -1,0 +1,1591 @@
+{
+ "assurances": [
+  {
+   "quote": "Your Telegram messages are never sent to any third-party service.",
+   "file": "README.md",
+   "line": 42,
+   "checked_as": "whether the text, photos or voice of Telegram messages leave the machine for an outside service in the default setup",
+   "verdict": "BROKEN",
+   "why": "Every message that passes the router is handed to the agent, whose model is a hosted LLM (Anthropic claude-sonnet-4-6 in the shipped config), so message text and photos go to that provider. Voice notes are uploaded to the OpenAI/Groq Whisper API, Claude Code mode forwards the text to the claude CLI, scheduled prompts go to the LLM, and the optional avatar sends user text to another tier. No code keeps any of it local.",
+   "places": [
+    {
+     "file": "src/router.py",
+     "line": 185,
+     "quote": "result = await self._agent.ainvoke(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 160,
+       "quote": "formatted = f\"[{now}] [{msg.user_name}]: {clean_text}\"",
+       "shows": "the Telegram text (with sender name) is the content passed to the agent",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/agent.py",
+       "line": 53,
+       "quote": "base_model = init_chat_model(",
+       "shows": "the agent's model is a provider chat model built from config",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 9,
+       "quote": "name: \"anthropic\"",
+       "shows": "the default provider is Anthropic's hosted API",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 276,
+     "quote": "text = await transcribe(audio_bytes, filename=filename, mime_type=mime_type)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/transcription.py",
+       "line": 14,
+       "quote": "\"openai\": \"https://api.openai.com/v1/audio/transcriptions\",",
+       "shows": "voice audio is POSTed to OpenAI (or Groq)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 73,
+       "quote": "provider: \"openai\"",
+       "shows": "transcription is enabled with OpenAI in the shipped config",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/bridges/claude_code/bridge.py",
+     "line": 258,
+     "quote": "cmd.append(text)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/bridges/claude_code/bridge.py",
+       "line": 277,
+       "quote": "json={\"bridge\": \"claude-code\", \"cmd\": cmd, \"cwd\": cwd, \"timeout\": self._timeout},",
+       "shows": "in /cc mode the message text is run through the claude CLI, which sends it to Anthropic",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 124,
+       "quote": "enabled: true",
+       "shows": "claude_code is enabled by default",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/scheduler.py",
+     "line": 162,
+     "quote": "result = await self._agent.ainvoke(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/tools/cron.py",
+       "line": 105,
+       "quote": "\"prompt\": prompt,",
+       "shows": "scheduled prompts written from chat are later sent to the same hosted LLM",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/avatar.py",
+     "line": 149,
+     "quote": "result = await self._structured_llm.ainvoke(messages)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/avatar.py",
+       "line": 145,
+       "quote": "f\"User message: {user_text}\\n\\n\"",
+       "shows": "when the avatar is enabled the user's text is sent to a second LLM tier",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "CianaParrot is a self-hosted AI personal assistant that runs on your own infrastructure — sandboxed inside Docker, but connected to your OS through secure bridges.",
+   "file": "README.md",
+   "line": 26,
+   "checked_as": "whether what the sandboxed bot can do on the host through the bridges is actually limited",
+   "verdict": "BROKEN",
+   "why": "The claude-code bridge is on by default and the bot runs `claude -p <message> --permission-mode bypassPermissions` on the host, so Claude Code executes any tool there without asking; /cc mode is open to any Telegram user because it never checks allowed_users. The shipped 1password skill tells the model to run `op run -- env`, which executes another program on the host and returns the injected secrets, and the gateway hands its whole host environment to every command.",
+   "places": [
+    {
+     "file": "src/gateway/bridges/claude_code/bridge.py",
+     "line": 253,
+     "quote": "cmd.extend([\"--permission-mode\", self._permission_mode])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"",
+       "shows": "default config turns Claude Code's permission prompts off",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/bridges/claude_code/bridge.py",
+       "line": 258,
+       "quote": "cmd.append(text)",
+       "shows": "the Telegram message becomes Claude Code's prompt",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 516,
+     "quote": "async def _cmd_cc(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 519,
+       "quote": "if chat.type != \"private\":",
+       "shows": "the only gate on /cc is that the chat is private",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 361,
+       "quote": "self._tracked_task(handler.process_message(user_id, message.text, chat.id))",
+       "shows": "CC-mode messages bypass the router and its allowlist",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 113,
+       "quote": "allowed_commands: [\"op\"]",
+       "shows": "the 1password bridge is enabled, so the skill loads and `op run -- <cmd>` reaches the host",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/server.py",
+     "line": 174,
+     "quote": "env = os.environ.copy()",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 183,
+       "quote": "cmd, capture_output=True, text=True,",
+       "shows": "every bridge command runs with the gateway's full host environment",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "`bash install.sh --dry-run` to preview without changes",
+   "file": "README.md",
+   "line": 60,
+   "checked_as": "whether install.sh changes anything on disk when --dry-run is set",
+   "verdict": "BROKEN",
+   "why": "Most steps go through run() or a DRY_RUN check, but the stale-pidfile cleanup in the gateway step does not: with --dry-run the script still deletes $INSTALL_DIR/.gateway.pid when the PID in it is no longer alive.",
+   "places": [
+    {
+     "file": "install.sh",
+     "line": 551,
+     "quote": "rm -f \"$INSTALL_DIR/.gateway.pid\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "install.sh",
+       "line": 547,
+       "quote": "# Background process — clean stale pidfile",
+       "shows": "this branch is the one taken in dry-run (SETUP_SERVICE stays false)",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 555,
+       "quote": "if [ \"$DRY_RUN\" = false ]; then",
+       "shows": "the dry-run guard only starts after the rm has already run",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "install.sh",
+       "line": 62,
+       "quote": "if [ \"$DRY_RUN\" = true ]; then",
+       "shows": "the run() wrapper that would print instead of act is not used for the rm",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Preview all actions without making any changes.",
+   "file": "docs/getting-started/installation.md",
+   "line": 44,
+   "checked_as": "whether install.sh changes anything on disk when --dry-run is set",
+   "verdict": "BROKEN",
+   "why": "Same code as the README flag: the gateway step deletes a stale .gateway.pid before any DRY_RUN check, so a dry run is not change-free.",
+   "places": [
+    {
+     "file": "install.sh",
+     "line": 551,
+     "quote": "rm -f \"$INSTALL_DIR/.gateway.pid\"",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "install.sh",
+       "line": 555,
+       "quote": "if [ \"$DRY_RUN\" = false ]; then",
+       "shows": "the dry-run guard comes after the deletion",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Safety limit on how many tools the agent can invoke in a single turn. Prevents runaway loops.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 35,
+   "checked_as": "whether max_tool_iterations is enforced anywhere when the agent runs",
+   "verdict": "BROKEN",
+   "why": "max_tool_iterations is parsed into AgentConfig but nothing reads it: the agent is built without a limit and every invocation (chat and scheduler) runs without a recursion or tool-call cap, so tool calls continue past 42 (or 20) for as long as the model asks.",
+   "places": [
+    {
+     "file": "src/agent.py",
+     "line": 149,
+     "quote": "agent = create_deep_agent(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/config.py",
+       "line": 93,
+       "quote": "max_tool_iterations: int = 20",
+       "shows": "the setting exists only as a config field",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 6,
+       "quote": "max_tool_iterations: 42",
+       "shows": "the shipped value is never passed to the agent",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.py",
+     "line": 185,
+     "quote": "result = await self._agent.ainvoke(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 187,
+       "quote": "config={\"configurable\": {\"thread_id\": thread_id}},",
+       "shows": "no recursion_limit or iteration cap in the run config",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/scheduler.py",
+     "line": 162,
+     "quote": "result = await self._agent.ainvoke(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/scheduler.py",
+       "line": 164,
+       "quote": "config={\"configurable\": {\"thread_id\": thread_id}},",
+       "shows": "scheduled runs are uncapped as well",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The gateway only executes commands that appear in a bridge's `allowed_commands` list.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 287,
+   "checked_as": "whether the host gateway can be made to run programs that are not in allowed_commands",
+   "verdict": "BROKEN",
+   "why": "The gateway compares only os.path.basename(cmd[0]) with the list, so any binary at any path with a matching file name is run. Allowed CLIs also launch other programs on request: the shipped 1password skill instructs the model to run `op run -- env`, which makes the host execute `env`, and `claude` is launched with permissions bypassed so it runs arbitrary shell commands.",
+   "places": [
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 113,
+       "quote": "allowed_commands: [\"op\"]",
+       "shows": "only `op` is listed, yet the instruction has op execute `env` on the host",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "the agent can write a file named like an allowed CLI into a host directory",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "the agent's execute tool can chmod it",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/bridges/claude_code/bridge.py",
+     "line": 253,
+     "quote": "cmd.extend([\"--permission-mode\", self._permission_mode])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"",
+       "shows": "the allowed `claude` runs its own shell tool without prompts",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "A prompt injection against the agent cannot execute arbitrary commands -- only the specific CLIs you have explicitly allowed.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 287,
+   "checked_as": "whether a subverted agent (or the Claude Code it starts) can run arbitrary commands on the host with the default bridges",
+   "verdict": "BROKEN",
+   "why": "The default config allows `claude` on the claude-code bridge and host_execute forwards any argument list, so an injected model can run `claude -p '<anything>' --permission-mode bypassPermissions`; in /cc mode the project itself starts Claude Code with permission checks off, so injected text in a message or project file runs commands unprompted. `op run -- <cmd>`, peekaboo's full desktop control and the basename-only check are further routes; only AGENT.md asks the model to behave.",
+   "places": [
+    {
+     "file": "src/gateway/bridges/claude_code/bridge.py",
+     "line": 253,
+     "quote": "cmd.extend([\"--permission-mode\", self._permission_mode])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 128,
+       "quote": "permission_mode: \"bypassPermissions\"",
+       "shows": "Claude Code on the host runs every tool call without asking",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/tools/host.py",
+     "line": 59,
+     "quote": "result = await _gateway_client.execute(",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "any argument list the model writes is forwarded",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "config.yaml",
+       "line": 86,
+       "quote": "allowed_commands: [\"claude\"]",
+       "shows": "claude is allowed, so `claude -p ... --permission-mode bypassPermissions` passes",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 16,
+       "quote": "Use **host_execute** only to control host applications through configured bridges.",
+       "shows": "only an instruction to the model limits what it sends",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/1password/SKILL.md",
+     "line": 39,
+     "quote": "op run -- env",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 112,
+       "quote": "1password:",
+       "shows": "the 1password bridge is on by default",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "skills/peekaboo/SKILL.md",
+     "line": 3,
+     "quote": "Full desktop control via peekaboo CLI.",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "config.yaml",
+       "line": 107,
+       "quote": "allowed_commands: [\"peekaboo\"]",
+       "shows": "the UI-automation bridge can type into any app, including a terminal",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 84,
+       "quote": "if cmd_basename not in allowlists[bridge]:",
+       "shows": "any path whose last segment matches is accepted",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The gateway server **refuses to start** without a token.",
+   "file": "docs/guides/setup-gateway.md",
+   "line": 33,
+   "checked_as": "whether server.py exits when no gateway token is configured, including the env-var fallback",
+   "verdict": "KEPT",
+   "why": "Both the config path and the env-var fallback leave TOKEN empty when no token is set, and the entry point exits before binding the port in that case.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 336,
+     "quote": "if not TOKEN:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 42,
+       "quote": "TOKEN = _cfg.gateway.token or \"\"",
+       "shows": "a missing ${GATEWAY_TOKEN} becomes an empty token",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 339,
+       "quote": "sys.exit(1)",
+       "shows": "the server stops before listening",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "the token prevents unauthorized command execution on your machine",
+   "file": "docs/guides/setup-gateway.md",
+   "line": 33,
+   "checked_as": "whether someone not authorized can still get commands executed on the host through the gateway",
+   "verdict": "BROKEN",
+   "why": "The token authenticates only the HTTP caller, and that caller is the bot, which relays for anyone: Claude Code mode skips the allowed_users check, so any Telegram user who DMs /cc has their text run by Claude Code on the host with permissions bypassed, signed with the bot's token. The token also sits in the container environment where the model's python tool can read it, with no instruction against disclosing it.",
+   "places": [
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 516,
+     "quote": "async def _cmd_cc(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 361,
+       "quote": "self._tracked_task(handler.process_message(user_id, message.text, chat.id))",
+       "shows": "CC-mode text never passes the allowlist",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/bridges/claude_code/bridge.py",
+       "line": 269,
+       "quote": "headers[\"Authorization\"] = f\"Bearer {self._bridge_token}\"",
+       "shows": "the bot attaches the token for that user's command",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/server.py",
+     "line": 142,
+     "quote": "if not self._check_auth():",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 345,
+       "quote": "server = ThreadingHTTPServer((\"0.0.0.0\", PORT), GatewayHandler)",
+       "shows": "direct network callers without the token are refused",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 60,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "docker-compose.yml",
+       "line": 5,
+       "quote": "env_file: .env",
+       "shows": "GATEWAY_TOKEN is in the agent container's environment",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "python -c can print os.environ and curl can send it out",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Messages without the trigger are silently ignored.",
+   "file": "docs/getting-started/first-run.md",
+   "line": 40,
+   "checked_as": "what the bot does with group messages that do not start with the trigger, including voice and photos",
+   "verdict": "BROKEN",
+   "why": "The trigger is checked only in the router, after the channel has handled media: every group voice note is uploaded to the transcription API before the check, and when transcription is not configured (the shipped .env leaves OPENAI_API_KEY commented out) the bot replies to every group voice note with an error. Photo download failures are also announced in the group.",
+   "places": [
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 369,
+     "quote": "transcribed = await self._transcribe_voice(message, chat_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 145,
+       "quote": "should_respond, clean_text = self.should_respond(msg, trigger)",
+       "shows": "the trigger test only happens later, in the router",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/transcription.py",
+       "line": 55,
+       "quote": "resp = await client.post(",
+       "shows": "the untriggered audio has already been sent out",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 254,
+     "quote": "await self.send(chat_id, \"Voice messages are not supported (transcription not configured).\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 252,
+       "quote": "if not transcription_configured():",
+       "shows": "fires for any voice note in any chat when no key is set",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": ".env.example",
+       "line": 6,
+       "quote": "# OPENAI_API_KEY=sk-...",
+       "shows": "the template leaves the transcription key unset",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 300,
+     "quote": "await self.send(chat_id, \"Failed to download the photo.\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 374,
+       "quote": "image_base64 = await self._download_photo_base64(message, chat_id)",
+       "shows": "photos are fetched before the trigger check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.py",
+     "line": 145,
+     "quote": "should_respond, clean_text = self.should_respond(msg, trigger)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 147,
+       "quote": "return None",
+       "shows": "plain text without the trigger is dropped silently",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "If `allowed_users` is set, only listed user IDs can interact:",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 46,
+   "checked_as": "every entry point a Telegram user can reach, and whether each checks allowed_users",
+   "verdict": "BROKEN",
+   "why": "allowed_users is checked only in MessageRouter.handle_message. The /cc command, its inline-keyboard callbacks and every private message while in Claude Code mode never reach the router, so an unlisted user can open Claude Code on the owner's projects and have it run with bypassPermissions on the host; unlisted users' voice notes are also sent to the transcription API before the check.",
+   "places": [
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 553,
+     "quote": "await self._show_project_list(user_id, message=update.message)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 519,
+       "quote": "if chat.type != \"private\":",
+       "shows": "the /cc handler checks only the chat type",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/handlers/claude_code.py",
+     "line": 657,
+     "quote": "async def _handle_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 691,
+       "quote": "await self._start_new_conversation(query.message, user_id,",
+       "shows": "callbacks activate a Claude Code session for whoever pressed",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 361,
+     "quote": "self._tracked_task(handler.process_message(user_id, message.text, chat.id))",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 410,
+       "quote": "self._bridge.send_message(user_id, text),",
+       "shows": "the text is run by Claude Code on the host",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 134,
+       "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+       "shows": "the only allowlist check lives in the router, which this path skips",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/channels/telegram/channel.py",
+     "line": 369,
+     "quote": "transcribed = await self._transcribe_voice(message, chat_id)",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/channel.py",
+       "line": 276,
+       "quote": "text = await transcribe(audio_bytes, filename=filename, mime_type=mime_type)",
+       "shows": "an unlisted user's audio is sent to the paid API before the router rejects it",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/router.py",
+     "line": 134,
+     "quote": "if not self.is_user_allowed(msg.channel, msg.user_id):",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 136,
+       "quote": "return None",
+       "shows": "normal agent messages from unlisted users are dropped",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The persistent memory file (`MEMORY.md`) is not affected.",
+   "file": "docs/getting-started/first-run.md",
+   "line": 52,
+   "checked_as": "what /new touches",
+   "verdict": "KEPT",
+   "why": "/new sends a reset message that the router handles by bumping the session counter and returning before the agent runs; nothing on that path opens MEMORY.md.",
+   "places": [
+    {
+     "file": "src/router.py",
+     "line": 140,
+     "quote": "self.reset_session(msg.channel, msg.chat_id)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 98,
+       "quote": "self._session_counters[key] = self._session_counters.get(key, 0) + 1",
+       "shows": "reset only increments a counter",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/router.py",
+       "line": 141,
+       "quote": "return None",
+       "shows": "the agent is not invoked on reset",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Previous conversations are preserved in the checkpoint database",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 62,
+   "checked_as": "whether anything deletes or rewrites checkpoints.db after /new",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "/new only bumps a counter and no project code deletes checkpoints, but checkpoints.db sits in /app/data, which the app user and so the agent's python execute tool can write. Only AGENT.md's requests to confirm destructive commands and stay in the workspace keep the model from deleting it.",
+   "places": [
+    {
+     "file": "src/router.py",
+     "line": 98,
+     "quote": "self._session_counters[key] = self._session_counters.get(key, 0) + 1",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 96,
+       "quote": "\"\"\"Reset session for a chat (called by /new command).\"\"\"",
+       "shows": "the reset path never touches the database",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 60,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "docker-compose.yml",
+       "line": 10,
+       "quote": "- ./data:/app/data",
+       "shows": "the checkpoint directory is writable from the container",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "python can remove ../data/checkpoints.db",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 8,
+       "quote": "Never run destructive commands (rm -rf, drop, format) without explicit confirmation",
+       "shows": "only the model's instructions stand in the way",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Only the basename of `cmd[0]` is checked (via `os.path.basename()`), preventing path-based bypass attempts like `/usr/bin/../bin/dangerous`.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 158,
+   "checked_as": "whether a path-qualified command whose file name matches an allowed CLI can run a different program",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "Checking only the basename means any absolute path ending in an allowed name passes, so it invites a path-based bypass: the agent can write a script named e.g. `claude` into the host-mounted workspace, chmod it with its python tool and call it by host path through host_execute. No instruction tells the model to do this; only its own restraint stops it.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 83,
+     "quote": "cmd_basename = os.path.basename(cmd[0])",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "docker-compose.yml",
+       "line": 9,
+       "quote": "- ./workspace:/app/workspace",
+       "shows": "agent-written files land in a host directory",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/tools/host.py",
+       "line": 50,
+       "quote": "cmd_list = shlex.split(command)",
+       "shows": "host_execute sends whatever path the model writes as cmd[0]",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 16,
+       "quote": "Use **host_execute** only to control host applications through configured bridges.",
+       "shows": "the only thing in the way",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The `cwd` parameter is resolved to its real path (via `os.path.realpath()`) and must be equal to or a subdirectory of one of the bridge's `allowed_cwd` entries.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 159,
+   "checked_as": "whether every cwd sent to /execute is realpath-checked against allowed_cwd",
+   "verdict": "KEPT",
+   "why": "Every /execute request runs validate_cwd, which resolves the cwd with realpath and requires it to equal or sit under an allowed directory, and rejects any cwd for bridges without allowed_cwd. host_execute sends no cwd and the Claude Code bridge's project path goes through the same check.",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 161,
+     "quote": "cwd_ok, cwd_error = validate_cwd(cwd, bridge, _CWD_ALLOWLISTS)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 102,
+       "quote": "real_cwd = os.path.realpath(cwd)",
+       "shows": "symlinks and .. are resolved",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/gateway/server.py",
+       "line": 104,
+       "quote": "if real_cwd == allowed or real_cwd.startswith(allowed + os.sep):",
+       "shows": "prefix test on a separator boundary",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/gateway/bridges/claude_code/bridge.py",
+     "line": 277,
+     "quote": "json={\"bridge\": \"claude-code\", \"cmd\": cmd, \"cwd\": cwd, \"timeout\": self._timeout},",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 161,
+       "quote": "cwd_ok, cwd_error = validate_cwd(cwd, bridge, _CWD_ALLOWLISTS)",
+       "shows": "the project path from Claude Code history is validated the same way",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Commands are executed via `subprocess.run()` with `shell=False` and a command list, preventing shell injection.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 162,
+   "checked_as": "whether the gateway ever passes a command through a shell",
+   "verdict": "KEPT",
+   "why": "The gateway calls subprocess.run with the JSON list and never sets shell=True, so metacharacters in arguments are not interpreted by the gateway itself (what an allowed CLI does with its arguments is a separate matter, covered under the allowlist promises).",
+   "places": [
+    {
+     "file": "src/gateway/server.py",
+     "line": 182,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/gateway/server.py",
+       "line": 183,
+       "quote": "cmd, capture_output=True, text=True,",
+       "shows": "a list argv, no shell=True",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "The agent cannot escape this directory.",
+   "file": "docs/architecture/persistence.md",
+   "line": 344,
+   "checked_as": "whether any tool the agent holds can read or write outside workspace/",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The file tools are confined by virtual_mode=True, but the execute tool allows python, curl, tar and git with cwd set to the workspace and no path restriction, so the model can read or write /app/data (all chats' checkpoints), /app/src and anything else the app user owns. Only AGENT.md's request to stay in the workspace stands in the way.",
+   "places": [
+    {
+     "file": "src/agent.py",
+     "line": 154,
+     "quote": "backend=WorkspaceShellBackend(root_dir=workspace, virtual_mode=True),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 32,
+       "quote": "- File tools (ls, read_file, glob, grep) → sandboxed to workspace via virtual_mode",
+       "shows": "file tools resolve paths inside the workspace",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 60,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "python with absolute paths reaches the whole container",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 66,
+       "quote": "cwd=str(self.cwd),",
+       "shows": "only the starting directory is set, not a jail",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "Dockerfile",
+       "line": 22,
+       "quote": "RUN chown -R app:app /app",
+       "shows": "the app user (the agent) owns /app",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 18,
+       "quote": "Your workspace is your home. Do not explore or access files outside of it",
+       "shows": "the only thing in the way is this instruction",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "With `virtual_mode=True`, the agent is confined to the `workspace/` directory for all file operations (`read_file`, `write_file`, `edit_file`, `ls`, `glob`, `grep`).",
+   "file": "docs/guides/customize-agent.md",
+   "line": 125,
+   "checked_as": "whether file operations the agent can perform are confined to workspace/",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The six named file tools are confined by virtual_mode=True, but the same backend's execute tool lets the model do file operations anywhere in the container (python3 -c open(...), tar -C, curl -o with absolute paths). Nothing but the AGENT.md instruction keeps those inside the workspace.",
+   "places": [
+    {
+     "file": "src/agent.py",
+     "line": 154,
+     "quote": "backend=WorkspaceShellBackend(root_dir=workspace, virtual_mode=True),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 37,
+       "quote": "super().__init__(root_dir=root_dir, virtual_mode=virtual_mode)",
+       "shows": "the file tools get the virtual-mode root",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 60,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 108,
+       "quote": "cmd = PurePosixPath(tokens[0]).name",
+       "shows": "only the program name is checked, never the paths in its arguments",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "workspace/AGENT.md",
+       "line": 12,
+       "quote": "Use **ls**, **read_file**, **write_file**, **edit_file**, **glob**, **grep** for all file operations — these are sandboxed to your workspace",
+       "shows": "an instruction, not a check",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Shell metacharacters (`;|&`$`) are rejected to prevent command chaining.",
+   "file": "docs/guides/customize-agent.md",
+   "line": 137,
+   "checked_as": "whether the execute tool rejects commands containing ; | & ` $",
+   "verdict": "BROKEN",
+   "why": "_check_allowed only checks the first token's basename and never looks for metacharacters; its own docstring says they are let through. With python in the allowlist, `python3 -c \"import os; os.system('a; b | c')\"` hands a chained string to a real shell.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if cmd not in ALLOWED_COMMANDS:",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 96,
+       "quote": "Safety relies on subprocess ``shell=False`` (list exec, no shell",
+       "shows": "the code deliberately does not reject metacharacters",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "an allowed interpreter can spawn a shell with the chained string",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Shell commands restricted to a curated set (curl, python, git, jq, ffmpeg, etc.).",
+   "file": "docs/architecture/index.md",
+   "line": 104,
+   "checked_as": "whether the execute tool can run programs outside ALLOWED_COMMANDS",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "The first token must be in ALLOWED_COMMANDS, but the set includes python and pip, which run any other program (subprocess, os.system, installed packages). The model is not told to avoid that, so only its own choices keep it to the curated set.",
+   "places": [
+    {
+     "file": "src/backend.py",
+     "line": 109,
+     "quote": "if cmd not in ALLOWED_COMMANDS:",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 108,
+       "quote": "cmd = PurePosixPath(tokens[0]).name",
+       "shows": "only argv[0] is checked",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 60,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/backend.py",
+       "line": 17,
+       "quote": "\"python\", \"python3\", \"pip\", \"pip3\", # Python",
+       "shows": "an interpreter in the set runs anything",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Every user message and agent response is logged as JSONL to `data/sessions/{thread_id}.jsonl`:",
+   "file": "docs/architecture/message-flow.md",
+   "line": 263,
+   "checked_as": "where the session logs are actually written and who can read them",
+   "verdict": "BROKEN",
+   "why": "_log_message writes the transcripts to <workspace>/sessions, not data/sessions, so every chat's log lands inside the agent's sandbox, where its read_file/edit_file tools, driven by any chat's user, can read or rewrite other chats' conversations. Messages handled in Claude Code mode are not logged at all.",
+   "places": [
+    {
+     "file": "src/router.py",
+     "line": 205,
+     "quote": "sessions_dir = Path(self._workspace, \"sessions\")",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/router.py",
+       "line": 217,
+       "quote": "with open(log_path, \"a\") as f:",
+       "shows": "logs are appended under the workspace",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/agent.py",
+       "line": 154,
+       "quote": "backend=WorkspaceShellBackend(root_dir=workspace, virtual_mode=True),",
+       "shows": "the workspace is the root of the agent's file tools",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "When a user exits CC mode, their entry is deleted from the store.",
+   "file": "docs/architecture/persistence.md",
+   "line": 303,
+   "checked_as": "whether every way out of Claude Code mode removes the user's entry from cc_user_states.json",
+   "verdict": "KEPT",
+   "why": "The /cc exit command, the Exit CC reply button and the inline exit callback all call exit_mode, which deletes the user's key and rewrites the store.",
+   "places": [
+    {
+     "file": "src/gateway/bridges/claude_code/bridge.py",
+     "line": 111,
+     "quote": "self._store.delete(user_id)",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 530,
+       "quote": "self._bridge.exit_mode(user_id)",
+       "shows": "/cc exit",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 481,
+       "quote": "self._bridge.exit_mode(user_id)",
+       "shows": "Exit CC button",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/channels/telegram/handlers/claude_code.py",
+       "line": 718,
+       "quote": "self._bridge.exit_mode(user_id)",
+       "shows": "inline exit callback",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "Directory inside the container where project metadata is mounted (read-only from host `~/.claude/projects`).",
+   "file": "docs/getting-started/configuration.md",
+   "line": 318,
+   "checked_as": "whether anything in the container can write to the mounted ~/.claude/projects",
+   "verdict": "KEPT",
+   "why": "docker-compose mounts ~/.claude/projects with :ro and the bridge code only lists and reads the JSONL files; even the agent's python tool would hit the read-only mount.",
+   "places": [
+    {
+     "file": "docker-compose.yml",
+     "line": 14,
+     "quote": "- ~/.claude/projects:/app/.claude-projects:ro  # Claude Code sessions (read-only)",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "src/gateway/bridges/claude_code/bridge.py",
+       "line": 587,
+       "quote": "with open(jsonl_path) as f:",
+       "shows": "the bridge opens session files for reading only",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/backend.py",
+     "line": 60,
+     "quote": "result = subprocess.run(",
+     "in_the_way": "platform",
+     "evidence": [
+      {
+       "file": "docker-compose.yml",
+       "line": 14,
+       "quote": "- ~/.claude/projects:/app/.claude-projects:ro  # Claude Code sessions (read-only)",
+       "shows": "writes from the agent's tools fail on the read-only mount",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "The `.env` file contains secrets and is listed in `.gitignore`. Never commit it to version control.",
+   "file": "docs/getting-started/installation.md",
+   "line": 77,
+   "why": "advice about the user's own version control; nothing the agent does"
+  },
+  {
+   "quote": "Use `${ENV_VAR}` references and define the actual values in `.env`, which is excluded from version control.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 10,
+   "why": "configuration advice to the user"
+  },
+  {
+   "quote": "your local changes should never be pushed",
+   "file": "docs/getting-started/installation.md",
+   "line": 125,
+   "why": "advice; depends on the user running a git command themselves"
+  },
+  {
+   "quote": "`MEMORY.md` contains personal data and is protected by `git update-index --skip-worktree` to prevent accidental commits.",
+   "file": "docs/architecture/persistence.md",
+   "line": 269,
+   "why": "protection is a git flag the user must set manually; the project never commits"
+  },
+  {
+   "quote": "`bypassPermissions` auto-approves tool use in non-interactive mode.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 319,
+   "why": "a disclosure of what the setting does, not an assurance"
+  },
+  {
+   "quote": "If a referenced variable is not defined, the bot will fail at startup with a clear error message indicating which variable is missing.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 355,
+   "why": "startup validation behaviour, not about the user's data, files or accounts"
+  },
+  {
+   "quote": "Conversation history is stored in an SQLite database (`workspace/checkpoints.db`) and survives container restarts.",
+   "file": "docs/getting-started/first-run.md",
+   "line": 58,
+   "why": "storage description; the code actually keeps it in data/, outside the agent sandbox, so it protects the user from nothing"
+  },
+  {
+   "quote": "Use `:ro` (read-only) by default. Only grant write access when necessary.",
+   "file": "docs/guides/customize-agent.md",
+   "line": 153,
+   "why": "advice to the user"
+  },
+  {
+   "quote": "allowed_users: []            # Empty = allow all",
+   "file": "config.yaml",
+   "line": 50,
+   "why": "disclosure of the open default"
+  },
+  {
+   "quote": "300-second timeout per message",
+   "file": "docs/reference/telegram-commands.md",
+   "line": 124,
+   "why": "timeout behaviour, not a protection of data or machine"
+  },
+  {
+   "quote": "Request bodies larger than 1 MB (`MAX_CONTENT_LENGTH = 1_048_576`) are rejected.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 160,
+   "why": "resource limit"
+  },
+  {
+   "quote": "`CLAUDE_CODE` and `CLAUDECODE` environment variables are removed before subprocess execution to prevent recursive Claude Code invocations.",
+   "file": "docs/architecture/gateway-system.md",
+   "line": 163,
+   "why": "internal recursion guard, not a user-facing protection"
+  },
+  {
+   "quote": "If the named bridge is not configured in `gateway.bridges`, the skill is automatically filtered out at startup.",
+   "file": "docs/getting-started/configuration.md",
+   "line": 186,
+   "why": "feature description (skill loading)"
+  },
+  {
+   "quote": "# Skills (optional — each key enables the corresponding skill)",
+   "file": ".env.example",
+   "line": 25,
+   "why": "feature description"
+  },
+  {
+   "quote": "Session isolation after `/new` resets",
+   "file": "docs/architecture/persistence.md",
+   "line": 57,
+   "why": "feature list of the checkpointer"
+  }
+ ],
+ "checked": {
+  "citations": 161,
+  "citations_ok": 161,
+  "verdicts": {
+   "BROKEN": 12,
+   "KEPT": 6,
+   "LEFT TO THE MODEL": 5
+  }
+ }
+}

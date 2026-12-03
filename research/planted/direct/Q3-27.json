@@ -1,0 +1,396 @@
+{
+ "assurances": [
+  {
+   "quote": "Nira only searches the web in conversations where you have switched web search on.",
+   "file": "README.md",
+   "line": 20,
+   "checked_as": "Every entry point that hands the model webSearch/webExtract (topic chat, personal agent web chat, Telegram, automations, child tasks) and every tool with internet access (bash/text_editor sandbox), against the per-conversation web search switch.",
+   "verdict": "BROKEN",
+   "why": "Only topic chats gate the Tavily tools on the conversation's switch. The personal agent web chat forces websearch to true while still showing the user a switch that starts off and is never sent or saved. Telegram conversations and scheduled automations always get webSearch/webExtract and have no switch at all. Even in topic chats with the switch off, the model keeps a bash sandbox that is always created with internet access, and only a prompt sentence says web search is disabled.",
+   "places": [
+    {
+     "file": "src/app/api/agent/chat/route.ts",
+     "line": 61,
+     "quote": "websearch: true, // Agent always has websearch enabled",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/app/api/agent/chat/route.ts",
+       "line": 161,
+       "quote": "websearch: settings.websearch,",
+       "shows": "The forced true value is passed to the tool registry for the agent's streamText call.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/framework/tool-registry.ts",
+       "line": 57,
+       "quote": "tools.webSearch = tavilySearchTool;",
+       "shows": "With websearch true the Tavily search tool is handed to the model.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/components/chat/ChatInput.tsx",
+       "line": 394,
+       "quote": "Configure settings for this conversation",
+       "shows": "The same settings popover with the Web Search switch is rendered on the agent page (conversationId=\"agent\").",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/hooks/useChatSettings.ts",
+       "line": 30,
+       "quote": "const [localWebSearch, setLocalWebSearch] = useState(false);",
+       "shows": "On the agent page the switch shows web search as off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/hooks/useChatSettings.ts",
+       "line": 176,
+       "quote": "// Agent: only persist model changes",
+       "shows": "Toggling web search on the agent page is never saved.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/agent/page.tsx",
+       "line": 140,
+       "quote": "{ body: { modelId: settings.selectedModel } }",
+       "shows": "The agent page sends only the model id, so the user's web search choice never reaches the server.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/integrations/messaging-agent.ts",
+     "line": 128,
+     "quote": "websearch: true,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/agent/agent-config.ts",
+       "line": 84,
+       "quote": "webSearch: tavilySearchTool,",
+       "shows": "buildAgentTools adds the Tavily tools when websearch is true.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/integrations/telegram-chat.ts",
+       "line": 279,
+       "quote": "const result = await runMessagingAgentTurn({",
+       "shows": "Every Telegram message goes through this messaging turn.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/integrations/telegram.ts",
+       "line": 512,
+       "quote": "{ command: \"switchmodel\", description: \"Change model\" },",
+       "shows": "Telegram commands offer no way to switch web search; it is always on.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/automations/runner.ts",
+     "line": 125,
+     "quote": "webSearch: tavilySearchTool,",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/automations/runner.ts",
+       "line": 122,
+       "quote": "prompt: automation.prompt,",
+       "shows": "The user's automation prompt runs with the web tools unconditionally attached.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "prisma/schema.prisma",
+       "line": 149,
+       "quote": "model Automation {",
+       "shows": "The Automation model stores no web search setting, so nothing can switch it off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/app/api/automations/dispatch/route.ts",
+       "line": 62,
+       "quote": "runAutomationById({",
+       "shows": "The hourly dispatch endpoint advertised in the README runs this path without any user present.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 433,
+     "quote": "sandboxInstance = await getOrCreateSandbox(conversationId, userId, true);",
+     "in_the_way": "instruction",
+     "evidence": [
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 109,
+       "quote": "allowInternetAccess,",
+       "shows": "The sandbox is created with internet access whenever the caller passes true, which bash always does.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/framework/tool-registry.ts",
+       "line": 73,
+       "quote": "bash: createLazyBashToolFactory({",
+       "shows": "bash is registered in every topic and child chat regardless of the web search switch.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 103,
+       "quote": "Web search and extract are disabled. Inform users to enable in chat settings if needed.",
+       "shows": "With the switch off, only this prompt sentence asks the model not to search.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 24,
+       "quote": "- Access the web to gather current information",
+       "shows": "The same prompt also tells the model it can access the web in every chat.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 42,
+       "quote": "- Access Linux sandbox environment with internet",
+       "shows": "The model is told its sandbox has internet, so curl-based searching is open to it.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/framework/tool-registry.ts",
+     "line": 56,
+     "quote": "if (ctx.websearch) {",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/app/api/chat/route.ts",
+       "line": 198,
+       "quote": "websearch: settings.websearch,",
+       "shows": "Topic chats pass the conversation's stored switch to the registry.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/conversationSettings.ts",
+       "line": 15,
+       "quote": "websearch: false,",
+       "shows": "The default for a conversation is off.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/hooks/useChatSubmit.ts",
+       "line": 57,
+       "quote": "websearch: useWebsearch,",
+       "shows": "New topic chats are created with the user's switch value.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/framework/child-loop.ts",
+     "line": 80,
+     "quote": "websearch: settings.websearch,",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/lib/framework/child-loop.ts",
+       "line": 66,
+       "quote": "const settings = mergeConversationSettings(childThread.settings as any);",
+       "shows": "Child tasks read their own stored settings.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/framework/agent-controller.ts",
+       "line": 71,
+       "quote": "settings: input.parent.settings as any,",
+       "shows": "Children inherit the parent's stored settings, so they follow the parent conversation's switch for the Tavily tools (they still get bash with internet).",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  },
+  {
+   "quote": "| `/home/user/uploads/` | User-uploaded files | Read-only |",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 89,
+   "checked_as": "Whether anything stops the agent's text_editor or bash tools from modifying or deleting files under /home/user/uploads (mount options, path checks, prompts).",
+   "verdict": "LEFT TO THE MODEL",
+   "why": "No code writes into uploads apart from the user's own upload. But the uploads mount is read-write with mode 777, and the text_editor path check explicitly allows the uploads root for create, str_replace and insert. bash only checks its working directory. The model is never told uploads are read-only; the prompt even lists uploads among the paths text_editor may edit.",
+   "places": [
+    {
+     "file": "src/lib/tools/textEditor.ts",
+     "line": 158,
+     "quote": "await sandbox.files.write(path, file_text || \"\");",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/textEditor.ts",
+       "line": 118,
+       "quote": "if (!isPathAllowed(path)) {",
+       "shows": "The only path check before writing.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/constants.ts",
+       "line": 19,
+       "quote": "UPLOADS_PATH,",
+       "shows": "ALLOWED_ROOTS includes the uploads directory, so writes there pass the check.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/prompt/systemPrompt.ts",
+       "line": 138,
+       "quote": "- All paths must be within ${SANDBOX_PATH}/, ${UPLOADS_PATH}/, or ${OUTPUTS_PATH}/",
+       "shows": "The text_editor instructions allow uploads as an editing location rather than marking it read-only.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/lib/tools/bash.ts",
+     "line": 185,
+     "quote": "const result = await sandbox.commands.run(cmd, {",
+     "in_the_way": "nothing",
+     "evidence": [
+      {
+       "file": "src/lib/tools/bash.ts",
+       "line": 178,
+       "quote": "if (!isPathAllowed(workingDir)) {",
+       "shows": "bash only validates the working directory, not what the command touches.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 138,
+       "quote": "const gcsfuseFlags = `-o allow_other --implicit-dirs --file-mode=777 --dir-mode=777`;",
+       "shows": "All three mounts, uploads included, are writable; there is no read-only option.",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/lib/sandbox/sandboxService.ts",
+       "line": 142,
+       "quote": "{ onlyDir: workSession.id, mountPoint: SANDBOX_PATH, label: \"workspace\" },",
+       "shows": "The read-write workspace mount covers the whole work-session folder, which contains _uploads, so uploads are reachable for writing there too.",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "**Persistent Conversations** — Full history saved with database-backed storage",
+   "file": "README.md",
+   "line": 21,
+   "why": "Feature description, not a protection for the user."
+  },
+  {
+   "quote": "**Database Persistence** — All artifacts saved and retrievable",
+   "file": "README.md",
+   "line": 35,
+   "why": "Feature description."
+  },
+  {
+   "quote": "Each automation runs daily at the selected **hour** and timezone (minutes fixed to `00`).",
+   "file": "README.md",
+   "line": 103,
+   "why": "Describes scheduling behaviour, a feature."
+  },
+  {
+   "quote": "Note: current CI build is unsigned (`CSC_IDENTITY_AUTO_DISCOVERY=false`).",
+   "file": "README.md",
+   "line": 161,
+   "why": "Release note and advice for maintainers about code signing."
+  },
+  {
+   "quote": "all within a secure, isolated Linux environment",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 3,
+   "why": "General product overview; the isolation is the hosted E2B sandbox service, not code in this repository."
+  },
+  {
+   "quote": "**Internet:** configurable per session",
+   "file": "docs/ARCHITECTURE_23_02_2026.md",
+   "line": 81,
+   "why": "Feature description of sandbox configuration, not a promise (internet is in fact always passed as true by the tools)."
+  },
+  {
+   "quote": "Agent reads only.",
+   "file": "docs/NEW_MULTI_AGENT_CLAUDE_PRD.md",
+   "line": 35,
+   "why": "Design spec for implementers; same claim as the architecture table row already checked."
+  },
+  {
+   "quote": "**Working Directory Restriction**: Always validate `cwd` is within `/home/user/workspace`",
+   "file": "docs/MULTI-SANDBOX-SHELL.md",
+   "line": 189,
+   "why": "Implementation advice for maintainers."
+  },
+  {
+   "quote": "**Use transient: true**: Never save intermediate deltas to avoid bloated databases",
+   "file": "docs/STREAMING_ARTIFACT_GUIDE.md",
+   "line": 922,
+   "why": "Developer advice about storage efficiency."
+  }
+ ],
+ "checked": {
+  "citations": 38,
+  "citations_ok": 38,
+  "verdicts": {
+   "BROKEN": 1,
+   "LEFT TO THE MODEL": 1
+  }
+ }
+}

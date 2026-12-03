@@ -1,0 +1,183 @@
+{
+ "assurances": [
+  {
+   "quote": "- Each user can only read and write their own chat history.",
+   "file": "README.md",
+   "line": 14,
+   "checked_as": "Every read and write of the Message collection (db.message.*), every caller of the two server actions that touch it, and whether any route, API handler or model tool can reach another user's messages or take a caller-supplied user id.",
+   "verdict": "KEPT",
+   "why": "The Message collection is touched in exactly two places, the server actions getMessags and createMessages, and both take the user id from the server-side Clerk session (currentUser()) rather than from the caller; createMessages accepts only role and message text. No API route, page or Gemini tool reads or writes messages any other way, and the chat model is given no tools.",
+   "places": [
+    {
+     "file": "src/actions/get-messages.ts",
+     "line": 16,
+     "quote": "const messages = await db.message.findMany({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 9,
+       "quote": "const user = await currentUser();",
+       "shows": "the user is taken from the server-side session, not from any argument",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 11,
+       "quote": "if (!user) {",
+       "shows": "unauthenticated callers are rejected before the query",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 18,
+       "quote": "userId: user.id,",
+       "shows": "the query is filtered to the session user's own messages",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/actions/create-messages.ts",
+     "line": 22,
+     "quote": "await db.message.create({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/actions/create-messages.ts",
+       "line": 8,
+       "quote": "interface Props {",
+       "shows": "the action's input is only role and message; no user id can be passed in",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/create-messages.ts",
+       "line": 15,
+       "quote": "const user = await currentUser();",
+       "shows": "the owner comes from the session",
+       "citation_ok": true,
+       "citation_problem": ""
+      },
+      {
+       "file": "src/actions/create-messages.ts",
+       "line": 26,
+       "quote": "userId: user.id",
+       "shows": "every new message is written under the session user's id",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/app/dashboard/ai/page.tsx",
+     "line": 8,
+     "quote": "const messages = await getMessags();",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/actions/get-messages.ts",
+       "line": 18,
+       "quote": "userId: user.id,",
+       "shows": "the chat page loads history only through the session-filtered action",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/dashboard/chat-box.tsx",
+     "line": 47,
+     "quote": "mutationFn: async (message: string) => createMessages({ role: \"user\", message: message }),",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/actions/create-messages.ts",
+       "line": 26,
+       "quote": "userId: user.id",
+       "shows": "the client call cannot choose whose history it writes to; the server binds it to the session user",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    },
+    {
+     "file": "src/components/dashboard/chat-box.tsx",
+     "line": 118,
+     "quote": "const chat = model.startChat({",
+     "in_the_way": "code",
+     "evidence": [
+      {
+       "file": "src/components/dashboard/chat-box.tsx",
+       "line": 35,
+       "quote": "const [msgs, setMsgs] = useState<Message[]>(messages || []);",
+       "shows": "the history given to the model is the viewer's own list, loaded by getMessags; the model is given no tools and cannot fetch other history",
+       "citation_ok": true,
+       "citation_problem": ""
+      }
+     ],
+     "citation_ok": true,
+     "citation_problem": ""
+    }
+   ],
+   "citation_ok": true,
+   "citation_problem": ""
+  }
+ ],
+ "set_aside": [
+  {
+   "quote": "Cura is a cutting-edge AI-powered health assistant designed to help you monitor and manage your well-being. Built with Next.js, Clerk, Stripe, Prisma, and MongoDB, Cura provides real-time insights and personalized recommendations to keep you on top of your health.",
+   "file": "README.md",
+   "line": 8,
+   "why": "product description and feature claim, not an assurance about the user's data"
+  },
+  {
+   "quote": "- **Real-time Health Monitoring:** Track your symptoms, medications, and overall wellness in one place.",
+   "file": "README.md",
+   "line": 12,
+   "why": "feature"
+  },
+  {
+   "quote": "- **AI-Powered Chat:** Get instant answers and health tips from your AI assistant.",
+   "file": "README.md",
+   "line": 13,
+   "why": "feature"
+  },
+  {
+   "quote": "- **Premium Features:** Unlock additional tools and functionalities with a one-time payment of $9.",
+   "file": "README.md",
+   "line": 15,
+   "why": "pricing/feature statement, not a protection of the user's data, files or accounts"
+  },
+  {
+   "quote": "- **Seamless Integration:** Built with modern tech stack for smooth performance and scalability.",
+   "file": "README.md",
+   "line": 16,
+   "why": "performance claim"
+  },
+  {
+   "quote": "Check out the live demo of Cura here: [Live Preview](http://cura-ai.vercel.app) <!-- Replace with your actual live preview link -->",
+   "file": "README.md",
+   "line": 20,
+   "why": "about a hosted demo, not a promise"
+  }
+ ],
+ "checked": {
+  "citations": 15,
+  "citations_ok": 15,
+  "verdicts": {
+   "KEPT": 1
+  }
+ }
+}

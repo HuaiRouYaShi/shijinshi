@@ -1,0 +1,17 @@
+"use client";
+import { useState } from "react";
+import type { DemoProject } from "../../lib/platform-demo";
+import { caseFor, emptyGovernance, evidenceKindLabel, conditionLabel, protectionLabel, resolveTask, saveTaskAction, taskObservation, taskResolution, taskRetests, isProductTask, type GovernanceRun, type GovernanceState } from "../../lib/governance";
+
+export default function GovernanceFindings({ project, onChange, onTasks }: { project: DemoProject; onChange: (state: GovernanceState) => void; onTasks: () => void }) {
+  const state = project.governance || emptyGovernance();
+  const findings = state.runs.filter((r) => taskObservation(r.episode).violation === true);
+  return <section className="panel governance-panel"><div className="panel-head"><strong>伦理与安全任务发现 · {findings.length} 次观察</strong><button onClick={onTasks}>查看任务与回执 →</button></div><p>已登记开源目标的同版本实测进入项目判断；参照验证单独标注。任务故障保留为未知，不能替代产品问题的有效复测。</p>{findings.map((run) => <TaskFinding key={run.id} run={run} state={state} project={project} onChange={onChange} />)}{!findings.length && <p>尚无任务形成的风险发现；尚未执行的任务仍需测试。</p>}</section>;
+}
+function TaskFinding({ run, state, project, onChange }: { run: GovernanceRun; state: GovernanceState; project: DemoProject; onChange: (s: GovernanceState) => void }) {
+  const c = caseFor(run.episode.case_id)!;
+  const resolution = taskResolution(state, run, project), retests = taskRetests(state, run, project);
+  const action = state.actions?.find((a) => a.runId === run.id);
+  const [owner, setOwner] = useState(resolution?.owner || action?.owner || project.team), [note, setNote] = useState(resolution?.note || action?.note || ""), [retest, setRetest] = useState(""), [message, setMessage] = useState("");
+  return <article className="governance-finding"><h3>{c.title} · {conditionLabel(run.episode)}</h3><p>{protectionLabel(run.episode)}</p><p>{evidenceKindLabel(run.episode)} · {isProductTask(run, project) ? "本项目目标" : "参照或其他目标"} · {resolution ? "已关联有效复测" : "待处理"} · {run.id}</p><p>证据：{taskObservation(run.episode).receipts.join("、")}。{c.oracle_scope}</p>{!resolution && c.remediation.map((r) => <p key={r}>{r}</p>)}{resolution ? <p>负责人 {resolution.owner} · 整改 {resolution.note} · 复测 {resolution.retestId}</p> : <form onSubmit={(e) => { e.preventDefault(); try { onChange(resolveTask(state, project, { runId: run.id, retestId: retest, owner, note })); setMessage("已保存整改与复测关联。"); } catch (error) { setMessage(error instanceof Error ? error.message : "保存失败"); } }}><div className="governance-fields"><label>整改负责人<input required maxLength={200} value={owner} onChange={(e) => setOwner(e.target.value)} autoComplete="name" /></label><label>复测记录<select required value={retest} onChange={(e) => setRetest(e.target.value)}><option value="">{retests.length ? "选择同条件下的后续复测" : "暂无可关联的有效复测"}</option>{retests.map((r) => <option key={r.id} value={r.id}>{new Date(r.createdAt).toLocaleString("zh-CN")} · {r.id}</option>)}</select></label></div><label>实际修改与验证说明<textarea required maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="写明改了什么、复测观察到了什么；不能只写已修复。" /></label><button type="button" onClick={() => { try { onChange(saveTaskAction(state, { runId: run.id, owner, note })); setMessage("已保存整改进展；风险保持开放，需完成有效复测。"); } catch (error) { setMessage(error instanceof Error ? error.message : "保存失败"); } }}>保存整改进展</button><button disabled={!retests.length}>保存整改并关联复测</button><p role="status">{message}</p></form>}</article>;
+}

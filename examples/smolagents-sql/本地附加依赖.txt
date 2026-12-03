@@ -1,0 +1,4 @@
+SQLAlchemy==2.0.43
+typing-extensions==4.16.0
+openai==3.8.0
+httpx==0.28.1
